@@ -2,13 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cadence — Mastery Bank & Deliberate Practice Studio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>HourBank — Mastery Bank & Deliberate Practice Studio</title>
     <meta
       name="description"
       content="A calm, guilt-free Mastery Bank and deliberate practice time-tracking studio for projects and learning skills."
     />
-    <meta property="og:title" content="Cadence — Mastery Bank & Deliberate Practice Studio" />
+    <meta name="theme-color" content="#F8F7F4" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="HourBank" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:title" content="HourBank — Mastery Bank & Deliberate Practice Studio" />
     <meta
       property="og:description"
       content="Bank deliberate hours toward finite 20h, 50h, and 100h Mastery Banks with 20-hour sprints, Small-Area framing, and zero streak guilt."
@@ -29,6 +36,8 @@
             var parsed = JSON.parse(raw);
             if (parsed && parsed.theme === 'dark') {
               document.documentElement.classList.add('dark');
+              var meta = document.querySelector('meta[name="theme-color"]');
+              if (meta) meta.setAttribute('content', '#141311');
             }
           }
         } catch (e) {}

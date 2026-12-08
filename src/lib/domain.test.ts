@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeManualTimeRange,
+  continueStarterAsStopwatch,
   createIdleTimerDraft,
   formatClock,
   formatDurationHuman,
@@ -268,4 +270,31 @@ test('Validation guards reject invalid bank targets and inverted session timesta
     }),
   );
   assert.equal(formatDurationHuman(5400), '1h 30m');
+});
+
+test('15m starter rolls seamlessly into running stopwatch via Keep Going without losing time', () => {
+  const t0 = 1_700_000_000_000;
+  let starter = createIdleTimerDraft('starter15', 'bank_1', DEFAULT_PREFERENCES);
+  starter = startTimer(starter, DEFAULT_PREFERENCES, t0);
+  const tFinish = t0 + 15 * 60_000;
+  starter = pauseTimer(starter, tFinish);
+
+  const continued = continueStarterAsStopwatch(starter, tFinish + 5_000);
+  assert.equal(continued.mode, 'stopwatch');
+  assert.equal(continued.status, 'running');
+  assert.equal(continued.targetDurationMs, null);
+  assert.equal(getElapsedMs(continued, tFinish + 65_000), 16 * 60_000);
+});
+
+test('Manual time range wraps midnight-crossing blocks into the next day cleanly', () => {
+  const sameDay = computeManualTimeRange('2026-05-10', '09:15', '10:00');
+  assert.ok(sameDay);
+  assert.equal(sameDay.crossesMidnight, false);
+  assert.equal(sameDay.durationMinutes, 45);
+
+  const acrossMidnight = computeManualTimeRange('2026-05-10', '23:30', '00:45');
+  assert.ok(acrossMidnight);
+  assert.equal(acrossMidnight.crossesMidnight, true);
+  assert.equal(acrossMidnight.durationMinutes, 75);
+  assert.equal(acrossMidnight.endedAt - acrossMidnight.startedAt, 75 * 60_000);
 });

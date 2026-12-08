@@ -121,7 +121,7 @@ export function TimeLogView() {
       return;
     }
     const csv = serializeSessionsToCsv(filteredSessions, banks, categories);
-    downloadCsvFile(csv, `cadence-time-log-${todayKey}.csv`);
+    downloadCsvFile(csv, `hourbank-time-log-${todayKey}.csv`);
     pushToast(`Exported ${filteredSessions.length} sessions to CSV.`, 'success');
   };
 

@@ -4,6 +4,7 @@ import { WorkspaceShell } from './components/WorkspaceShell';
 import { WrapUpModal } from './components/WrapUpModal';
 import { ManualSessionModal } from './components/ManualSessionModal';
 import { ToastContainer } from './components/ToastContainer';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
         <WrapUpModal />
         <ManualSessionModal />
         <ToastContainer />
+        <OfflineIndicator />
       </CadenceProvider>
     </ErrorBoundary>
   );

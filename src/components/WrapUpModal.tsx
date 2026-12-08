@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Flame, BookOpen, ArrowRight, X } from 'lucide-react';
+import { Flame, BookOpen, ArrowRight, Play, X } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import { formatDurationHuman } from '../lib/timerEngine';
 import { LIMITS } from '../lib/validation';
 import type { SessionQuality } from '../types/cadence';
 
 export function WrapUpModal() {
-  const { pendingWrapUp, banks, completeWrapUp, discardWrapUp } = useCadence();
+  const { pendingWrapUp, banks, completeWrapUp, keepGoingFromWrapUp, discardWrapUp } = useCadence();
   const [quality, setQuality] = useState<SessionQuality>('stretch');
   const [note, setNote] = useState('');
   const [nextTinyStep, setNextTinyStep] = useState('');
@@ -21,6 +21,17 @@ export function WrapUpModal() {
     setNextTinyStep(bank?.nextTinyStep ?? '');
     setSaving(false);
   }, [pendingWrapUp, bank?.nextTinyStep]);
+
+  useEffect(() => {
+    if (!pendingWrapUp) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        discardWrapUp();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingWrapUp, discardWrapUp]);
 
   if (!pendingWrapUp) return null;
 
@@ -170,7 +181,7 @@ export function WrapUpModal() {
             />
           </div>
 
-          <div className="flex items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <button
               type="button"
               onClick={discardWrapUp}
@@ -178,14 +189,26 @@ export function WrapUpModal() {
             >
               Discard
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors disabled:opacity-60 whitespace-nowrap"
-            >
-              <span>{saving ? 'Banking...' : 'Bank Session'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {pendingWrapUp.fromCompletion && pendingWrapUp.mode === 'starter15' ? (
+                <button
+                  type="button"
+                  onClick={keepGoingFromWrapUp}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-lg border border-[#1F5E4B] dark:border-[#34A07B] text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#1F5E4B]/8 dark:hover:bg-[#34A07B]/12 transition-colors whitespace-nowrap"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Keep Going</span>
+                </button>
+              ) : null}
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors disabled:opacity-60 whitespace-nowrap"
+              >
+                <span>{saving ? 'Banking...' : 'Bank Session'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </form>
       </div>

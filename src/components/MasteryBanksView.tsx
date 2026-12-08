@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Plus,
   Play,
@@ -68,6 +68,18 @@ export function MasteryBanksView() {
   const [catError, setCatError] = useState<string | null>(null);
 
   const [bankToDelete, setBankToDelete] = useState<MasteryBank | null>(null);
+
+  useEffect(() => {
+    if ((!bankModalOpen && !catModalOpen) || bankToDelete) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (bankModalOpen) setBankModalOpen(false);
+        if (catModalOpen) setCatModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [bankModalOpen, catModalOpen, bankToDelete]);
 
   const nowMs = Date.now();
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);

@@ -6,11 +6,13 @@ import {
 import { createSeedWorkspace, type WorkspaceSnapshot } from './seedData';
 import { sanitizePreferences } from './validation';
 
-const KEYS = {
+export const STORAGE_KEYS = {
   GUEST_DATA: 'cadence_guest_workspace_v1',
   PREFERENCES: 'cadence_preferences_v1',
   ACTIVE_TIMER: 'cadence_active_timer_v1',
 } as const;
+
+const KEYS = STORAGE_KEYS;
 
 export function loadGuestWorkspace(): WorkspaceSnapshot {
   try {

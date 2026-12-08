@@ -8,8 +8,10 @@ import React, {
   useState,
 } from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -43,8 +45,10 @@ import {
   saveActiveTimerDraft,
   saveGuestWorkspace,
   saveLocalPreferences,
+  STORAGE_KEYS,
 } from '../lib/storage';
 import {
+  continueStarterAsStopwatch,
   createIdleTimerDraft,
   formatClock,
   getElapsedMs,
@@ -125,6 +129,7 @@ interface CadenceContextValue {
     note: string;
     nextTinyStep: string;
   }) => Promise<void>;
+  keepGoingFromWrapUp: () => void;
   discardWrapUp: () => void;
 
   // CRUD
@@ -257,26 +262,41 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // Apply theme class to <html>
+  // Apply theme class to <html> and sync Android/mobile status bar theme-color
   useEffect(() => {
     const root = document.documentElement;
-    if (preferences.theme === 'dark') {
+    const isDark = preferences.theme === 'dark';
+    if (isDark) {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDark ? '#141311' : '#F8F7F4');
+    }
     saveLocalPreferences(preferences);
   }, [preferences]);
 
-  // Startup Firestore connection check + Auth listener
+  // Startup Firestore connection check + Auth listener (including mobile redirect recovery)
   useEffect(() => {
     void testFirestoreConnection();
+    void getRedirectResult(auth)
+      .then((result) => {
+        if (result?.user) {
+          setImportDismissed(false);
+          pushToast('Signed in with Google. Cloud sync active.', 'success');
+        }
+      })
+      .catch(() => {
+        // Ignore silent redirect check failures when no redirect occurred
+      });
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setAuthReady(true);
     });
     return unsub;
-  }, []);
+  }, [pushToast]);
 
   // Firestore real-time subscriptions (only when authenticated & verified)
   const uid = isCloudMode ? user?.uid : null;
@@ -445,6 +465,39 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     saveActiveTimerDraft(timerDraft);
   }, [timerDraft]);
 
+  // Cross-tab synchronization for active timer, preferences, and local guest workspace
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (!event.key || !event.newValue) return;
+      try {
+        if (event.key === STORAGE_KEYS.ACTIVE_TIMER) {
+          const parsed = JSON.parse(event.newValue) as ActiveTimerDraft;
+          if (parsed && typeof parsed.mode === 'string' && typeof parsed.status === 'string') {
+            setTimerDraft(parsed);
+            setNowMs(Date.now());
+          }
+        } else if (event.key === STORAGE_KEYS.PREFERENCES) {
+          const parsed = sanitizePreferences(JSON.parse(event.newValue) as UserPreferences);
+          setPreferences(parsed);
+        } else if (event.key === STORAGE_KEYS.GUEST_DATA) {
+          const parsed = JSON.parse(event.newValue);
+          if (
+            parsed &&
+            Array.isArray(parsed.categories) &&
+            Array.isArray(parsed.banks) &&
+            Array.isArray(parsed.sessions)
+          ) {
+            setGuestData(parsed);
+          }
+        }
+      } catch {
+        // Ignore malformed cross-tab payloads
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
   // Lightweight 250ms clock display tick only while running
   useEffect(() => {
     if (timerDraft.status !== 'running') return;
@@ -461,7 +514,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   // Mirror active timer in browser tab title
   useEffect(() => {
     if (timerDraft.status === 'idle') {
-      document.title = 'Cadence — Mastery Bank & Deliberate Practice Studio';
+      document.title = 'HourBank — Mastery Bank & Deliberate Practice Studio';
       return;
     }
     const displayMs = remainingMs !== null ? remainingMs : elapsedMs;
@@ -473,7 +526,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           ? 'Long Break'
           : 'Short Break'
         : activeBank?.name ?? 'Focus';
-    document.title = `${clock} · ${label} — Cadence`;
+    document.title = `${clock} · ${label} — HourBank`;
   }, [timerDraft.status, timerDraft.mode, timerDraft.phase, timerDraft.projectId, remainingMs, elapsedMs, banks]);
 
   // Detect countdown completion (15m Starter & Pomodoro)
@@ -892,6 +945,15 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       const bank = banks.find((b) => b.id === id);
       const relatedSessions = sessions.filter((s) => s.projectId === id);
 
+      // Guard: cleanly reset active timer or pending wrap-up if targeting the deleted bank
+      if (timerDraft.projectId === id) {
+        const fallbackBankId = banks.find((b) => b.id !== id && !b.archived)?.id ?? '';
+        setTimerDraft(createIdleTimerDraft(timerDraft.mode, fallbackBankId, preferences));
+      }
+      if (pendingWrapUp?.projectId === id) {
+        setPendingWrapUp(null);
+      }
+
       if (uid) {
         const path = `users/${uid}/projects/${id}`;
         try {
@@ -913,7 +975,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       }
       pushToast(`Deleted "${bank?.name ?? 'Mastery Bank'}".`);
     },
-    [banks, sessions, uid, pushToast],
+    [banks, sessions, timerDraft.projectId, timerDraft.mode, pendingWrapUp, preferences, uid, pushToast],
   );
 
   const createManualSession = useCallback(
@@ -1132,6 +1194,15 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     [pendingWrapUp, banks, createManualSession, uid, preferences],
   );
 
+  const keepGoingFromWrapUp = useCallback(() => {
+    if (!pendingWrapUp) return;
+    const now = Date.now();
+    setNowMs(now);
+    setTimerDraft((prev) => continueStarterAsStopwatch(prev, now));
+    setPendingWrapUp(null);
+    pushToast('Momentum unlocked — continuing in Stopwatch.', 'success');
+  }, [pendingWrapUp, pushToast]);
+
   const discardWrapUp = useCallback(() => {
     if (!pendingWrapUp) return;
     setTimerDraft(createIdleTimerDraft(pendingWrapUp.mode, pendingWrapUp.projectId, preferences));
@@ -1181,8 +1252,24 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       setImportDismissed(false);
       pushToast('Signed in with Google. Cloud sync active.', 'success');
     } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
       const msg = error instanceof Error ? error.message : 'Sign-in cancelled.';
-      if (!msg.includes('popup-closed-by-user')) {
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch {
+          pushToast('Unable to complete Google sign-in.', 'error');
+          return;
+        }
+      }
+      if (!msg.includes('popup-closed-by-user') && code !== 'auth/cancelled-popup-request') {
         pushToast('Unable to complete Google sign-in.', 'error');
       }
     }
@@ -1314,6 +1401,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     skipBreakPhase,
     launchBankInFocus,
     completeWrapUp,
+    keepGoingFromWrapUp,
     discardWrapUp,
     createCategory,
     updateCategory,

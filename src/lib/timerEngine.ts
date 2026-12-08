@@ -160,3 +160,53 @@ export function formatTimeRange(startedAt: number, endedAt: number): string {
   };
   return `${fmt(startedAt)}–${fmt(endedAt)}`;
 }
+
+/**
+ * Transitions a completed 15m starter seamlessly into a running Stopwatch
+ * preserving all accumulated elapsed time and the original session start timestamp.
+ */
+export function continueStarterAsStopwatch(
+  draft: ActiveTimerDraft,
+  nowMs: number,
+): ActiveTimerDraft {
+  const bankedMs = Math.max(draft.accumulatedMs, draft.targetDurationMs ?? 0);
+  return {
+    ...draft,
+    status: 'running',
+    mode: 'stopwatch',
+    phase: 'focus',
+    targetDurationMs: null,
+    accumulatedMs: bankedMs,
+    segmentStartedAt: nowMs,
+    sessionOriginStartedAt: draft.sessionOriginStartedAt ?? nowMs - bankedMs,
+  };
+}
+
+/**
+ * Computes local start/end timestamps from a date key and HH:MM strings,
+ * automatically wrapping end time into the next calendar day if it crosses midnight.
+ */
+export function computeManualTimeRange(
+  dateKey: string,
+  startHHMM: string,
+  endHHMM: string,
+): { startedAt: number; endedAt: number; durationMinutes: number; crossesMidnight: boolean } | null {
+  if (!dateKey || !startHHMM || !endHHMM) return null;
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const [sh, sm] = startHHMM.split(':').map(Number);
+  const [eh, em] = endHHMM.split(':').map(Number);
+  if ([y, m, d, sh, sm, eh, em].some((n) => Number.isNaN(n))) return null;
+
+  const startedAt = new Date(y, m - 1, d, sh, sm, 0, 0).getTime();
+  let endedAt = new Date(y, m - 1, d, eh, em, 0, 0).getTime();
+  let crossesMidnight = false;
+
+  if (endedAt < startedAt) {
+    endedAt += 24 * 60 * 60 * 1000;
+    crossesMidnight = true;
+  }
+
+  const durationMinutes = Math.round((endedAt - startedAt) / 60000);
+  return { startedAt, endedAt, durationMinutes, crossesMidnight };
+}
+

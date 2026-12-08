@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Volume2,
   Sun,
@@ -9,12 +9,21 @@ import {
   LogIn,
   UploadCloud,
   RotateCcw,
+  Smartphone,
 } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import { playStudioChime } from '../lib/sound';
 import { downloadCsvFile, serializeSessionsToCsv } from '../lib/csvExport';
 import { toLocalDateKey } from '../lib/masteryEngine';
 import { ConfirmDialog } from './ConfirmDialog';
+import { PWAInstallButton } from './PWAInstallButton';
+
+type NumericPrefKey =
+  | 'starterMinutes'
+  | 'pomodoroFocusMinutes'
+  | 'pomodoroShortBreakMinutes'
+  | 'pomodoroLongBreakMinutes'
+  | 'pomodoroCyclesBeforeLongBreak';
 
 export function SettingsView() {
   const {
@@ -35,18 +44,45 @@ export function SettingsView() {
 
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
-  const handleNumberChange = (
-    key:
-      | 'starterMinutes'
-      | 'pomodoroFocusMinutes'
-      | 'pomodoroShortBreakMinutes'
-      | 'pomodoroLongBreakMinutes'
-      | 'pomodoroCyclesBeforeLongBreak',
-    raw: string,
-  ) => {
-    const num = parseInt(raw, 10);
-    if (!Number.isNaN(num)) {
-      void updatePreferences({ [key]: num });
+  // Local string drafts prevent mid-typing clamping and avoid per-keystroke Firestore writes
+  const [drafts, setDrafts] = useState<Record<NumericPrefKey, string>>({
+    starterMinutes: String(preferences.starterMinutes),
+    pomodoroFocusMinutes: String(preferences.pomodoroFocusMinutes),
+    pomodoroShortBreakMinutes: String(preferences.pomodoroShortBreakMinutes),
+    pomodoroLongBreakMinutes: String(preferences.pomodoroLongBreakMinutes),
+    pomodoroCyclesBeforeLongBreak: String(preferences.pomodoroCyclesBeforeLongBreak),
+  });
+
+  useEffect(() => {
+    setDrafts({
+      starterMinutes: String(preferences.starterMinutes),
+      pomodoroFocusMinutes: String(preferences.pomodoroFocusMinutes),
+      pomodoroShortBreakMinutes: String(preferences.pomodoroShortBreakMinutes),
+      pomodoroLongBreakMinutes: String(preferences.pomodoroLongBreakMinutes),
+      pomodoroCyclesBeforeLongBreak: String(preferences.pomodoroCyclesBeforeLongBreak),
+    });
+  }, [
+    preferences.starterMinutes,
+    preferences.pomodoroFocusMinutes,
+    preferences.pomodoroShortBreakMinutes,
+    preferences.pomodoroLongBreakMinutes,
+    preferences.pomodoroCyclesBeforeLongBreak,
+  ]);
+
+  const commitDraft = (key: NumericPrefKey) => {
+    const parsed = parseInt(drafts[key], 10);
+    if (Number.isNaN(parsed)) {
+      setDrafts((prev) => ({ ...prev, [key]: String(preferences[key]) }));
+      return;
+    }
+    if (parsed === preferences[key]) return;
+    void updatePreferences({ [key]: parsed });
+  };
+
+  const handleDraftKeyDown = (key: NumericPrefKey, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.currentTarget.blur();
+      commitDraft(key);
     }
   };
 
@@ -56,7 +92,7 @@ export function SettingsView() {
       return;
     }
     const csv = serializeSessionsToCsv(sessions, banks, categories);
-    downloadCsvFile(csv, `cadence-all-sessions-${toLocalDateKey(Date.now())}.csv`);
+    downloadCsvFile(csv, `hourbank-all-sessions-${toLocalDateKey(Date.now())}.csv`);
     pushToast(`Exported all ${sessions.length} sessions.`, 'success');
   };
 
@@ -76,7 +112,8 @@ export function SettingsView() {
             Timer Cadence
           </h2>
           <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-            Changes apply immediately to new sessions without disturbing a running timer.
+            Values save automatically when you finish editing and apply to new sessions without
+            disturbing a running timer.
           </p>
         </div>
 
@@ -93,8 +130,10 @@ export function SettingsView() {
               type="number"
               min={1}
               max={120}
-              value={preferences.starterMinutes}
-              onChange={(e) => handleNumberChange('starterMinutes', e.target.value)}
+              value={drafts.starterMinutes}
+              onChange={(e) => setDrafts((prev) => ({ ...prev, starterMinutes: e.target.value }))}
+              onBlur={() => commitDraft('starterMinutes')}
+              onKeyDown={(e) => handleDraftKeyDown('starterMinutes', e)}
               className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
             />
           </div>
@@ -111,8 +150,12 @@ export function SettingsView() {
               type="number"
               min={5}
               max={120}
-              value={preferences.pomodoroFocusMinutes}
-              onChange={(e) => handleNumberChange('pomodoroFocusMinutes', e.target.value)}
+              value={drafts.pomodoroFocusMinutes}
+              onChange={(e) =>
+                setDrafts((prev) => ({ ...prev, pomodoroFocusMinutes: e.target.value }))
+              }
+              onBlur={() => commitDraft('pomodoroFocusMinutes')}
+              onKeyDown={(e) => handleDraftKeyDown('pomodoroFocusMinutes', e)}
               className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
             />
           </div>
@@ -129,8 +172,12 @@ export function SettingsView() {
               type="number"
               min={1}
               max={30}
-              value={preferences.pomodoroShortBreakMinutes}
-              onChange={(e) => handleNumberChange('pomodoroShortBreakMinutes', e.target.value)}
+              value={drafts.pomodoroShortBreakMinutes}
+              onChange={(e) =>
+                setDrafts((prev) => ({ ...prev, pomodoroShortBreakMinutes: e.target.value }))
+              }
+              onBlur={() => commitDraft('pomodoroShortBreakMinutes')}
+              onKeyDown={(e) => handleDraftKeyDown('pomodoroShortBreakMinutes', e)}
               className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
             />
           </div>
@@ -147,8 +194,12 @@ export function SettingsView() {
               type="number"
               min={5}
               max={60}
-              value={preferences.pomodoroLongBreakMinutes}
-              onChange={(e) => handleNumberChange('pomodoroLongBreakMinutes', e.target.value)}
+              value={drafts.pomodoroLongBreakMinutes}
+              onChange={(e) =>
+                setDrafts((prev) => ({ ...prev, pomodoroLongBreakMinutes: e.target.value }))
+              }
+              onBlur={() => commitDraft('pomodoroLongBreakMinutes')}
+              onKeyDown={(e) => handleDraftKeyDown('pomodoroLongBreakMinutes', e)}
               className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
             />
           </div>
@@ -165,8 +216,12 @@ export function SettingsView() {
               type="number"
               min={2}
               max={8}
-              value={preferences.pomodoroCyclesBeforeLongBreak}
-              onChange={(e) => handleNumberChange('pomodoroCyclesBeforeLongBreak', e.target.value)}
+              value={drafts.pomodoroCyclesBeforeLongBreak}
+              onChange={(e) =>
+                setDrafts((prev) => ({ ...prev, pomodoroCyclesBeforeLongBreak: e.target.value }))
+              }
+              onBlur={() => commitDraft('pomodoroCyclesBeforeLongBreak')}
+              onKeyDown={(e) => handleDraftKeyDown('pomodoroCyclesBeforeLongBreak', e)}
               className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
             />
           </div>
@@ -335,6 +390,25 @@ export function SettingsView() {
               </button>
             </>
           ) : null}
+        </div>
+      </section>
+
+      {/* Install on Android / Mobile App */}
+      <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Smartphone className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B]" />
+              <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                Android &amp; Offline App
+              </h2>
+            </div>
+            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              Install HourBank to your home screen for full-screen standalone launch, touch-first
+              navigation, and offline session tracking.
+            </p>
+          </div>
+          <PWAInstallButton variant="settings" />
         </div>
       </section>
 

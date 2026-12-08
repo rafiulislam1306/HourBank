@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import { toLocalDateKey } from '../lib/masteryEngine';
+import { computeManualTimeRange } from '../lib/timerEngine';
 import { LIMITS, validateSessionInput } from '../lib/validation';
 import type { SessionQuality, TrackingMode } from '../types/cadence';
 
@@ -37,6 +38,7 @@ export function ManualSessionModal() {
   const [quality, setQuality] = useState<SessionQuality>('stretch');
   const [microGoal, setMicroGoal] = useState('');
   const [note, setNote] = useState('');
+  const [crossesMidnight, setCrossesMidnight] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -59,11 +61,15 @@ export function ManualSessionModal() {
       setQuality(manualModalSession.quality);
       setMicroGoal(manualModalSession.microGoal);
       setNote(manualModalSession.note);
+      setCrossesMidnight(
+        toLocalDateKey(manualModalSession.endedAt) !== toLocalDateKey(manualModalSession.startedAt),
+      );
     } else {
       const now = Date.now();
       const defaultStart = now - 45 * 60 * 1000;
+      const startDateKey = toLocalDateKey(defaultStart);
       setProjectId(availableBanks[0]?.id ?? '');
-      setDateKey(toLocalDateKey(now));
+      setDateKey(startDateKey);
       setStartTime(formatHHMM(defaultStart));
       setEndTime(formatHHMM(now));
       setDurationHours('0');
@@ -72,19 +78,30 @@ export function ManualSessionModal() {
       setQuality('stretch');
       setMicroGoal('');
       setNote('');
+      setCrossesMidnight(toLocalDateKey(now) !== startDateKey);
     }
   }, [isManualModalOpen, manualModalSession]);
+
+  useEffect(() => {
+    if (!isManualModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeManualModal();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isManualModalOpen, closeManualModal]);
 
   if (!isManualModalOpen) return null;
 
   const syncDurationFromTimes = (nextDate: string, nextStart: string, nextEnd: string) => {
-    if (!nextDate || !nextStart || !nextEnd) return;
-    const s = combineLocalDateAndTime(nextDate, nextStart);
-    const e = combineLocalDateAndTime(nextDate, nextEnd);
-    if (e > s) {
-      const totalMins = Math.round((e - s) / 60000);
-      setDurationHours(String(Math.floor(totalMins / 60)));
-      setDurationMinutes(String(totalMins % 60));
+    const computed = computeManualTimeRange(nextDate, nextStart, nextEnd);
+    if (!computed) return;
+    setCrossesMidnight(computed.crossesMidnight);
+    if (computed.durationMinutes > 0) {
+      setDurationHours(String(Math.floor(computed.durationMinutes / 60)));
+      setDurationMinutes(String(computed.durationMinutes % 60));
     }
   };
 
@@ -97,6 +114,7 @@ export function ManualSessionModal() {
       const s = combineLocalDateAndTime(dateKey, nextStart);
       const e = s + totalMins * 60 * 1000;
       setEndTime(formatHHMM(e));
+      setCrossesMidnight(toLocalDateKey(e) !== dateKey);
     }
   };
 
@@ -272,9 +290,14 @@ export function ManualSessionModal() {
             <div className="space-y-1.5">
               <label
                 htmlFor="manual-end"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                className="flex items-center justify-between text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
               >
-                End Time
+                <span>End Time</span>
+                {crossesMidnight ? (
+                  <span className="text-[11px] font-medium text-[#1F5E4B] dark:text-[#34A07B]">
+                    Next day
+                  </span>
+                ) : null}
               </label>
               <input
                 id="manual-end"

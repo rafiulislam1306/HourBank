@@ -23,22 +23,28 @@ import { TimeLogView } from './TimeLogView';
 import { MasteryBanksView } from './MasteryBanksView';
 import { InsightsView } from './InsightsView';
 import { SettingsView } from './SettingsView';
+import { PWAInstallButton } from './PWAInstallButton';
 import type { AppView } from '../types/cadence';
 
-const NAV_ITEMS: { id: AppView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'focus', label: 'Focus Studio', icon: Timer },
-  { id: 'timelog', label: 'Time Log', icon: ListChecks },
-  { id: 'banks', label: 'Mastery Banks', icon: Layers },
-  { id: 'insights', label: 'Insights', icon: BarChart3 },
-  { id: 'settings', label: 'Settings', icon: Settings },
+const NAV_ITEMS: {
+  id: AppView;
+  label: string;
+  shortLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'focus', label: 'Focus Studio', shortLabel: 'Focus', icon: Timer },
+  { id: 'timelog', label: 'Time Log', shortLabel: 'Log', icon: ListChecks },
+  { id: 'banks', label: 'Mastery Banks', shortLabel: 'Banks', icon: Layers },
+  { id: 'insights', label: 'Insights', shortLabel: 'Insights', icon: BarChart3 },
+  { id: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings },
 ];
 
 const BREADCRUMBS: Record<AppView, string> = {
-  focus: 'Cadence / Focus Studio',
-  timelog: 'Cadence / Time Log',
-  banks: 'Cadence / Mastery Banks',
-  insights: 'Cadence / Insights',
-  settings: 'Cadence / Settings',
+  focus: 'HourBank / Focus Studio',
+  timelog: 'HourBank / Time Log',
+  banks: 'HourBank / Mastery Banks',
+  insights: 'HourBank / Insights',
+  settings: 'HourBank / Settings',
 };
 
 export function WorkspaceShell() {
@@ -88,7 +94,7 @@ export function WorkspaceShell() {
             onClick={() => handleSelectNav('focus')}
             className="text-lg font-semibold tracking-tight text-[#191816] dark:text-[#F2EFE9] font-display whitespace-nowrap shrink-0"
           >
-            Cadence
+            HourBank
           </button>
           <button
             type="button"
@@ -166,8 +172,9 @@ export function WorkspaceShell() {
         ) : null}
       </div>
 
-      {/* Sidebar Account / Cloud Sync Footer */}
-      <div className="p-3 border-t border-[#E6E3DC] dark:border-[#2D2B26]">
+      {/* Sidebar Install & Account / Cloud Sync Footer */}
+      <div className="p-3 border-t border-[#E6E3DC] dark:border-[#2D2B26] space-y-2">
+        <PWAInstallButton variant="sidebar" />
         {isCloudMode && user ? (
           <div className="flex items-center justify-between gap-2 px-2 py-1.5">
             <div className="min-w-0">
@@ -296,8 +303,8 @@ export function WorkspaceShell() {
           </div>
         ) : null}
 
-        {/* Main Viewport */}
-        <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8">
+        {/* Main Viewport (extra bottom padding on mobile for thumb-friendly bottom nav) */}
+        <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8 pb-24 lg:pb-8">
           {isLoadingData ? (
             <div className="max-w-5xl mx-auto space-y-4 animate-pulse">
               <div className="h-56 rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26]" />
@@ -314,6 +321,35 @@ export function WorkspaceShell() {
             </>
           )}
         </main>
+
+        {/* Android / Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Mobile workspace navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C1B18]/95 backdrop-blur-xs border-t border-[#E6E3DC] dark:border-[#2D2B26] pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="grid grid-cols-5 h-16">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectNav(item.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+                    active
+                      ? 'text-[#1F5E4B] dark:text-[#34A07B]'
+                      : 'text-[#5F5B53] dark:text-[#A39E93]'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                  <span>{item.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </div>
     </div>
   );

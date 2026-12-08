@@ -19,7 +19,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   componentDidCatch(error: Error) {
-    console.error('Cadence ErrorBoundary caught:', error);
+    console.error('HourBank ErrorBoundary caught:', error);
   }
 
   render() {

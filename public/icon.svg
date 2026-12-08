@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#1F5E4B" />
+  <rect x="28" y="28" width="456" height="456" rx="88" stroke="#34A07B" stroke-opacity="0.35" stroke-width="6" />
+  <!-- Architectural H + Stacked Hour Bank Sprint Bars -->
+  <rect x="132" y="128" width="52" height="256" rx="16" fill="#F8F7F4" />
+  <rect x="328" y="128" width="52" height="256" rx="16" fill="#F8F7F4" />
+  <rect x="184" y="232" width="144" height="48" rx="12" fill="#F8F7F4" />
+  <!-- Sprint progress indicator bar beneath crossbar -->
+  <rect x="208" y="308" width="44" height="24" rx="8" fill="#86EFAC" />
+  <rect x="260" y="308" width="44" height="24" rx="8" fill="#86EFAC" fill-opacity="0.45" />
+</svg>
