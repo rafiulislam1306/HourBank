@@ -1,0 +1,247 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidCategory(data, userId, categoryId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'color', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'color', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.id == categoryId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && isValidHexColor(data.color)
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMasteryBank(data, userId, projectId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'categoryId', 'name', 'kind', 'color',
+          'targetTotalMinutes', 'sprintSizeMinutes', 'nextTinyStep',
+          'archived', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'categoryId', 'name', 'kind', 'color',
+          'targetTotalMinutes', 'sprintSizeMinutes', 'nextTinyStep',
+          'archived', 'createdAt', 'updatedAt'
+        ])
+        && data.id == projectId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isValidId(data.categoryId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && (data.kind == 'project' || data.kind == 'skill')
+        && isValidHexColor(data.color)
+        && data.targetTotalMinutes is number && data.targetTotalMinutes >= 60 && data.targetTotalMinutes <= 600000
+        && data.sprintSizeMinutes is number && data.sprintSizeMinutes >= 60 && data.sprintSizeMinutes <= 60000
+        && data.nextTinyStep is string && data.nextTinyStep.size() <= 200
+        && data.archived is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTimeSession(data, userId, sessionId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'projectId', 'categoryId', 'mode', 'quality',
+          'microGoal', 'note', 'startedAt', 'endedAt', 'durationSeconds',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'projectId', 'categoryId', 'mode', 'quality',
+          'microGoal', 'note', 'startedAt', 'endedAt', 'durationSeconds',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == sessionId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isValidId(data.projectId)
+        && isValidId(data.categoryId)
+        && (data.mode == 'starter15' || data.mode == 'stopwatch' || data.mode == 'pomodoro' || data.mode == 'manual')
+        && (data.quality == 'stretch' || data.quality == 'passive')
+        && data.microGoal is string && data.microGoal.size() <= 160
+        && data.note is string && data.note.size() <= 500
+        && data.startedAt is number && data.startedAt >= 946684800000 && data.startedAt <= 4102444800000
+        && data.endedAt is number && data.endedAt >= data.startedAt && data.endedAt <= 4102444800000
+        && data.durationSeconds is number && data.durationSeconds >= 1 && data.durationSeconds <= 86400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'starterMinutes', 'pomodoroFocusMinutes',
+          'pomodoroShortBreakMinutes', 'pomodoroLongBreakMinutes',
+          'pomodoroCyclesBeforeLongBreak', 'soundEnabled', 'theme', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'starterMinutes', 'pomodoroFocusMinutes',
+          'pomodoroShortBreakMinutes', 'pomodoroLongBreakMinutes',
+          'pomodoroCyclesBeforeLongBreak', 'soundEnabled', 'theme', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.starterMinutes is number && data.starterMinutes >= 1 && data.starterMinutes <= 120
+        && data.pomodoroFocusMinutes is number && data.pomodoroFocusMinutes >= 5 && data.pomodoroFocusMinutes <= 120
+        && data.pomodoroShortBreakMinutes is number && data.pomodoroShortBreakMinutes >= 1 && data.pomodoroShortBreakMinutes <= 30
+        && data.pomodoroLongBreakMinutes is number && data.pomodoroLongBreakMinutes >= 5 && data.pomodoroLongBreakMinutes <= 60
+        && data.pomodoroCyclesBeforeLongBreak is number && data.pomodoroCyclesBeforeLongBreak >= 2 && data.pomodoroCyclesBeforeLongBreak <= 8
+        && data.soundEnabled is bool
+        && (data.theme == 'light' || data.theme == 'dark')
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // User-Scoped Collections
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /categories/{categoryId} {
+        allow get: if isOwner(userId) && isValidId(categoryId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(categoryId)
+          && isValidCategory(incoming(), userId, categoryId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(categoryId)
+          && isValidCategory(incoming(), userId, categoryId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'sortOrder', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(categoryId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(projectId)
+          && isValidMasteryBank(incoming(), userId, projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/categories/$(incoming().categoryId));
+        allow update: if isOwner(userId)
+          && isValidId(projectId)
+          && isValidMasteryBank(incoming(), userId, projectId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Update Next Tiny Step after session wrap-up
+            incoming().diff(existing()).affectedKeys().hasOnly(['nextTinyStep', 'updatedAt']) ||
+            // Action 2: Archive or restore bank
+            incoming().diff(existing()).affectedKeys().hasOnly(['archived', 'updatedAt']) ||
+            // Action 3: Edit bank details
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'categoryId', 'name', 'kind', 'color',
+                'targetTotalMinutes', 'sprintSizeMinutes', 'nextTinyStep', 'archived', 'updatedAt'
+              ])
+              && existsAfter(/databases/$(database)/documents/users/$(userId)/categories/$(incoming().categoryId))
+            )
+          );
+        allow delete: if isOwner(userId) && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(sessionId)
+          && isValidTimeSession(incoming(), userId, sessionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/projects/$(incoming().projectId));
+        allow update: if isOwner(userId)
+          && isValidId(sessionId)
+          && isValidTimeSession(incoming(), userId, sessionId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit logged session details
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'projectId', 'categoryId', 'mode', 'quality', 'microGoal',
+              'note', 'startedAt', 'endedAt', 'durationSeconds', 'updatedAt'
+            ])
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/projects/$(incoming().projectId))
+          );
+        allow delete: if isOwner(userId) && isValidId(sessionId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && settingId == 'preferences' && (resource == null || existing().ownerId == request.auth.uid);
+        allow create: if isOwner(userId)
+          && settingId == 'preferences'
+          && isValidPreferences(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && settingId == 'preferences'
+          && isValidPreferences(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'starterMinutes', 'pomodoroFocusMinutes', 'pomodoroShortBreakMinutes',
+            'pomodoroLongBreakMinutes', 'pomodoroCyclesBeforeLongBreak',
+            'soundEnabled', 'theme', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+  }
+}

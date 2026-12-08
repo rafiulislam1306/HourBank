@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cadence — Mastery Bank & Deliberate Practice Studio</title>
+    <meta
+      name="description"
+      content="A calm, guilt-free Mastery Bank and deliberate practice time-tracking studio for projects and learning skills."
+    />
+    <meta property="og:title" content="Cadence — Mastery Bank & Deliberate Practice Studio" />
+    <meta
+      property="og:description"
+      content="Bank deliberate hours toward finite 20h, 50h, and 100h Mastery Banks with 20-hour sprints, Small-Area framing, and zero streak guilt."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..600;1,9..40,400..500&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('cadence_preferences_v1');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.theme === 'dark') {
+              document.documentElement.classList.add('dark');
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#F8F7F4] text-[#191816] dark:bg-[#141311] dark:text-[#F2EFE9] antialiased selection:bg-[#1F5E4B]/15 selection:text-[#1F5E4B] dark:selection:bg-[#34A07B]/25 dark:selection:text-[#F2EFE9]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

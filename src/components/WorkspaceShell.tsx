@@ -1,0 +1,320 @@
+import React, { useState } from 'react';
+import {
+  Timer,
+  ListChecks,
+  Layers,
+  BarChart3,
+  Settings,
+  Sun,
+  Moon,
+  Plus,
+  Menu,
+  X,
+  LogIn,
+  LogOut,
+  UploadCloud,
+  Pause,
+  Play,
+} from 'lucide-react';
+import { useCadence } from '../context/CadenceContext';
+import { formatClock } from '../lib/timerEngine';
+import { FocusStudioView } from './FocusStudioView';
+import { TimeLogView } from './TimeLogView';
+import { MasteryBanksView } from './MasteryBanksView';
+import { InsightsView } from './InsightsView';
+import { SettingsView } from './SettingsView';
+import type { AppView } from '../types/cadence';
+
+const NAV_ITEMS: { id: AppView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'focus', label: 'Focus Studio', icon: Timer },
+  { id: 'timelog', label: 'Time Log', icon: ListChecks },
+  { id: 'banks', label: 'Mastery Banks', icon: Layers },
+  { id: 'insights', label: 'Insights', icon: BarChart3 },
+  { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+const BREADCRUMBS: Record<AppView, string> = {
+  focus: 'Cadence / Focus Studio',
+  timelog: 'Cadence / Time Log',
+  banks: 'Cadence / Mastery Banks',
+  insights: 'Cadence / Insights',
+  settings: 'Cadence / Settings',
+};
+
+export function WorkspaceShell() {
+  const {
+    activeView,
+    setActiveView,
+    preferences,
+    toggleTheme,
+    openManualModal,
+    user,
+    isCloudMode,
+    isLoadingData,
+    hasLocalDataToImport,
+    signInWithGoogle,
+    signOutUser,
+    importLocalToCloud,
+    dismissImportPrompt,
+    timerDraft,
+    elapsedMs,
+    remainingMs,
+    banks,
+    pauseActiveTimer,
+    startOrResumeTimer,
+  } = useCadence();
+
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const activeTimerBank = banks.find((b) => b.id === timerDraft.projectId);
+  const showMiniTimer = timerDraft.status !== 'idle' && activeView !== 'focus';
+  const miniClock = formatClock(
+    remainingMs !== null ? remainingMs : elapsedMs,
+    timerDraft.mode === 'stopwatch',
+  );
+
+  const handleSelectNav = (id: AppView) => {
+    setActiveView(id);
+    setMobileNavOpen(false);
+  };
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full justify-between">
+      <div className="space-y-6">
+        {/* Clean Brand Wordmark (no decorative badges or pulsing dots) */}
+        <div className="flex items-center justify-between px-4 pt-5 pb-1">
+          <button
+            type="button"
+            onClick={() => handleSelectNav('focus')}
+            className="text-lg font-semibold tracking-tight text-[#191816] dark:text-[#F2EFE9] font-display whitespace-nowrap shrink-0"
+          >
+            Cadence
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
+            aria-label="Close navigation menu"
+            className="lg:hidden p-1.5 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E]"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Navigation Links */}
+        <nav aria-label="Primary workspace navigation" className="px-3 space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectNav(item.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-[#EBE8E1] dark:bg-[#26241F] text-[#191816] dark:text-[#F2EFE9]'
+                    : 'text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#F2F0EB] dark:hover:bg-[#201E1A] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    active ? 'text-[#1F5E4B] dark:text-[#34A07B]' : ''
+                  }`}
+                />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Quiet Persistent Mini Active Timer when navigating away from Focus Studio */}
+        {showMiniTimer ? (
+          <div className="mx-3 p-3.5 rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => handleSelectNav('focus')}
+                className="text-xs font-medium text-[#191816] dark:text-[#F2EFE9] truncate hover:underline text-left"
+              >
+                {activeTimerBank?.name ?? 'Active Session'}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  timerDraft.status === 'running' ? pauseActiveTimer() : startOrResumeTimer()
+                }
+                aria-label={timerDraft.status === 'running' ? 'Pause active timer' : 'Resume active timer'}
+                className="p-1 rounded text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#EBE8E1] dark:hover:bg-[#24221E]"
+              >
+                {timerDraft.status === 'running' ? (
+                  <Pause className="w-3.5 h-3.5" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                )}
+              </button>
+            </div>
+            <div className="flex items-baseline justify-between">
+              <span className="font-mono tabular-nums text-lg font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                {miniClock}
+              </span>
+              <span className="text-[11px] text-[#5F5B53] dark:text-[#A39E93] capitalize">
+                {timerDraft.status}
+              </span>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Sidebar Account / Cloud Sync Footer */}
+      <div className="p-3 border-t border-[#E6E3DC] dark:border-[#2D2B26]">
+        {isCloudMode && user ? (
+          <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-[#191816] dark:text-[#F2EFE9] truncate">
+                {user.displayName || 'Synced Account'}
+              </div>
+              <div className="text-[11px] text-[#5F5B53] dark:text-[#A39E93] truncate">
+                {user.email}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void signOutUser()}
+              aria-label="Sign out"
+              title="Sign out"
+              className="p-1.5 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void signInWithGoogle()}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#EBE8E1] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap"
+          >
+            <LogIn className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
+            <span>Sign in for Cloud Sync</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen flex bg-[#F8F7F4] dark:bg-[#141311] text-[#191816] dark:text-[#F2EFE9]">
+      {/* Fixed Desktop Sidebar (256px) */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white dark:bg-[#1C1B18] border-r border-[#E6E3DC] dark:border-[#2D2B26]">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileNavOpen ? (
+        <div className="fixed inset-0 z-40 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/40"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="relative z-10 w-64 max-w-[80vw] bg-white dark:bg-[#1C1B18] border-r border-[#E6E3DC] dark:border-[#2D2B26] h-full">
+            {sidebarContent}
+          </aside>
+        </div>
+      ) : null}
+
+      {/* Main Column */}
+      <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
+        {/* Top Bar Contract: Breadcrumb on Left, 2 concise single-line actions on Right */}
+        <header className="sticky top-0 z-30 h-14 flex items-center justify-between gap-4 px-4 sm:px-8 bg-[#F8F7F4]/95 dark:bg-[#141311]/95 backdrop-blur-xs border-b border-[#E6E3DC] dark:border-[#2D2B26]">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden p-2 -ml-2 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#EBE8E1] dark:hover:bg-[#24221E]"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <span className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] truncate">
+              {BREADCRUMBS[activeView]}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openManualModal(null)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Log Time</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={preferences.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={preferences.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] transition-colors shrink-0"
+            >
+              {preferences.theme === 'dark' ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+        </header>
+
+        {/* Optional Local-to-Cloud Migration Prompt when signing into a fresh cloud account */}
+        {hasLocalDataToImport ? (
+          <div className="px-4 sm:px-8 pt-4">
+            <div className="max-w-5xl mx-auto px-4 py-3 rounded-lg bg-white dark:bg-[#1C1B18] border border-[#1F5E4B]/30 dark:border-[#34A07B]/35 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[#191816] dark:text-[#F2EFE9]">
+                Your cloud workspace is fresh. Would you like to import your local Mastery Banks and
+                sessions into your Google account?
+              </p>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={dismissImportPrompt}
+                  className="px-3 py-1.5 text-xs font-medium rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] whitespace-nowrap"
+                >
+                  Start Empty
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void importLocalToCloud()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#34A07B] text-white whitespace-nowrap"
+                >
+                  <UploadCloud className="w-3.5 h-3.5" />
+                  <span>Import Local Data</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Main Viewport */}
+        <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8">
+          {isLoadingData ? (
+            <div className="max-w-5xl mx-auto space-y-4 animate-pulse">
+              <div className="h-56 rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26]" />
+              <div className="h-24 rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26]" />
+              <div className="h-40 rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26]" />
+            </div>
+          ) : (
+            <>
+              {activeView === 'focus' && <FocusStudioView />}
+              {activeView === 'timelog' && <TimeLogView />}
+              {activeView === 'banks' && <MasteryBanksView />}
+              {activeView === 'insights' && <InsightsView />}
+              {activeView === 'settings' && <SettingsView />}
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

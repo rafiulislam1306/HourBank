@@ -1,0 +1,1347 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+  type Timestamp,
+} from 'firebase/firestore';
+import {
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+  testFirestoreConnection,
+} from '../lib/firebase';
+import {
+  loadActiveTimerDraft,
+  loadGuestWorkspace,
+  loadLocalPreferences,
+  saveActiveTimerDraft,
+  saveGuestWorkspace,
+  saveLocalPreferences,
+} from '../lib/storage';
+import {
+  createIdleTimerDraft,
+  formatClock,
+  getElapsedMs,
+  getNextPomodoroState,
+  getRemainingMs,
+  getTargetDurationMs,
+  isCountdownComplete,
+  pauseTimer,
+  startTimer,
+} from '../lib/timerEngine';
+import {
+  createEntityId,
+  LIMITS,
+  sanitizePreferences,
+  sanitizeText,
+} from '../lib/validation';
+import { playStudioChime } from '../lib/sound';
+import { createSeedWorkspace } from '../lib/seedData';
+import type {
+  ActiveTimerDraft,
+  AppView,
+  BankKind,
+  Category,
+  MasteryBank,
+  PendingWrapUp,
+  SessionQuality,
+  TimeSession,
+  TimerMode,
+  TrackingMode,
+  UserPreferences,
+} from '../types/cadence';
+
+export interface ToastMessage {
+  id: string;
+  text: string;
+  tone?: 'default' | 'success' | 'error';
+}
+
+interface CadenceContextValue {
+  // Navigation
+  activeView: AppView;
+  setActiveView: (view: AppView) => void;
+
+  // Auth & Cloud Sync
+  authReady: boolean;
+  user: User | null;
+  isCloudMode: boolean;
+  isLoadingData: boolean;
+  hasLocalDataToImport: boolean;
+  signInWithGoogle: () => Promise<void>;
+  signOutUser: () => Promise<void>;
+  importLocalToCloud: () => Promise<void>;
+  dismissImportPrompt: () => void;
+
+  // Data collections
+  categories: Category[];
+  banks: MasteryBank[];
+  sessions: TimeSession[];
+  preferences: UserPreferences;
+
+  // Active Timer
+  timerDraft: ActiveTimerDraft;
+  nowMs: number;
+  elapsedMs: number;
+  remainingMs: number | null;
+  pendingWrapUp: PendingWrapUp | null;
+  setTimerMode: (mode: TimerMode) => void;
+  setTimerProject: (projectId: string) => void;
+  setTimerMicroGoal: (goal: string) => void;
+  startOrResumeTimer: () => void;
+  pauseActiveTimer: () => void;
+  resetActiveTimer: () => void;
+  finishActiveTimer: () => void;
+  skipBreakPhase: () => void;
+  launchBankInFocus: (projectId: string, mode?: TimerMode, microGoal?: string) => void;
+  completeWrapUp: (payload: {
+    quality: SessionQuality;
+    note: string;
+    nextTinyStep: string;
+  }) => Promise<void>;
+  discardWrapUp: () => void;
+
+  // CRUD
+  createCategory: (input: { name: string; color: string }) => Promise<Category>;
+  updateCategory: (id: string, input: { name: string; color: string }) => Promise<void>;
+  deleteCategory: (id: string) => Promise<void>;
+
+  createBank: (input: {
+    name: string;
+    categoryId: string;
+    kind: BankKind;
+    color: string;
+    targetHours: number;
+    sprintHours: number;
+    nextTinyStep: string;
+  }) => Promise<MasteryBank>;
+  updateBank: (
+    id: string,
+    input: {
+      name: string;
+      categoryId: string;
+      kind: BankKind;
+      color: string;
+      targetHours: number;
+      sprintHours: number;
+      nextTinyStep: string;
+      archived: boolean;
+    },
+  ) => Promise<void>;
+  toggleArchiveBank: (id: string) => Promise<void>;
+  deleteBank: (id: string) => Promise<void>;
+
+  createManualSession: (input: {
+    projectId: string;
+    mode: TrackingMode;
+    quality: SessionQuality;
+    microGoal: string;
+    note: string;
+    startedAt: number;
+    endedAt: number;
+    durationSeconds: number;
+  }) => Promise<void>;
+  updateSession: (
+    id: string,
+    input: {
+      projectId: string;
+      mode: TrackingMode;
+      quality: SessionQuality;
+      microGoal: string;
+      note: string;
+      startedAt: number;
+      endedAt: number;
+      durationSeconds: number;
+    },
+  ) => Promise<void>;
+  deleteSession: (id: string) => Promise<void>;
+
+  updatePreferences: (patch: Partial<UserPreferences>) => Promise<void>;
+  toggleTheme: () => void;
+  resetGuestSampleData: (empty?: boolean) => void;
+
+  // Modals & Toasts
+  manualModalSession: TimeSession | null;
+  isManualModalOpen: boolean;
+  openManualModal: (sessionToEdit?: TimeSession | null) => void;
+  closeManualModal: () => void;
+  toasts: ToastMessage[];
+  pushToast: (text: string, tone?: ToastMessage['tone']) => void;
+  dismissToast: (id: string) => void;
+}
+
+const CadenceContext = createContext<CadenceContextValue | null>(null);
+
+function tsToMs(value: unknown, fallback: number): number {
+  if (typeof value === 'number') return value;
+  if (value && typeof (value as Timestamp).toMillis === 'function') {
+    return (value as Timestamp).toMillis();
+  }
+  return fallback;
+}
+
+export function CadenceProvider({ children }: { children: React.ReactNode }) {
+  const [activeView, setActiveView] = useState<AppView>('focus');
+
+  // Auth state
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const isCloudMode = Boolean(user && user.emailVerified);
+
+  // Local guest state (instant load with zero flicker)
+  const [guestData, setGuestData] = useState(() => loadGuestWorkspace());
+  const [cloudCategories, setCloudCategories] = useState<Category[]>([]);
+  const [cloudBanks, setCloudBanks] = useState<MasteryBank[]>([]);
+  const [cloudSessions, setCloudSessions] = useState<TimeSession[]>([]);
+  const [cloudLoaded, setCloudLoaded] = useState({ cats: false, banks: false, sessions: false });
+  const [importDismissed, setImportDismissed] = useState(false);
+
+  const [preferences, setPreferences] = useState<UserPreferences>(() => loadLocalPreferences());
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  // Manual modal
+  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
+  const [manualModalSession, setManualModalSession] = useState<TimeSession | null>(null);
+
+  // Derived active dataset
+  const categories = isCloudMode ? cloudCategories : guestData.categories;
+  const banks = isCloudMode ? cloudBanks : guestData.banks;
+  const sessions = isCloudMode ? cloudSessions : guestData.sessions;
+  const isLoadingData =
+    isCloudMode && (!cloudLoaded.cats || !cloudLoaded.banks || !cloudLoaded.sessions);
+
+  const hasLocalDataToImport =
+    isCloudMode &&
+    !isLoadingData &&
+    !importDismissed &&
+    cloudBanks.length === 0 &&
+    cloudSessions.length === 0 &&
+    (guestData.banks.length > 0 || guestData.sessions.length > 0);
+
+  // Toast helpers
+  const pushToast = useCallback((text: string, tone: ToastMessage['tone'] = 'default') => {
+    const id = createEntityId('toast');
+    setToasts((prev) => [...prev.slice(-3), { id, text, tone }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3600);
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  // Apply theme class to <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (preferences.theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    saveLocalPreferences(preferences);
+  }, [preferences]);
+
+  // Startup Firestore connection check + Auth listener
+  useEffect(() => {
+    void testFirestoreConnection();
+    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser);
+      setAuthReady(true);
+    });
+    return unsub;
+  }, []);
+
+  // Firestore real-time subscriptions (only when authenticated & verified)
+  const uid = isCloudMode ? user?.uid : null;
+  useEffect(() => {
+    if (!authReady || !uid) {
+      setCloudLoaded({ cats: false, banks: false, sessions: false });
+      return;
+    }
+
+    const catsPath = `users/${uid}/categories`;
+    const banksPath = `users/${uid}/projects`;
+    const sessionsPath = `users/${uid}/sessions`;
+    const prefsPath = `users/${uid}/settings/preferences`;
+
+    const unsubCats = onSnapshot(
+      query(collection(db, catsPath), where('ownerId', '==', uid), limit(100)),
+      (snap) => {
+        const list: Category[] = snap.docs
+          .map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              name: String(data.name ?? ''),
+              color: String(data.color ?? '#1F5E4B'),
+              sortOrder: Number(data.sortOrder ?? 0),
+              createdAtMs: tsToMs(data.createdAt, Date.now()),
+              updatedAtMs: tsToMs(data.updatedAt, Date.now()),
+            };
+          })
+          .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+        setCloudCategories(list);
+        setCloudLoaded((prev) => ({ ...prev, cats: true }));
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, catsPath);
+      },
+    );
+
+    const unsubBanks = onSnapshot(
+      query(collection(db, banksPath), where('ownerId', '==', uid), limit(200)),
+      (snap) => {
+        const list: MasteryBank[] = snap.docs
+          .map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              categoryId: String(data.categoryId ?? ''),
+              name: String(data.name ?? ''),
+              kind: (data.kind === 'skill' ? 'skill' : 'project') as BankKind,
+              color: String(data.color ?? '#1F5E4B'),
+              targetTotalMinutes: Number(data.targetTotalMinutes ?? 6000),
+              sprintSizeMinutes: Number(data.sprintSizeMinutes ?? 1200),
+              nextTinyStep: String(data.nextTinyStep ?? ''),
+              archived: Boolean(data.archived),
+              createdAtMs: tsToMs(data.createdAt, Date.now()),
+              updatedAtMs: tsToMs(data.updatedAt, Date.now()),
+            };
+          })
+          .sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+        setCloudBanks(list);
+        setCloudLoaded((prev) => ({ ...prev, banks: true }));
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, banksPath);
+      },
+    );
+
+    const unsubSessions = onSnapshot(
+      query(collection(db, sessionsPath), where('ownerId', '==', uid), limit(500)),
+      (snap) => {
+        const list: TimeSession[] = snap.docs
+          .map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              projectId: String(data.projectId ?? ''),
+              categoryId: String(data.categoryId ?? ''),
+              mode: (['starter15', 'stopwatch', 'pomodoro', 'manual'].includes(data.mode)
+                ? data.mode
+                : 'stopwatch') as TrackingMode,
+              quality: (data.quality === 'passive' ? 'passive' : 'stretch') as SessionQuality,
+              microGoal: String(data.microGoal ?? ''),
+              note: String(data.note ?? ''),
+              startedAt: Number(data.startedAt ?? Date.now()),
+              endedAt: Number(data.endedAt ?? Date.now()),
+              durationSeconds: Number(data.durationSeconds ?? 60),
+              createdAtMs: tsToMs(data.createdAt, Date.now()),
+              updatedAtMs: tsToMs(data.updatedAt, Date.now()),
+            };
+          })
+          .sort((a, b) => b.startedAt - a.startedAt);
+        setCloudSessions(list);
+        setCloudLoaded((prev) => ({ ...prev, sessions: true }));
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, sessionsPath);
+      },
+    );
+
+    // One-time preferences fetch
+    void (async () => {
+      try {
+        const prefSnap = await getDoc(doc(db, prefsPath));
+        if (prefSnap.exists()) {
+          const data = prefSnap.data();
+          setPreferences((prev) =>
+            sanitizePreferences({
+              ...prev,
+              starterMinutes: Number(data.starterMinutes ?? prev.starterMinutes),
+              pomodoroFocusMinutes: Number(data.pomodoroFocusMinutes ?? prev.pomodoroFocusMinutes),
+              pomodoroShortBreakMinutes: Number(
+                data.pomodoroShortBreakMinutes ?? prev.pomodoroShortBreakMinutes,
+              ),
+              pomodoroLongBreakMinutes: Number(
+                data.pomodoroLongBreakMinutes ?? prev.pomodoroLongBreakMinutes,
+              ),
+              pomodoroCyclesBeforeLongBreak: Number(
+                data.pomodoroCyclesBeforeLongBreak ?? prev.pomodoroCyclesBeforeLongBreak,
+              ),
+              soundEnabled: Boolean(data.soundEnabled ?? prev.soundEnabled),
+              theme: data.theme === 'dark' ? 'dark' : 'light',
+            }),
+          );
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.GET, prefsPath);
+      }
+    })();
+
+    return () => {
+      unsubCats();
+      unsubBanks();
+      unsubSessions();
+    };
+  }, [authReady, uid]);
+
+  // Persist guest workspace whenever it updates
+  useEffect(() => {
+    saveGuestWorkspace(guestData);
+  }, [guestData]);
+
+  // Active Timer State (wall-clock persisted)
+  const [timerDraft, setTimerDraft] = useState<ActiveTimerDraft>(() => {
+    const saved = loadActiveTimerDraft();
+    if (saved) return saved;
+    const firstActive = guestData.banks.find((b) => !b.archived)?.id ?? '';
+    return createIdleTimerDraft('starter15', firstActive, loadLocalPreferences());
+  });
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [pendingWrapUp, setPendingWrapUp] = useState<PendingWrapUp | null>(null);
+  const completionGuardRef = useRef<string | null>(null);
+
+  // Keep timer projectId valid when banks change (e.g., switching to cloud or deleting bank)
+  useEffect(() => {
+    if (timerDraft.status !== 'idle') return;
+    const activeBanks = banks.filter((b) => !b.archived);
+    if (activeBanks.length === 0) return;
+    const exists = activeBanks.some((b) => b.id === timerDraft.projectId);
+    if (!exists) {
+      setTimerDraft((prev) => ({ ...prev, projectId: activeBanks[0].id }));
+    }
+  }, [banks, timerDraft.projectId, timerDraft.status]);
+
+  // Persist timer draft locally
+  useEffect(() => {
+    saveActiveTimerDraft(timerDraft);
+  }, [timerDraft]);
+
+  // Lightweight 250ms clock display tick only while running
+  useEffect(() => {
+    if (timerDraft.status !== 'running') return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [timerDraft.status]);
+
+  const elapsedMs = useMemo(() => getElapsedMs(timerDraft, nowMs), [timerDraft, nowMs]);
+  const remainingMs = useMemo(() => getRemainingMs(timerDraft, nowMs), [timerDraft, nowMs]);
+
+  // Mirror active timer in browser tab title
+  useEffect(() => {
+    if (timerDraft.status === 'idle') {
+      document.title = 'Cadence — Mastery Bank & Deliberate Practice Studio';
+      return;
+    }
+    const displayMs = remainingMs !== null ? remainingMs : elapsedMs;
+    const clock = formatClock(displayMs, timerDraft.mode === 'stopwatch');
+    const activeBank = banks.find((b) => b.id === timerDraft.projectId);
+    const label =
+      timerDraft.phase !== 'focus'
+        ? timerDraft.phase === 'long_break'
+          ? 'Long Break'
+          : 'Short Break'
+        : activeBank?.name ?? 'Focus';
+    document.title = `${clock} · ${label} — Cadence`;
+  }, [timerDraft.status, timerDraft.mode, timerDraft.phase, timerDraft.projectId, remainingMs, elapsedMs, banks]);
+
+  // Detect countdown completion (15m Starter & Pomodoro)
+  useEffect(() => {
+    if (!isCountdownComplete(timerDraft, nowMs)) {
+      completionGuardRef.current = null;
+      return;
+    }
+    const guardKey = `${timerDraft.sessionOriginStartedAt}_${timerDraft.phase}_${timerDraft.cycleCount}`;
+    if (completionGuardRef.current === guardKey) return;
+    completionGuardRef.current = guardKey;
+
+    if (preferences.soundEnabled) {
+      playStudioChime();
+    }
+
+    // Break finished -> transition cleanly to next focus cycle
+    if (timerDraft.mode === 'pomodoro' && timerDraft.phase !== 'focus') {
+      const next = getNextPomodoroState(timerDraft.phase, timerDraft.cycleCount, preferences);
+      setTimerDraft(
+        createIdleTimerDraft('pomodoro', timerDraft.projectId, preferences, next.phase, next.cycleCount),
+      );
+      pushToast('Break complete. Ready for your next focus block.', 'success');
+      return;
+    }
+
+    // Focus block finished -> open 5-second wrap-up prompt
+    const bank = banks.find((b) => b.id === timerDraft.projectId);
+    const durationSeconds = Math.max(
+      1,
+      Math.round((timerDraft.targetDurationMs ?? elapsedMs) / 1000),
+    );
+    const endedAt = Date.now();
+    const startedAt = Math.min(endedAt - durationSeconds * 1000, timerDraft.sessionOriginStartedAt ?? endedAt - durationSeconds * 1000);
+
+    let nextPomodoroPhase: ActiveTimerDraft['phase'] | undefined;
+    let nextCycleCount: number | undefined;
+    if (timerDraft.mode === 'pomodoro') {
+      const next = getNextPomodoroState('focus', timerDraft.cycleCount, preferences);
+      nextPomodoroPhase = next.phase;
+      nextCycleCount = next.cycleCount;
+    }
+
+    setTimerDraft((prev) => pauseTimer(prev, endedAt));
+    setPendingWrapUp({
+      projectId: timerDraft.projectId,
+      categoryId: bank?.categoryId ?? categories[0]?.id ?? 'cat_default',
+      mode: timerDraft.mode,
+      microGoal: timerDraft.microGoal,
+      startedAt,
+      endedAt,
+      durationSeconds,
+      fromCompletion: true,
+      nextPomodoroPhase,
+      nextCycleCount,
+    });
+  }, [timerDraft, nowMs, preferences, banks, categories, elapsedMs, pushToast]);
+
+  // Timer actions
+  const setTimerMode = useCallback(
+    (mode: TimerMode) => {
+      if (timerDraft.status !== 'idle') {
+        pushToast('Pause and finish or discard the current session before switching modes.');
+        return;
+      }
+      setTimerDraft((prev) => ({
+        ...prev,
+        mode,
+        phase: 'focus',
+        cycleCount: 1,
+        targetDurationMs: getTargetDurationMs(mode, 'focus', preferences),
+      }));
+    },
+    [timerDraft.status, preferences, pushToast],
+  );
+
+  const setTimerProject = useCallback((projectId: string) => {
+    setTimerDraft((prev) => ({ ...prev, projectId }));
+  }, []);
+
+  const setTimerMicroGoal = useCallback((microGoal: string) => {
+    setTimerDraft((prev) => ({ ...prev, microGoal: microGoal.slice(0, LIMITS.MICRO_GOAL_MAX) }));
+  }, []);
+
+  const startOrResumeTimer = useCallback(() => {
+    if (!timerDraft.projectId && timerDraft.phase === 'focus') {
+      pushToast('Create or select a Mastery Bank first.', 'error');
+      return;
+    }
+    const now = Date.now();
+    setNowMs(now);
+    setTimerDraft((prev) => startTimer(prev, preferences, now));
+  }, [timerDraft.projectId, timerDraft.phase, preferences, pushToast]);
+
+  const pauseActiveTimer = useCallback(() => {
+    const now = Date.now();
+    setNowMs(now);
+    setTimerDraft((prev) => pauseTimer(prev, now));
+  }, []);
+
+  const resetActiveTimer = useCallback(() => {
+    setTimerDraft((prev) =>
+      createIdleTimerDraft(prev.mode, prev.projectId, preferences, 'focus', 1),
+    );
+    pushToast('Timer cleared.');
+  }, [preferences, pushToast]);
+
+  const skipBreakPhase = useCallback(() => {
+    if (timerDraft.mode !== 'pomodoro' || timerDraft.phase === 'focus') return;
+    const next = getNextPomodoroState(timerDraft.phase, timerDraft.cycleCount, preferences);
+    setTimerDraft(
+      createIdleTimerDraft('pomodoro', timerDraft.projectId, preferences, next.phase, next.cycleCount),
+    );
+  }, [timerDraft.mode, timerDraft.phase, timerDraft.cycleCount, timerDraft.projectId, preferences]);
+
+  const finishActiveTimer = useCallback(() => {
+    const now = Date.now();
+    const currentElapsed = getElapsedMs(timerDraft, now);
+    if (timerDraft.mode === 'pomodoro' && timerDraft.phase !== 'focus') {
+      skipBreakPhase();
+      return;
+    }
+    if (currentElapsed < 1000) {
+      pushToast('Track at least 1 second before saving a session.');
+      return;
+    }
+    const durationSeconds = Math.min(
+      LIMITS.MAX_DURATION_SECONDS,
+      Math.max(1, Math.round(currentElapsed / 1000)),
+    );
+    const bank = banks.find((b) => b.id === timerDraft.projectId);
+    const startedAt = Math.min(
+      now - durationSeconds * 1000,
+      timerDraft.sessionOriginStartedAt ?? now - durationSeconds * 1000,
+    );
+    setTimerDraft((prev) => pauseTimer(prev, now));
+    setPendingWrapUp({
+      projectId: timerDraft.projectId,
+      categoryId: bank?.categoryId ?? categories[0]?.id ?? 'cat_default',
+      mode: timerDraft.mode,
+      microGoal: timerDraft.microGoal,
+      startedAt,
+      endedAt: now,
+      durationSeconds,
+      fromCompletion: false,
+    });
+  }, [timerDraft, banks, categories, pushToast, skipBreakPhase]);
+
+  const launchBankInFocus = useCallback(
+    (projectId: string, mode?: TimerMode, microGoal?: string) => {
+      const chosenMode = mode ?? timerDraft.mode;
+      if (timerDraft.status === 'idle') {
+        setTimerDraft({
+          ...createIdleTimerDraft(chosenMode, projectId, preferences),
+          microGoal: microGoal ?? '',
+        });
+      } else {
+        setTimerDraft((prev) => ({
+          ...prev,
+          projectId,
+          microGoal: microGoal ?? prev.microGoal,
+        }));
+      }
+      setActiveView('focus');
+    },
+    [timerDraft.mode, timerDraft.status, preferences],
+  );
+
+  // CRUD Implementations (Unified Cloud + Local Guest)
+  const createCategory = useCallback(
+    async (input: { name: string; color: string }): Promise<Category> => {
+      const now = Date.now();
+      const id = createEntityId('cat');
+      const name = sanitizeText(input.name, LIMITS.CATEGORY_NAME_MAX);
+      const sortOrder = categories.length;
+      const newCat: Category = {
+        id,
+        name,
+        color: input.color,
+        sortOrder,
+        createdAtMs: now,
+        updatedAtMs: now,
+      };
+
+      if (uid) {
+        const path = `users/${uid}/categories/${id}`;
+        try {
+          await setDoc(doc(db, path), {
+            id,
+            ownerId: uid,
+            name,
+            color: input.color,
+            sortOrder,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.CREATE, path);
+        }
+      } else {
+        setGuestData((prev) => ({ ...prev, categories: [...prev.categories, newCat] }));
+      }
+      pushToast(`Category "${name}" created.`, 'success');
+      return newCat;
+    },
+    [categories.length, uid, pushToast],
+  );
+
+  const updateCategory = useCallback(
+    async (id: string, input: { name: string; color: string }) => {
+      const name = sanitizeText(input.name, LIMITS.CATEGORY_NAME_MAX);
+      const now = Date.now();
+      if (uid) {
+        const path = `users/${uid}/categories/${id}`;
+        try {
+          await updateDoc(doc(db, path), {
+            name,
+            color: input.color,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.UPDATE, path);
+        }
+      } else {
+        setGuestData((prev) => ({
+          ...prev,
+          categories: prev.categories.map((c) =>
+            c.id === id ? { ...c, name, color: input.color, updatedAtMs: now } : c,
+          ),
+        }));
+      }
+      pushToast(`Updated category "${name}".`, 'success');
+    },
+    [uid, pushToast],
+  );
+
+  const deleteCategory = useCallback(
+    async (id: string) => {
+      const hasBanks = banks.some((b) => b.categoryId === id);
+      if (hasBanks) {
+        pushToast('Move or delete Mastery Banks in this category first.', 'error');
+        return;
+      }
+      if (uid) {
+        const path = `users/${uid}/categories/${id}`;
+        try {
+          await deleteDoc(doc(db, path));
+        } catch (error) {
+          handleFirestoreError(error, OperationType.DELETE, path);
+        }
+      } else {
+        setGuestData((prev) => ({
+          ...prev,
+          categories: prev.categories.filter((c) => c.id !== id),
+        }));
+      }
+      pushToast('Category removed.');
+    },
+    [banks, uid, pushToast],
+  );
+
+  const createBank = useCallback(
+    async (input: {
+      name: string;
+      categoryId: string;
+      kind: BankKind;
+      color: string;
+      targetHours: number;
+      sprintHours: number;
+      nextTinyStep: string;
+    }): Promise<MasteryBank> => {
+      const now = Date.now();
+      const id = createEntityId('bank');
+      const name = sanitizeText(input.name, LIMITS.BANK_NAME_MAX);
+      const nextTinyStep = sanitizeText(input.nextTinyStep, LIMITS.NEXT_TINY_STEP_MAX);
+      const targetTotalMinutes = Math.round(input.targetHours * 60);
+      const sprintSizeMinutes = Math.round(input.sprintHours * 60);
+
+      const newBank: MasteryBank = {
+        id,
+        categoryId: input.categoryId,
+        name,
+        kind: input.kind,
+        color: input.color,
+        targetTotalMinutes,
+        sprintSizeMinutes,
+        nextTinyStep,
+        archived: false,
+        createdAtMs: now,
+        updatedAtMs: now,
+      };
+
+      if (uid) {
+        const path = `users/${uid}/projects/${id}`;
+        try {
+          await setDoc(doc(db, path), {
+            id,
+            ownerId: uid,
+            categoryId: input.categoryId,
+            name,
+            kind: input.kind,
+            color: input.color,
+            targetTotalMinutes,
+            sprintSizeMinutes,
+            nextTinyStep,
+            archived: false,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.CREATE, path);
+        }
+      } else {
+        setGuestData((prev) => ({ ...prev, banks: [newBank, ...prev.banks] }));
+      }
+      pushToast(`Created ${input.targetHours}h Mastery Bank "${name}".`, 'success');
+      return newBank;
+    },
+    [uid, pushToast],
+  );
+
+  const updateBank = useCallback(
+    async (
+      id: string,
+      input: {
+        name: string;
+        categoryId: string;
+        kind: BankKind;
+        color: string;
+        targetHours: number;
+        sprintHours: number;
+        nextTinyStep: string;
+        archived: boolean;
+      },
+    ) => {
+      const now = Date.now();
+      const name = sanitizeText(input.name, LIMITS.BANK_NAME_MAX);
+      const nextTinyStep = sanitizeText(input.nextTinyStep, LIMITS.NEXT_TINY_STEP_MAX);
+      const targetTotalMinutes = Math.round(input.targetHours * 60);
+      const sprintSizeMinutes = Math.round(input.sprintHours * 60);
+
+      if (uid) {
+        const path = `users/${uid}/projects/${id}`;
+        try {
+          await updateDoc(doc(db, path), {
+            categoryId: input.categoryId,
+            name,
+            kind: input.kind,
+            color: input.color,
+            targetTotalMinutes,
+            sprintSizeMinutes,
+            nextTinyStep,
+            archived: input.archived,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.UPDATE, path);
+        }
+      } else {
+        setGuestData((prev) => ({
+          ...prev,
+          banks: prev.banks.map((b) =>
+            b.id === id
+              ? {
+                  ...b,
+                  categoryId: input.categoryId,
+                  name,
+                  kind: input.kind,
+                  color: input.color,
+                  targetTotalMinutes,
+                  sprintSizeMinutes,
+                  nextTinyStep,
+                  archived: input.archived,
+                  updatedAtMs: now,
+                }
+              : b,
+          ),
+        }));
+      }
+      pushToast(`Updated "${name}".`, 'success');
+    },
+    [uid, pushToast],
+  );
+
+  const toggleArchiveBank = useCallback(
+    async (id: string) => {
+      const bank = banks.find((b) => b.id === id);
+      if (!bank) return;
+      const nextArchived = !bank.archived;
+      const now = Date.now();
+      if (uid) {
+        const path = `users/${uid}/projects/${id}`;
+        try {
+          await updateDoc(doc(db, path), {
+            archived: nextArchived,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.UPDATE, path);
+        }
+      } else {
+        setGuestData((prev) => ({
+          ...prev,
+          banks: prev.banks.map((b) =>
+            b.id === id ? { ...b, archived: nextArchived, updatedAtMs: now } : b,
+          ),
+        }));
+      }
+      pushToast(nextArchived ? `Archived "${bank.name}".` : `Restored "${bank.name}".`);
+    },
+    [banks, uid, pushToast],
+  );
+
+  const deleteBank = useCallback(
+    async (id: string) => {
+      const bank = banks.find((b) => b.id === id);
+      const relatedSessions = sessions.filter((s) => s.projectId === id);
+
+      if (uid) {
+        const path = `users/${uid}/projects/${id}`;
+        try {
+          const batch = writeBatch(db);
+          batch.delete(doc(db, path));
+          for (const s of relatedSessions) {
+            batch.delete(doc(db, `users/${uid}/sessions/${s.id}`));
+          }
+          await batch.commit();
+        } catch (error) {
+          handleFirestoreError(error, OperationType.DELETE, path);
+        }
+      } else {
+        setGuestData((prev) => ({
+          ...prev,
+          banks: prev.banks.filter((b) => b.id !== id),
+          sessions: prev.sessions.filter((s) => s.projectId !== id),
+        }));
+      }
+      pushToast(`Deleted "${bank?.name ?? 'Mastery Bank'}".`);
+    },
+    [banks, sessions, uid, pushToast],
+  );
+
+  const createManualSession = useCallback(
+    async (input: {
+      projectId: string;
+      mode: TrackingMode;
+      quality: SessionQuality;
+      microGoal: string;
+      note: string;
+      startedAt: number;
+      endedAt: number;
+      durationSeconds: number;
+    }) => {
+      const bank = banks.find((b) => b.id === input.projectId);
+      if (!bank) {
+        pushToast('Selected Mastery Bank no longer exists.', 'error');
+        return;
+      }
+      const now = Date.now();
+      const id = createEntityId('sess');
+      const microGoal = sanitizeText(input.microGoal, LIMITS.MICRO_GOAL_MAX);
+      const note = sanitizeText(input.note, LIMITS.NOTE_MAX);
+
+      const newSession: TimeSession = {
+        id,
+        projectId: bank.id,
+        categoryId: bank.categoryId,
+        mode: input.mode,
+        quality: input.quality,
+        microGoal,
+        note,
+        startedAt: input.startedAt,
+        endedAt: input.endedAt,
+        durationSeconds: Math.round(input.durationSeconds),
+        createdAtMs: now,
+        updatedAtMs: now,
+      };
+
+      if (uid) {
+        const path = `users/${uid}/sessions/${id}`;
+        try {
+          await setDoc(doc(db, path), {
+            id,
+            ownerId: uid,
+            projectId: bank.id,
+            categoryId: bank.categoryId,
+            mode: input.mode,
+            quality: input.quality,
+            microGoal,
+            note,
+            startedAt: input.startedAt,
+            endedAt: input.endedAt,
+            durationSeconds: Math.round(input.durationSeconds),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.CREATE, path);
+        }
+      } else {
+        setGuestData((prev) => ({
+          ...prev,
+          sessions: [newSession, ...prev.sessions].sort((a, b) => b.startedAt - a.startedAt),
+        }));
+      }
+      pushToast(`Banked time into "${bank.name}".`, 'success');
+    },
+    [banks, uid, pushToast],
+  );
+
+  const updateSession = useCallback(
+    async (
+      id: string,
+      input: {
+        projectId: string;
+        mode: TrackingMode;
+        quality: SessionQuality;
+        microGoal: string;
+        note: string;
+        startedAt: number;
+        endedAt: number;
+        durationSeconds: number;
+      },
+    ) => {
+      const bank = banks.find((b) => b.id === input.projectId);
+      if (!bank) return;
+      const now = Date.now();
+      const microGoal = sanitizeText(input.microGoal, LIMITS.MICRO_GOAL_MAX);
+      const note = sanitizeText(input.note, LIMITS.NOTE_MAX);
+
+      if (uid) {
+        const path = `users/${uid}/sessions/${id}`;
+        try {
+          await updateDoc(doc(db, path), {
+            projectId: bank.id,
+            categoryId: bank.categoryId,
+            mode: input.mode,
+            quality: input.quality,
+            microGoal,
+            note,
+            startedAt: input.startedAt,
+            endedAt: input.endedAt,
+            durationSeconds: Math.round(input.durationSeconds),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.UPDATE, path);
+        }
+      } else {
+        setGuestData((prev) => ({
+          ...prev,
+          sessions: prev.sessions
+            .map((s) =>
+              s.id === id
+                ? {
+                    ...s,
+                    projectId: bank.id,
+                    categoryId: bank.categoryId,
+                    mode: input.mode,
+                    quality: input.quality,
+                    microGoal,
+                    note,
+                    startedAt: input.startedAt,
+                    endedAt: input.endedAt,
+                    durationSeconds: Math.round(input.durationSeconds),
+                    updatedAtMs: now,
+                  }
+                : s,
+            )
+            .sort((a, b) => b.startedAt - a.startedAt),
+        }));
+      }
+      pushToast('Session updated.', 'success');
+    },
+    [banks, uid, pushToast],
+  );
+
+  const deleteSession = useCallback(
+    async (id: string) => {
+      if (uid) {
+        const path = `users/${uid}/sessions/${id}`;
+        try {
+          await deleteDoc(doc(db, path));
+        } catch (error) {
+          handleFirestoreError(error, OperationType.DELETE, path);
+        }
+      } else {
+        setGuestData((prev) => ({
+          ...prev,
+          sessions: prev.sessions.filter((s) => s.id !== id),
+        }));
+      }
+      pushToast('Session deleted.');
+    },
+    [uid, pushToast],
+  );
+
+  // Wrap-Up completion (saves session + updates project's Next Tiny Step + resets/advances timer)
+  const completeWrapUp = useCallback(
+    async (payload: { quality: SessionQuality; note: string; nextTinyStep: string }) => {
+      if (!pendingWrapUp) return;
+      const bank = banks.find((b) => b.id === pendingWrapUp.projectId);
+      const nextStepClean = sanitizeText(payload.nextTinyStep, LIMITS.NEXT_TINY_STEP_MAX);
+
+      await createManualSession({
+        projectId: pendingWrapUp.projectId,
+        mode: pendingWrapUp.mode,
+        quality: payload.quality,
+        microGoal: pendingWrapUp.microGoal,
+        note: payload.note,
+        startedAt: pendingWrapUp.startedAt,
+        endedAt: pendingWrapUp.endedAt,
+        durationSeconds: pendingWrapUp.durationSeconds,
+      });
+
+      // Update the bank's Next Tiny Step if changed
+      if (bank && nextStepClean !== bank.nextTinyStep) {
+        const now = Date.now();
+        if (uid) {
+          const path = `users/${uid}/projects/${bank.id}`;
+          try {
+            await updateDoc(doc(db, path), {
+              nextTinyStep: nextStepClean,
+              updatedAt: serverTimestamp(),
+            });
+          } catch (error) {
+            handleFirestoreError(error, OperationType.UPDATE, path);
+          }
+        } else {
+          setGuestData((prev) => ({
+            ...prev,
+            banks: prev.banks.map((b) =>
+              b.id === bank.id ? { ...b, nextTinyStep: nextStepClean, updatedAtMs: now } : b,
+            ),
+          }));
+        }
+      }
+
+      // Advance Pomodoro into break if completed naturally, otherwise reset to idle
+      if (pendingWrapUp.nextPomodoroPhase && pendingWrapUp.nextCycleCount) {
+        setTimerDraft(
+          createIdleTimerDraft(
+            'pomodoro',
+            pendingWrapUp.projectId,
+            preferences,
+            pendingWrapUp.nextPomodoroPhase,
+            pendingWrapUp.nextCycleCount,
+          ),
+        );
+      } else {
+        setTimerDraft(createIdleTimerDraft(pendingWrapUp.mode, pendingWrapUp.projectId, preferences));
+      }
+
+      setPendingWrapUp(null);
+    },
+    [pendingWrapUp, banks, createManualSession, uid, preferences],
+  );
+
+  const discardWrapUp = useCallback(() => {
+    if (!pendingWrapUp) return;
+    setTimerDraft(createIdleTimerDraft(pendingWrapUp.mode, pendingWrapUp.projectId, preferences));
+    setPendingWrapUp(null);
+    pushToast('Session discarded.');
+  }, [pendingWrapUp, preferences, pushToast]);
+
+  // Preferences
+  const updatePreferences = useCallback(
+    async (patch: Partial<UserPreferences>) => {
+      const next = sanitizePreferences({ ...preferences, ...patch });
+      setPreferences(next);
+      // Update idle countdown duration if user edited starter/pomodoro minutes
+      setTimerDraft((prev) => {
+        if (prev.status !== 'idle') return prev;
+        return {
+          ...prev,
+          targetDurationMs: getTargetDurationMs(prev.mode, prev.phase, next),
+        };
+      });
+
+      if (uid) {
+        const path = `users/${uid}/settings/preferences`;
+        try {
+          await setDoc(doc(db, path), {
+            ownerId: uid,
+            ...next,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.WRITE, path);
+        }
+      }
+    },
+    [preferences, uid],
+  );
+
+  const toggleTheme = useCallback(() => {
+    const nextTheme = preferences.theme === 'dark' ? 'light' : 'dark';
+    void updatePreferences({ theme: nextTheme });
+  }, [preferences.theme, updatePreferences]);
+
+  // Auth actions
+  const signInWithGoogle = useCallback(async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+      setImportDismissed(false);
+      pushToast('Signed in with Google. Cloud sync active.', 'success');
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Sign-in cancelled.';
+      if (!msg.includes('popup-closed-by-user')) {
+        pushToast('Unable to complete Google sign-in.', 'error');
+      }
+    }
+  }, [pushToast]);
+
+  const signOutUser = useCallback(async () => {
+    try {
+      await signOut(auth);
+      pushToast('Signed out. Switched to local workspace.');
+    } catch {
+      pushToast('Could not sign out cleanly.', 'error');
+    }
+  }, [pushToast]);
+
+  const importLocalToCloud = useCallback(async () => {
+    if (!uid) return;
+    try {
+      // Batch write in chunks <= 400 (categories -> projects -> sessions)
+      // Single batch if total <= 400 so existsAfter succeeds atomically
+      const batch = writeBatch(db);
+      for (const cat of guestData.categories) {
+        batch.set(doc(db, `users/${uid}/categories/${cat.id}`), {
+          id: cat.id,
+          ownerId: uid,
+          name: sanitizeText(cat.name, LIMITS.CATEGORY_NAME_MAX),
+          color: cat.color,
+          sortOrder: cat.sortOrder,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      for (const bank of guestData.banks) {
+        batch.set(doc(db, `users/${uid}/projects/${bank.id}`), {
+          id: bank.id,
+          ownerId: uid,
+          categoryId: bank.categoryId,
+          name: sanitizeText(bank.name, LIMITS.BANK_NAME_MAX),
+          kind: bank.kind,
+          color: bank.color,
+          targetTotalMinutes: bank.targetTotalMinutes,
+          sprintSizeMinutes: bank.sprintSizeMinutes,
+          nextTinyStep: sanitizeText(bank.nextTinyStep, LIMITS.NEXT_TINY_STEP_MAX),
+          archived: bank.archived,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      for (const s of guestData.sessions.slice(0, 300)) {
+        batch.set(doc(db, `users/${uid}/sessions/${s.id}`), {
+          id: s.id,
+          ownerId: uid,
+          projectId: s.projectId,
+          categoryId: s.categoryId,
+          mode: s.mode,
+          quality: s.quality,
+          microGoal: sanitizeText(s.microGoal, LIMITS.MICRO_GOAL_MAX),
+          note: sanitizeText(s.note, LIMITS.NOTE_MAX),
+          startedAt: s.startedAt,
+          endedAt: s.endedAt,
+          durationSeconds: Math.max(1, Math.min(LIMITS.MAX_DURATION_SECONDS, Math.round(s.durationSeconds))),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      setImportDismissed(true);
+      pushToast('Imported local Mastery Banks & sessions to your cloud account.', 'success');
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
+    }
+  }, [uid, guestData, pushToast]);
+
+  const dismissImportPrompt = useCallback(() => {
+    setImportDismissed(true);
+  }, []);
+
+  const resetGuestSampleData = useCallback(
+    (empty = false) => {
+      if (isCloudMode) return;
+      if (empty) {
+        setGuestData({ categories: [], banks: [], sessions: [] });
+        pushToast('Cleared local workspace.');
+      } else {
+        setGuestData(createSeedWorkspace());
+        pushToast('Restored sample Mastery Banks.', 'success');
+      }
+    },
+    [isCloudMode, pushToast],
+  );
+
+  const openManualModal = useCallback((sessionToEdit?: TimeSession | null) => {
+    setManualModalSession(sessionToEdit ?? null);
+    setIsManualModalOpen(true);
+  }, []);
+
+  const closeManualModal = useCallback(() => {
+    setIsManualModalOpen(false);
+    setManualModalSession(null);
+  }, []);
+
+  const value: CadenceContextValue = {
+    activeView,
+    setActiveView,
+    authReady,
+    user,
+    isCloudMode,
+    isLoadingData,
+    hasLocalDataToImport,
+    signInWithGoogle,
+    signOutUser,
+    importLocalToCloud,
+    dismissImportPrompt,
+    categories,
+    banks,
+    sessions,
+    preferences,
+    timerDraft,
+    nowMs,
+    elapsedMs,
+    remainingMs,
+    pendingWrapUp,
+    setTimerMode,
+    setTimerProject,
+    setTimerMicroGoal,
+    startOrResumeTimer,
+    pauseActiveTimer,
+    resetActiveTimer,
+    finishActiveTimer,
+    skipBreakPhase,
+    launchBankInFocus,
+    completeWrapUp,
+    discardWrapUp,
+    createCategory,
+    updateCategory,
+    deleteCategory,
+    createBank,
+    updateBank,
+    toggleArchiveBank,
+    deleteBank,
+    createManualSession,
+    updateSession,
+    deleteSession,
+    updatePreferences,
+    toggleTheme,
+    resetGuestSampleData,
+    manualModalSession,
+    isManualModalOpen,
+    openManualModal,
+    closeManualModal,
+    toasts,
+    pushToast,
+    dismissToast,
+  };
+
+  return <CadenceContext.Provider value={value}>{children}</CadenceContext.Provider>;
+}
+
+export function useCadence(): CadenceContextValue {
+  const ctx = useContext(CadenceContext);
+  if (!ctx) throw new Error('useCadence must be used inside CadenceProvider');
+  return ctx;
+}

@@ -1,0 +1,264 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "User-defined category grouping Mastery Banks (projects and skills).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "name", "color", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "MasteryBank": {
+      "title": "MasteryBank",
+      "description": "A finite hour-bank project or learning skill divided into milestone sprints.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["project", "skill"]
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "targetTotalMinutes": {
+          "type": "number"
+        },
+        "sprintSizeMinutes": {
+          "type": "number"
+        },
+        "nextTinyStep": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "categoryId",
+        "name",
+        "kind",
+        "color",
+        "targetTotalMinutes",
+        "sprintSizeMinutes",
+        "nextTinyStep",
+        "archived",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TimeSession": {
+      "title": "TimeSession",
+      "description": "A recorded focus or manual working session with deliberate practice quality metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["starter15", "stopwatch", "pomodoro", "manual"]
+        },
+        "quality": {
+          "type": "string",
+          "enum": ["stretch", "passive"]
+        },
+        "microGoal": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "startedAt": {
+          "type": "number"
+        },
+        "endedAt": {
+          "type": "number"
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "projectId",
+        "categoryId",
+        "mode",
+        "quality",
+        "microGoal",
+        "note",
+        "startedAt",
+        "endedAt",
+        "durationSeconds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Timer cadence, audio chime, and appearance preferences for a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "starterMinutes": {
+          "type": "number"
+        },
+        "pomodoroFocusMinutes": {
+          "type": "number"
+        },
+        "pomodoroShortBreakMinutes": {
+          "type": "number"
+        },
+        "pomodoroLongBreakMinutes": {
+          "type": "number"
+        },
+        "pomodoroCyclesBeforeLongBreak": {
+          "type": "number"
+        },
+        "soundEnabled": {
+          "type": "boolean"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "starterMinutes",
+        "pomodoroFocusMinutes",
+        "pomodoroShortBreakMinutes",
+        "pomodoroLongBreakMinutes",
+        "pomodoroCyclesBeforeLongBreak",
+        "soundEnabled",
+        "theme",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Owner-scoped categories organizing Mastery Banks."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/MasteryBank" },
+      "description": "Owner-scoped Mastery Banks (projects and learning skills) with hour targets and Next Tiny Step."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TimeSession" },
+      "description": "Owner-scoped time sessions with deliberate practice quality tags and wall-clock timestamps."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Owner-scoped preferences document (settingId == 'preferences')."
+    }
+  }
+}

@@ -1,0 +1,271 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createIdleTimerDraft,
+  formatClock,
+  formatDurationHuman,
+  getElapsedMs,
+  getNextPomodoroState,
+  getRemainingMs,
+  isCountdownComplete,
+  pauseTimer,
+  startTimer,
+} from './timerEngine';
+import {
+  computeBankMetrics,
+  computeBounceBackStats,
+  computeMilestoneLedger,
+  computeSmallAreaFraming,
+  computeSprintSegments,
+} from './masteryEngine';
+import { serializeSessionsToCsv } from './csvExport';
+import { validateMasteryBankInput, validateSessionInput } from './validation';
+import { DEFAULT_PREFERENCES, type Category, type MasteryBank, type TimeSession } from '../types/cadence';
+
+test('wall-clock timer tracks accurately across pause/resume without interval ticks', () => {
+  const t0 = 1_700_000_000_000;
+  let draft = createIdleTimerDraft('stopwatch', 'bank_1', DEFAULT_PREFERENCES);
+  draft = startTimer(draft, DEFAULT_PREFERENCES, t0);
+  assert.equal(getElapsedMs(draft, t0 + 95_000), 95_000);
+
+  draft = pauseTimer(draft, t0 + 120_000);
+  assert.equal(draft.status, 'paused');
+  assert.equal(getElapsedMs(draft, t0 + 500_000), 120_000);
+
+  draft = startTimer(draft, DEFAULT_PREFERENCES, t0 + 500_000);
+  assert.equal(getElapsedMs(draft, t0 + 560_000), 180_000);
+  assert.equal(formatClock(getElapsedMs(draft, t0 + 560_000)), '03:00');
+});
+
+test('15m starter and Pomodoro countdowns complete accurately and transition cycles', () => {
+  const t0 = 1_700_000_000_000;
+  let starter = createIdleTimerDraft('starter15', 'bank_1', DEFAULT_PREFERENCES);
+  starter = startTimer(starter, DEFAULT_PREFERENCES, t0);
+  assert.equal(getRemainingMs(starter, t0 + 5 * 60_000), 10 * 60_000);
+  assert.equal(isCountdownComplete(starter, t0 + 15 * 60_000 - 1), false);
+  assert.equal(isCountdownComplete(starter, t0 + 15 * 60_000), true);
+
+  // Pomodoro cycle transitions
+  assert.deepEqual(getNextPomodoroState('focus', 1, DEFAULT_PREFERENCES), {
+    phase: 'short_break',
+    cycleCount: 1,
+  });
+  assert.deepEqual(getNextPomodoroState('short_break', 1, DEFAULT_PREFERENCES), {
+    phase: 'focus',
+    cycleCount: 2,
+  });
+  assert.deepEqual(getNextPomodoroState('focus', 4, DEFAULT_PREFERENCES), {
+    phase: 'long_break',
+    cycleCount: 4,
+  });
+  assert.deepEqual(getNextPomodoroState('long_break', 4, DEFAULT_PREFERENCES), {
+    phase: 'focus',
+    cycleCount: 1,
+  });
+});
+
+test('Small-Area progress framing counts up below 50% and counts down from 50% onward', () => {
+  const belowHalf = computeSmallAreaFraming(14.5 * 60, 100 * 60);
+  assert.equal(belowHalf.mode, 'earned');
+  assert.equal(belowHalf.fullText, '14.5h banked');
+  assert.equal(belowHalf.progressPercent, 15);
+
+  const atHalf = computeSmallAreaFraming(50 * 60, 100 * 60);
+  assert.equal(atHalf.mode, 'remaining');
+  assert.equal(atHalf.fullText, '50.0h remaining');
+
+  const aboveHalf = computeSmallAreaFraming(61.5 * 60, 100 * 60);
+  assert.equal(aboveHalf.mode, 'remaining');
+  assert.equal(aboveHalf.fullText, '38.5h remaining');
+  assert.equal(aboveHalf.progressPercent, 62);
+
+  const complete = computeSmallAreaFraming(100 * 60, 100 * 60);
+  assert.equal(complete.mode, 'completed');
+  assert.equal(complete.progressPercent, 100);
+});
+
+test('20-hour sprint segmentation splits a 100h bank into five 20h blocks accurately', () => {
+  const sprints = computeSprintSegments(45 * 60, 100 * 60, 20 * 60);
+  assert.equal(sprints.length, 5);
+  assert.equal(sprints[0].completed, true);
+  assert.equal(sprints[1].completed, true);
+  assert.equal(sprints[2].completed, false);
+  assert.equal(sprints[2].fillRatio, 0.25);
+  assert.equal(sprints[3].fillRatio, 0);
+  assert.equal(sprints[4].fillRatio, 0);
+});
+
+test('Bounce-Back count and recovery speed celebrate returns after >= 3 day gaps', () => {
+  const day = (iso: string) => new Date(`${iso}T10:00:00`).getTime();
+  const mkSession = (id: string, iso: string): TimeSession => ({
+    id,
+    projectId: 'bank_1',
+    categoryId: 'cat_1',
+    mode: 'starter15',
+    quality: 'stretch',
+    microGoal: '',
+    note: '',
+    startedAt: day(iso),
+    endedAt: day(iso) + 1800_000,
+    durationSeconds: 1800,
+    createdAtMs: day(iso),
+    updatedAtMs: day(iso),
+  });
+
+  // Active days: Jan 1, Jan 2 (gap 1), Jan 6 (gap 4 -> Bounce-Back), Jan 11 (gap 5 -> Bounce-Back)
+  const sessions = [
+    mkSession('s1', '2026-01-01'),
+    mkSession('s2', '2026-01-02'),
+    mkSession('s3', '2026-01-06'),
+    mkSession('s4', '2026-01-11'),
+  ];
+  const stats = computeBounceBackStats(sessions, day('2026-01-13'));
+  assert.equal(stats.activeDaysCount, 4);
+  assert.equal(stats.bounceBackCount, 2);
+  assert.equal(stats.medianRecoveryDays, 4);
+  assert.equal(stats.daysSinceLastSession, 2);
+});
+
+test('Milestone ledger and bank metrics compute stretch ratio, milestones, and ETA', () => {
+  const now = new Date('2026-05-15T12:00:00').getTime();
+  const bank: MasteryBank = {
+    id: 'bank_rust',
+    categoryId: 'cat_eng',
+    name: 'Rust Systems',
+    kind: 'skill',
+    color: '#1F5E4B',
+    targetTotalMinutes: 40 * 60,
+    sprintSizeMinutes: 20 * 60,
+    nextTinyStep: 'Implement async channel',
+    archived: false,
+    createdAtMs: now - 20 * 86400_000,
+    updatedAtMs: now,
+  };
+
+  const sessions: TimeSession[] = [
+    {
+      id: 's1',
+      projectId: 'bank_rust',
+      categoryId: 'cat_eng',
+      mode: 'stopwatch',
+      quality: 'stretch',
+      microGoal: 'Ownership exercises',
+      note: 'Hard borrow checker drills',
+      startedAt: now - 10 * 86400_000,
+      endedAt: now - 10 * 86400_000 + 15 * 3600_000,
+      durationSeconds: 15 * 3600,
+      createdAtMs: now - 10 * 86400_000,
+      updatedAtMs: now - 10 * 86400_000,
+    },
+    {
+      id: 's2',
+      projectId: 'bank_rust',
+      categoryId: 'cat_eng',
+      mode: 'pomodoro',
+      quality: 'passive',
+      microGoal: 'Read docs',
+      note: 'Skimmed tokio guide',
+      startedAt: now - 3 * 86400_000,
+      endedAt: now - 3 * 86400_000 + 5 * 3600_000,
+      durationSeconds: 5 * 3600,
+      createdAtMs: now - 3 * 86400_000,
+      updatedAtMs: now - 3 * 86400_000,
+    },
+  ];
+
+  const metrics = computeBankMetrics(bank, sessions, now);
+  assert.equal(metrics.totalMinutes, 1200);
+  assert.equal(metrics.stretchRatioPercent, 75);
+  assert.equal(metrics.completedSprints, 1);
+  assert.equal(metrics.smallArea.mode, 'remaining');
+  assert.ok(metrics.estimatedFinishDate instanceof Date);
+
+  const ledger = computeMilestoneLedger([bank], sessions);
+  assert.equal(ledger.length, 1);
+  assert.equal(ledger[0].milestoneHours, 20);
+  assert.equal(ledger[0].sprintNumber, 1);
+  assert.equal(ledger[0].isFullBankComplete, false);
+});
+
+test('CSV export escapes commas, quotes, and leading formula characters', () => {
+  const categories: Category[] = [
+    { id: 'cat_1', name: 'Engineering', color: '#1F5E4B', sortOrder: 0, createdAtMs: 1, updatedAtMs: 1 },
+  ];
+  const banks: MasteryBank[] = [
+    {
+      id: 'bank_1',
+      categoryId: 'cat_1',
+      name: 'Systems, "Core"',
+      kind: 'project',
+      color: '#1F5E4B',
+      targetTotalMinutes: 6000,
+      sprintSizeMinutes: 1200,
+      nextTinyStep: '',
+      archived: false,
+      createdAtMs: 1,
+      updatedAtMs: 1,
+    },
+  ];
+  const sessions: TimeSession[] = [
+    {
+      id: 'sess_1',
+      projectId: 'bank_1',
+      categoryId: 'cat_1',
+      mode: 'starter15',
+      quality: 'stretch',
+      microGoal: '=SUM(A1:A2)',
+      note: 'Built parser, tested "edge" cases',
+      startedAt: new Date('2026-05-10T09:15:00').getTime(),
+      endedAt: new Date('2026-05-10T09:30:00').getTime(),
+      durationSeconds: 900,
+      createdAtMs: 1,
+      updatedAtMs: 1,
+    },
+  ];
+
+  const csv = serializeSessionsToCsv(sessions, banks, categories);
+  const lines = csv.split('\r\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines[1].includes('"Systems, ""Core"""'));
+  assert.ok(lines[1].includes("'=SUM(A1:A2)"));
+  assert.ok(lines[1].includes('"Built parser, tested ""edge"" cases"'));
+});
+
+test('Validation guards reject invalid bank targets and inverted session timestamps', () => {
+  assert.ok(
+    validateMasteryBankInput({
+      name: '',
+      categoryId: 'cat_1',
+      kind: 'skill',
+      color: '#1F5E4B',
+      targetHours: 100,
+      sprintHours: 20,
+      nextTinyStep: '',
+    }),
+  );
+  assert.equal(
+    validateMasteryBankInput({
+      name: 'Piano Improvisation',
+      categoryId: 'cat_1',
+      kind: 'skill',
+      color: '#1F5E4B',
+      targetHours: 100,
+      sprintHours: 20,
+      nextTinyStep: 'Practice ii-V-I in F major',
+    }),
+    null,
+  );
+  assert.ok(
+    validateSessionInput({
+      projectId: 'bank_1',
+      mode: 'manual',
+      quality: 'stretch',
+      startedAt: 1_700_000_060_000,
+      endedAt: 1_700_000_000_000,
+      durationSeconds: 60,
+      microGoal: '',
+      note: '',
+    }),
+  );
+  assert.equal(formatDurationHuman(5400), '1h 30m');
+});

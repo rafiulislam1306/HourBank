@@ -1,0 +1,355 @@
+import { useState } from 'react';
+import {
+  Volume2,
+  Sun,
+  Moon,
+  Cloud,
+  Download,
+  LogOut,
+  LogIn,
+  UploadCloud,
+  RotateCcw,
+} from 'lucide-react';
+import { useCadence } from '../context/CadenceContext';
+import { playStudioChime } from '../lib/sound';
+import { downloadCsvFile, serializeSessionsToCsv } from '../lib/csvExport';
+import { toLocalDateKey } from '../lib/masteryEngine';
+import { ConfirmDialog } from './ConfirmDialog';
+
+export function SettingsView() {
+  const {
+    preferences,
+    updatePreferences,
+    user,
+    isCloudMode,
+    hasLocalDataToImport,
+    signInWithGoogle,
+    signOutUser,
+    importLocalToCloud,
+    resetGuestSampleData,
+    sessions,
+    banks,
+    categories,
+    pushToast,
+  } = useCadence();
+
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+
+  const handleNumberChange = (
+    key:
+      | 'starterMinutes'
+      | 'pomodoroFocusMinutes'
+      | 'pomodoroShortBreakMinutes'
+      | 'pomodoroLongBreakMinutes'
+      | 'pomodoroCyclesBeforeLongBreak',
+    raw: string,
+  ) => {
+    const num = parseInt(raw, 10);
+    if (!Number.isNaN(num)) {
+      void updatePreferences({ [key]: num });
+    }
+  };
+
+  const handleExportAll = () => {
+    if (sessions.length === 0) {
+      pushToast('No sessions logged yet to export.');
+      return;
+    }
+    const csv = serializeSessionsToCsv(sessions, banks, categories);
+    downloadCsvFile(csv, `cadence-all-sessions-${toLocalDateKey(Date.now())}.csv`);
+    pushToast(`Exported all ${sessions.length} sessions.`, 'success');
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">Settings</h1>
+        <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+          Customize timer intervals, audio chime, studio appearance, and cloud sync.
+        </p>
+      </div>
+
+      {/* Timer Intervals */}
+      <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5">
+        <div className="space-y-0.5">
+          <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
+            Timer Cadence
+          </h2>
+          <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+            Changes apply immediately to new sessions without disturbing a running timer.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="pref-starter"
+              className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+            >
+              Starter Block (minutes)
+            </label>
+            <input
+              id="pref-starter"
+              type="number"
+              min={1}
+              max={120}
+              value={preferences.starterMinutes}
+              onChange={(e) => handleNumberChange('starterMinutes', e.target.value)}
+              className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="pref-pomo-focus"
+              className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+            >
+              Pomodoro Focus (minutes)
+            </label>
+            <input
+              id="pref-pomo-focus"
+              type="number"
+              min={5}
+              max={120}
+              value={preferences.pomodoroFocusMinutes}
+              onChange={(e) => handleNumberChange('pomodoroFocusMinutes', e.target.value)}
+              className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="pref-pomo-short"
+              className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+            >
+              Short Break (minutes)
+            </label>
+            <input
+              id="pref-pomo-short"
+              type="number"
+              min={1}
+              max={30}
+              value={preferences.pomodoroShortBreakMinutes}
+              onChange={(e) => handleNumberChange('pomodoroShortBreakMinutes', e.target.value)}
+              className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="pref-pomo-long"
+              className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+            >
+              Long Break (minutes)
+            </label>
+            <input
+              id="pref-pomo-long"
+              type="number"
+              min={5}
+              max={60}
+              value={preferences.pomodoroLongBreakMinutes}
+              onChange={(e) => handleNumberChange('pomodoroLongBreakMinutes', e.target.value)}
+              className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="pref-pomo-cycles"
+              className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+            >
+              Cycles Before Long Break
+            </label>
+            <input
+              id="pref-pomo-cycles"
+              type="number"
+              min={2}
+              max={8}
+              value={preferences.pomodoroCyclesBeforeLongBreak}
+              onChange={(e) => handleNumberChange('pomodoroCyclesBeforeLongBreak', e.target.value)}
+              className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Appearance & Audio */}
+      <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
+        <div className="pb-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
+              Studio Appearance
+            </h2>
+            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              Warm alabaster light mode or focused matte dark mode.
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]">
+            <button
+              type="button"
+              onClick={() => void updatePreferences({ theme: 'light' })}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                preferences.theme === 'light'
+                  ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
+                  : 'text-[#5F5B53] dark:text-[#A39E93]'
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5" />
+              <span>Light</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void updatePreferences({ theme: 'dark' })}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                preferences.theme === 'dark'
+                  ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
+                  : 'text-[#5F5B53] dark:text-[#A39E93]'
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5" />
+              <span>Dark</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="pt-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
+              Completion Chime
+            </h2>
+            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              Play a gentle synthesized chime when a starter or Pomodoro block completes.
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => playStudioChime()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+            >
+              <Volume2 className="w-3.5 h-3.5" />
+              <span>Preview</span>
+            </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={preferences.soundEnabled}
+              aria-label="Toggle completion chime"
+              onClick={() => void updatePreferences({ soundEnabled: !preferences.soundEnabled })}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                preferences.soundEnabled
+                  ? 'bg-[#1F5E4B] dark:bg-[#34A07B]'
+                  : 'bg-[#D6D2C9] dark:bg-[#38352F]'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  preferences.soundEnabled ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Cloud Sync & Data Management */}
+      <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Cloud className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B]" />
+              <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                Cloud Sync &amp; Data
+              </h2>
+            </div>
+            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              {isCloudMode
+                ? `Synced to your Google account (${user?.email ?? 'Signed in'}).`
+                : 'Currently saving locally in this browser. Sign in with Google to sync across devices.'}
+            </p>
+          </div>
+
+          {isCloudMode ? (
+            <button
+              type="button"
+              onClick={() => void signOutUser()}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void signInWithGoogle()}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors whitespace-nowrap"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Sign in with Google</span>
+            </button>
+          )}
+        </div>
+
+        {hasLocalDataToImport ? (
+          <div className="p-4 rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[#191816] dark:text-[#F2EFE9]">
+              Your cloud account is empty, and you have local Mastery Banks saved in this browser.
+            </p>
+            <button
+              type="button"
+              onClick={() => void importLocalToCloud()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#34A07B] text-white whitespace-nowrap"
+            >
+              <UploadCloud className="w-3.5 h-3.5" />
+              <span>Import Local Data</span>
+            </button>
+          </div>
+        ) : null}
+
+        <div className="pt-2 border-t border-[#E6E3DC] dark:divide-[#2D2B26] dark:border-[#2D2B26] flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportAll}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export All Sessions (CSV)</span>
+          </button>
+
+          {!isCloudMode ? (
+            <>
+              <button
+                type="button"
+                onClick={() => resetGuestSampleData(false)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Restore Sample Data</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClearOpen(true)}
+                className="px-3.5 py-2 text-xs font-medium rounded-lg text-[#B91C1C] dark:text-[#F87171] hover:bg-[#B91C1C]/8 transition-colors whitespace-nowrap"
+              >
+                Clear Local Workspace
+              </button>
+            </>
+          ) : null}
+        </div>
+      </section>
+
+      <ConfirmDialog
+        open={confirmClearOpen}
+        title="Clear local workspace?"
+        description="This removes all local Mastery Banks, categories, and sessions from this browser so you can start with a blank slate."
+        confirmLabel="Clear Everything"
+        destructive
+        onCancel={() => setConfirmClearOpen(false)}
+        onConfirm={() => {
+          resetGuestSampleData(true);
+          setConfirmClearOpen(false);
+        }}
+      />
+    </div>
+  );
+}
