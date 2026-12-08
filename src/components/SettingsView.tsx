@@ -109,7 +109,7 @@ export function SettingsView() {
       <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5">
         <div className="space-y-0.5">
           <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
-            Timer Cadence
+            Timer Intervals
           </h2>
           <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
             Values save automatically when you finish editing and apply to new sessions without
