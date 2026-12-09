@@ -49,6 +49,14 @@ const BREADCRUMBS: Record<AppView, string> = {
   settings: 'HourBank / Settings',
 };
 
+const MOBILE_TITLES: Record<AppView, string> = {
+  focus: 'Focus Studio',
+  timelog: 'Time Log',
+  banks: 'Mastery Banks',
+  insights: 'Insights',
+  settings: 'Settings',
+};
+
 export function WorkspaceShell() {
   const {
     activeView,
@@ -247,8 +255,8 @@ export function WorkspaceShell() {
       {/* Main Column */}
       <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
         {/* Top Bar Contract: Breadcrumb on Left, 2 concise single-line actions on Right */}
-        <header className="sticky top-0 z-30 h-14 flex items-center justify-between gap-4 px-4 sm:px-8 bg-[#F8F7F4]/95 dark:bg-[#141311]/95 backdrop-blur-xs border-b border-[#E6E3DC] dark:border-[#2D2B26]">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 h-14 flex items-center justify-between gap-2 sm:gap-4 px-4 sm:px-8 bg-[#F8F7F4]/95 dark:bg-[#141311]/95 backdrop-blur-xs border-b border-[#E6E3DC] dark:border-[#2D2B26]">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -257,16 +265,19 @@ export function WorkspaceShell() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] truncate">
+            <span className="sm:hidden text-sm font-semibold text-[#191816] dark:text-[#F2EFE9] truncate">
+              {MOBILE_TITLES[activeView]}
+            </span>
+            <span className="hidden sm:inline text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] truncate">
               {BREADCRUMBS[activeView]}
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => openManualModal(null)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Log Time</span>
@@ -317,7 +328,7 @@ export function WorkspaceShell() {
                 <button
                   type="button"
                   onClick={() => void importLocalToCloud()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#34A07B] text-white whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white whitespace-nowrap"
                 >
                   <UploadCloud className="w-3.5 h-3.5" />
                   <span>Import Local Data</span>

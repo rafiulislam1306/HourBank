@@ -209,12 +209,12 @@ export function TimeLogView() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
           <select
             aria-label="Filter by category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+            className="w-full sm:w-auto px-3 py-2 sm:py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
           >
             <option value="all">All Categories</option>
             {categories.map((c) => (
@@ -228,7 +228,7 @@ export function TimeLogView() {
             aria-label="Filter by Mastery Bank"
             value={bankFilter}
             onChange={(e) => setBankFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+            className="w-full sm:w-auto px-3 py-2 sm:py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
           >
             <option value="all">All Mastery Banks</option>
             {banks.map((b) => (
@@ -242,7 +242,7 @@ export function TimeLogView() {
             aria-label="Filter by practice quality"
             value={qualityFilter}
             onChange={(e) => setQualityFilter(e.target.value as 'all' | SessionQuality)}
-            className="px-3 py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+            className="w-full sm:w-auto px-3 py-2 sm:py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
           >
             <option value="all">All Quality Tags</option>
             <option value="stretch">Stretch Work</option>
@@ -253,7 +253,7 @@ export function TimeLogView() {
             aria-label="Filter by tracking mode"
             value={modeFilter}
             onChange={(e) => setModeFilter(e.target.value as 'all' | TrackingMode)}
-            className="px-3 py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+            className="w-full sm:w-auto px-3 py-2 sm:py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
           >
             <option value="all">All Modes</option>
             <option value="starter15">15m Starter</option>
@@ -278,7 +278,7 @@ export function TimeLogView() {
                 setModeFilter('all');
                 setRangeFilter('all');
               }}
-              className="text-xs font-medium text-[#1F5E4B] dark:text-[#34A07B] hover:underline px-2 py-1"
+              className="col-span-2 sm:col-span-1 justify-self-start text-xs font-medium text-[#1F5E4B] dark:text-[#34A07B] hover:underline px-2 py-1"
             >
               Clear filters
             </button>
@@ -299,7 +299,7 @@ export function TimeLogView() {
             <button
               type="button"
               onClick={() => openManualModal(null)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#34A07B] text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Log First Entry</span>
@@ -337,10 +337,10 @@ export function TimeLogView() {
                     return (
                       <div
                         key={sess.id}
-                        className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 py-3 hover:bg-[#F8F7F4]/70 dark:hover:bg-[#24221E]/60 transition-colors"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3.5 sm:py-3 hover:bg-[#F8F7F4]/70 dark:hover:bg-[#24221E]/60 transition-colors"
                       >
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1 space-y-1 sm:space-y-0.5">
+                          <div className="flex items-center gap-2 min-w-0">
                             <span
                               aria-hidden="true"
                               className="w-2 h-2 rounded-full shrink-0"
@@ -350,13 +350,19 @@ export function TimeLogView() {
                               {bank?.name ?? 'Mastery Bank'}
                             </span>
                             {sess.microGoal ? (
-                              <span className="text-xs text-[#5F5B53] dark:text-[#A39E93] truncate">
+                              <span className="text-xs text-[#5F5B53] dark:text-[#A39E93] truncate hidden sm:inline">
                                 — {sess.microGoal}
                               </span>
                             ) : null}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4">
+                          {sess.microGoal ? (
+                            <p className="text-xs text-[#191816]/85 dark:text-[#F2EFE9]/85 pl-4 sm:hidden line-clamp-1">
+                              {sess.microGoal}
+                            </p>
+                          ) : null}
+
+                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4">
                             <span>{cat?.name ?? 'Uncategorized'}</span>
                             <span aria-hidden="true">·</span>
                             <span
@@ -377,43 +383,45 @@ export function TimeLogView() {
                           </div>
 
                           {sess.note ? (
-                            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4 pt-0.5 line-clamp-1">
+                            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4 pt-0.5 line-clamp-2 sm:line-clamp-1">
                               {sess.note}
                             </p>
                           ) : null}
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0 pl-4 sm:pl-0">
-                          <span className="font-mono tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] mr-2">
+                        <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0 pl-4 sm:pl-0 pt-0.5 sm:pt-0">
+                          <span className="font-mono tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] sm:mr-2">
                             {formatDurationHuman(sess.durationSeconds)}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              launchBankInFocus(sess.projectId, undefined, sess.microGoal)
-                            }
-                            aria-label={`Continue ${bank?.name ?? 'session'}`}
-                            title="Continue in Focus Studio"
-                            className="p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#1F5E4B] dark:hover:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
-                          >
-                            <Play className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openManualModal(sess)}
-                            aria-label={`Edit entry for ${bank?.name ?? 'bank'}`}
-                            className="p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setSessionToDelete(sess)}
-                            aria-label={`Delete entry for ${bank?.name ?? 'bank'}`}
-                            className="p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                launchBankInFocus(sess.projectId, undefined, sess.microGoal)
+                              }
+                              aria-label={`Continue ${bank?.name ?? 'session'}`}
+                              title="Continue in Focus Studio"
+                              className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#1F5E4B] dark:hover:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                            >
+                              <Play className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openManualModal(sess)}
+                              aria-label={`Edit entry for ${bank?.name ?? 'bank'}`}
+                              className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSessionToDelete(sess)}
+                              aria-label={`Delete entry for ${bank?.name ?? 'bank'}`}
+                              className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );

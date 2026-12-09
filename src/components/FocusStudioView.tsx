@@ -458,10 +458,10 @@ export function FocusStudioView() {
               return (
                 <div
                   key={sess.id}
-                  className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 py-3 hover:bg-[#F8F7F4]/70 dark:hover:bg-[#24221E]/60 transition-colors"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3.5 sm:py-3 hover:bg-[#F8F7F4]/70 dark:hover:bg-[#24221E]/60 transition-colors"
                 >
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1 space-y-1 sm:space-y-0.5">
+                    <div className="flex items-center gap-2 min-w-0">
                       <span
                         aria-hidden="true"
                         className="w-2 h-2 rounded-full shrink-0"
@@ -476,7 +476,12 @@ export function FocusStudioView() {
                         </span>
                       ) : null}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4">
+                    {sess.microGoal ? (
+                      <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4 sm:hidden line-clamp-1">
+                        {sess.microGoal}
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4">
                       <span>{cat?.name ?? 'Uncategorized'}</span>
                       <span aria-hidden="true">·</span>
                       <span
@@ -497,35 +502,37 @@ export function FocusStudioView() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 pl-4 sm:pl-0">
-                    <span className="font-mono tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] mr-1">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pl-4 sm:pl-0 pt-0.5 sm:pt-0">
+                    <span className="font-mono tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] sm:mr-1">
                       {formatDurationHuman(sess.durationSeconds)}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => launchBankInFocus(sess.projectId, undefined, sess.microGoal)}
-                      aria-label={`Continue ${bank?.name ?? 'session'}`}
-                      title="Continue working on this bank"
-                      className="p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#1F5E4B] dark:hover:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
-                    >
-                      <Play className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openManualModal(sess)}
-                      aria-label={`Edit session for ${bank?.name ?? 'bank'}`}
-                      className="p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSessionToDelete(sess)}
-                      aria-label={`Delete session for ${bank?.name ?? 'bank'}`}
-                      className="p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => launchBankInFocus(sess.projectId, undefined, sess.microGoal)}
+                        aria-label={`Continue ${bank?.name ?? 'session'}`}
+                        title="Continue working on this bank"
+                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#1F5E4B] dark:hover:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openManualModal(sess)}
+                        aria-label={`Edit session for ${bank?.name ?? 'bank'}`}
+                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSessionToDelete(sess)}
+                        aria-label={`Delete session for ${bank?.name ?? 'bank'}`}
+                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );

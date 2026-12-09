@@ -312,7 +312,7 @@ export function MasteryBanksView() {
               <button
                 type="button"
                 onClick={openCreateBankModal}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#34A07B] text-white transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Create Mastery Bank</span>
@@ -395,12 +395,12 @@ export function MasteryBanksView() {
                 <SprintBar sprints={metrics.sprints} color={bank.color} />
 
                 {/* Bottom Row: Next Tiny Step + Quick Actions */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-2 text-xs text-[#5F5B53] dark:text-[#A39E93] min-w-0 flex-1">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                  <div className="flex items-start sm:items-center gap-2 text-xs text-[#5F5B53] dark:text-[#A39E93] min-w-0 flex-1">
                     {bank.nextTinyStep ? (
                       <>
-                        <CornerDownRight className="w-3.5 h-3.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
-                        <span className="truncate text-[#191816] dark:text-[#F2EFE9]">
+                        <CornerDownRight className="w-3.5 h-3.5 mt-0.5 sm:mt-0 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
+                        <span className="line-clamp-2 sm:line-clamp-1 text-[#191816] dark:text-[#F2EFE9]">
                           {bank.nextTinyStep}
                         </span>
                       </>
@@ -409,47 +409,51 @@ export function MasteryBanksView() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                     {!bank.archived ? (
                       <button
                         type="button"
                         onClick={() => launchBankInFocus(bank.id, 'starter15')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors whitespace-nowrap"
                       >
                         <Play className="w-3 h-3 fill-current" />
                         <span>Just {preferences.starterMinutes}m</span>
                       </button>
-                    ) : null}
+                    ) : (
+                      <span />
+                    )}
 
-                    <button
-                      type="button"
-                      onClick={() => openEditBankModal(bank)}
-                      aria-label={`Edit ${bank.name}`}
-                      className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void toggleArchiveBank(bank.id)}
-                      aria-label={bank.archived ? `Restore ${bank.name}` : `Archive ${bank.name}`}
-                      title={bank.archived ? 'Restore bank' : 'Archive bank'}
-                      className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
-                    >
-                      {bank.archived ? (
-                        <ArchiveRestore className="w-3.5 h-3.5" />
-                      ) : (
-                        <Archive className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBankToDelete(bank)}
-                      aria-label={`Delete ${bank.name}`}
-                      className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditBankModal(bank)}
+                        aria-label={`Edit ${bank.name}`}
+                        className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void toggleArchiveBank(bank.id)}
+                        aria-label={bank.archived ? `Restore ${bank.name}` : `Archive ${bank.name}`}
+                        title={bank.archived ? 'Restore bank' : 'Archive bank'}
+                        className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                      >
+                        {bank.archived ? (
+                          <ArchiveRestore className="w-3.5 h-3.5" />
+                        ) : (
+                          <Archive className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBankToDelete(bank)}
+                        aria-label={`Delete ${bank.name}`}
+                        className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -679,7 +683,7 @@ export function MasteryBanksView() {
                 <button
                   type="submit"
                   disabled={bankSaving}
-                  className="px-5 py-2 text-sm font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#34A07B] dark:hover:bg-[#2C8A69] text-white disabled:opacity-60"
+                  className="px-5 py-2 text-sm font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white disabled:opacity-60"
                 >
                   {bankSaving ? 'Saving...' : editingBank ? 'Save Changes' : 'Create Bank'}
                 </button>
@@ -736,7 +740,7 @@ export function MasteryBanksView() {
                 />
                 <button
                   type="submit"
-                  className="px-3.5 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#34A07B] text-white whitespace-nowrap"
+                  className="px-3.5 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white whitespace-nowrap"
                 >
                   {editingCat ? 'Update' : 'Add'}
                 </button>

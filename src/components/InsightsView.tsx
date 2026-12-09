@@ -63,7 +63,7 @@ export function InsightsView() {
           <button
             type="button"
             onClick={() => setActiveView('focus')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#34A07B] text-white transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors"
           >
             <span>Open Focus Studio</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -86,12 +86,12 @@ export function InsightsView() {
         </p>
       </div>
 
-      {/* 4-Column Monotonic & Recovery KPI Strip */}
+      {/* 4-Column Monotonic & Recovery KPI Strip (Crisp 2x2 on Mobile/Tablet, 4-col on Desktop) */}
       <section
         aria-label="Key insights summary"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E6E3DC] dark:divide-[#2D2B26] rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26]"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#E6E3DC] dark:bg-[#2D2B26] rounded-xl overflow-hidden border border-[#E6E3DC] dark:border-[#2D2B26]"
       >
-        <div className="p-5 space-y-1">
+        <div className="bg-white dark:bg-[#1C1B18] p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             Total Banked
           </div>
@@ -103,7 +103,7 @@ export function InsightsView() {
           </div>
         </div>
 
-        <div className="p-5 space-y-1">
+        <div className="bg-white dark:bg-[#1C1B18] p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             Stretch Ratio
           </div>
@@ -111,11 +111,11 @@ export function InsightsView() {
             {totals.stretchPct}%
           </div>
           <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] font-mono tabular-nums">
-            {formatHours(totals.stretchMinutes)} deliberate practice
+            {formatHours(totals.stretchMinutes)} deliberate
           </div>
         </div>
 
-        <div className="p-5 space-y-1">
+        <div className="bg-white dark:bg-[#1C1B18] p-4 sm:p-5 space-y-1">
           <div className="flex items-center gap-1.5 text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             <RefreshCw className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
             <span>Bounce-Backs</span>
@@ -128,7 +128,7 @@ export function InsightsView() {
           </div>
         </div>
 
-        <div className="p-5 space-y-1">
+        <div className="bg-white dark:bg-[#1C1B18] p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             Recovery Speed
           </div>

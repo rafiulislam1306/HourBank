@@ -353,7 +353,7 @@ export function SettingsView() {
             <button
               type="button"
               onClick={() => void importLocalToCloud()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#34A07B] text-white whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white whitespace-nowrap"
             >
               <UploadCloud className="w-3.5 h-3.5" />
               <span>Import Local Data</span>
