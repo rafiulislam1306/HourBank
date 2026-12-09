@@ -6,10 +6,21 @@ import {
 import { createSeedWorkspace, type WorkspaceSnapshot } from './seedData';
 import { sanitizePreferences } from './validation';
 
+export interface DeviceAlertSettings {
+  keepScreenAwake: boolean;
+  notificationsEnabled: boolean;
+}
+
+export const DEFAULT_DEVICE_ALERTS: DeviceAlertSettings = {
+  keepScreenAwake: true,
+  notificationsEnabled: false,
+};
+
 export const STORAGE_KEYS = {
   GUEST_DATA: 'cadence_guest_workspace_v1',
   PREFERENCES: 'cadence_preferences_v1',
   ACTIVE_TIMER: 'cadence_active_timer_v1',
+  DEVICE_ALERTS: 'cadence_device_alerts_v1',
 } as const;
 
 const KEYS = STORAGE_KEYS;
@@ -81,6 +92,36 @@ export function loadActiveTimerDraft(): ActiveTimerDraft | null {
 export function saveActiveTimerDraft(draft: ActiveTimerDraft): void {
   try {
     localStorage.setItem(KEYS.ACTIVE_TIMER, JSON.stringify(draft));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadDeviceAlertSettings(): DeviceAlertSettings {
+  try {
+    const raw = localStorage.getItem(KEYS.DEVICE_ALERTS);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<DeviceAlertSettings>;
+      return {
+        keepScreenAwake:
+          typeof parsed.keepScreenAwake === 'boolean'
+            ? parsed.keepScreenAwake
+            : DEFAULT_DEVICE_ALERTS.keepScreenAwake,
+        notificationsEnabled:
+          typeof parsed.notificationsEnabled === 'boolean'
+            ? parsed.notificationsEnabled
+            : DEFAULT_DEVICE_ALERTS.notificationsEnabled,
+      };
+    }
+  } catch {
+    // Fall back to defaults
+  }
+  return { ...DEFAULT_DEVICE_ALERTS };
+}
+
+export function saveDeviceAlertSettings(settings: DeviceAlertSettings): void {
+  try {
+    localStorage.setItem(KEYS.DEVICE_ALERTS, JSON.stringify(settings));
   } catch {
     // Ignore storage errors
   }

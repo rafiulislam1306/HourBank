@@ -40,12 +40,15 @@ import {
 } from '../lib/firebase';
 import {
   loadActiveTimerDraft,
+  loadDeviceAlertSettings,
   loadGuestWorkspace,
   loadLocalPreferences,
   saveActiveTimerDraft,
+  saveDeviceAlertSettings,
   saveGuestWorkspace,
   saveLocalPreferences,
   STORAGE_KEYS,
+  type DeviceAlertSettings,
 } from '../lib/storage';
 import {
   continueStarterAsStopwatch,
@@ -65,7 +68,13 @@ import {
   sanitizePreferences,
   sanitizeText,
 } from '../lib/validation';
-import { playStudioChime } from '../lib/sound';
+import {
+  playStudioChime,
+  requestNotificationPermission,
+  sendTimerNotification,
+  triggerCompletionVibration,
+  unlockStudioAudio,
+} from '../lib/sound';
 import { createSeedWorkspace } from '../lib/seedData';
 import type {
   ActiveTimerDraft,
@@ -188,6 +197,8 @@ interface CadenceContextValue {
   deleteSession: (id: string) => Promise<void>;
 
   updatePreferences: (patch: Partial<UserPreferences>) => Promise<void>;
+  deviceAlerts: DeviceAlertSettings;
+  updateDeviceAlerts: (patch: Partial<DeviceAlertSettings>) => Promise<void>;
   toggleTheme: () => void;
   resetGuestSampleData: (empty?: boolean) => void;
 
@@ -228,6 +239,9 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   const [importDismissed, setImportDismissed] = useState(false);
 
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadLocalPreferences());
+  const [deviceAlerts, setDeviceAlerts] = useState<DeviceAlertSettings>(() =>
+    loadDeviceAlertSettings(),
+  );
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   // Manual modal
@@ -253,9 +267,10 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   const pushToast = useCallback((text: string, tone: ToastMessage['tone'] = 'default') => {
     const id = createEntityId('toast');
     setToasts((prev) => [...prev.slice(-3), { id, text, tone }]);
+    const durationMs = tone === 'error' ? 6500 : 3600;
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3600);
+    }, durationMs);
   }, []);
 
   const dismissToast = useCallback((id: string) => {
@@ -288,8 +303,17 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           pushToast('Signed in with Google. Cloud sync active.', 'success');
         }
       })
-      .catch(() => {
-        // Ignore silent redirect check failures when no redirect occurred
+      .catch((error) => {
+        const code =
+          typeof error === 'object' && error !== null && 'code' in error
+            ? String((error as { code?: unknown }).code)
+            : '';
+        if (code === 'auth/unauthorized-domain') {
+          pushToast(
+            `Add "${window.location.hostname}" under Firebase Console → Authentication → Settings → Authorized domains.`,
+            'error',
+          );
+        }
       });
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
@@ -422,6 +446,15 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           );
         }
       } catch (error) {
+        const code =
+          typeof error === 'object' && error !== null && 'code' in error
+            ? String((error as { code?: unknown }).code)
+            : '';
+        const msg = error instanceof Error ? error.message.toLowerCase() : '';
+        // When offline without a cached preferences doc, silently keep local preferences
+        if (code === 'unavailable' || msg.includes('offline') || !navigator.onLine) {
+          return;
+        }
         handleFirestoreError(error, OperationType.GET, prefsPath);
       }
     })();
@@ -489,6 +522,14 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           ) {
             setGuestData(parsed);
           }
+        } else if (event.key === STORAGE_KEYS.DEVICE_ALERTS) {
+          const parsed = JSON.parse(event.newValue) as Partial<DeviceAlertSettings>;
+          if (parsed && typeof parsed === 'object') {
+            setDeviceAlerts({
+              keepScreenAwake: Boolean(parsed.keepScreenAwake),
+              notificationsEnabled: Boolean(parsed.notificationsEnabled),
+            });
+          }
         }
       } catch {
         // Ignore malformed cross-tab payloads
@@ -498,15 +539,78 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  // Lightweight 250ms clock display tick only while running
+  // Persist device-local alert settings
+  useEffect(() => {
+    saveDeviceAlertSettings(deviceAlerts);
+  }, [deviceAlerts]);
+
+  // Lightweight 250ms clock display tick + instant catch-up on phone wake / tab focus
   useEffect(() => {
     if (timerDraft.status !== 'running') return;
-    setNowMs(Date.now());
-    const id = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 250);
-    return () => window.clearInterval(id);
+    const syncClock = () => setNowMs(Date.now());
+    syncClock();
+    const id = window.setInterval(syncClock, 250);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncClock();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', syncClock);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', syncClock);
+    };
   }, [timerDraft.status]);
+
+  // Keep phone screen awake while timer is actively running (releases automatically on pause/stop/hide)
+  useEffect(() => {
+    if (timerDraft.status !== 'running' || !deviceAlerts.keepScreenAwake) return;
+    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
+
+    type WakeLockSentinelLike = { release: () => Promise<void> };
+    const wakeLockApi = (
+      navigator as unknown as {
+        wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> };
+      }
+    ).wakeLock;
+    if (!wakeLockApi) return;
+
+    let cancelled = false;
+    let sentinel: WakeLockSentinelLike | null = null;
+
+    const acquireWakeLock = async () => {
+      if (cancelled || document.visibilityState !== 'visible') return;
+      try {
+        sentinel = await wakeLockApi.request('screen');
+        if (cancelled && sentinel) {
+          void sentinel.release().catch(() => {});
+          sentinel = null;
+        }
+      } catch {
+        // Ignore wake lock rejection (e.g. battery saver mode or restricted iframe)
+      }
+    };
+
+    void acquireWakeLock();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void acquireWakeLock();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (sentinel) {
+        void sentinel.release().catch(() => {});
+        sentinel = null;
+      }
+    };
+  }, [timerDraft.status, deviceAlerts.keepScreenAwake]);
 
   const elapsedMs = useMemo(() => getElapsedMs(timerDraft, nowMs), [timerDraft, nowMs]);
   const remainingMs = useMemo(() => getRemainingMs(timerDraft, nowMs), [timerDraft, nowMs]);
@@ -541,7 +645,10 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
 
     if (preferences.soundEnabled) {
       playStudioChime();
+      triggerCompletionVibration();
     }
+
+    const activeBank = banks.find((b) => b.id === timerDraft.projectId);
 
     // Break finished -> transition cleanly to next focus cycle
     if (timerDraft.mode === 'pomodoro' && timerDraft.phase !== 'focus') {
@@ -550,11 +657,17 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         createIdleTimerDraft('pomodoro', timerDraft.projectId, preferences, next.phase, next.cycleCount),
       );
       pushToast('Break complete. Ready for your next focus block.', 'success');
+      if (deviceAlerts.notificationsEnabled) {
+        void sendTimerNotification(
+          'Break Complete — HourBank',
+          `Ready for your next focus block${activeBank ? ` on ${activeBank.name}` : ''}.`,
+        );
+      }
       return;
     }
 
     // Focus block finished -> open 5-second wrap-up prompt
-    const bank = banks.find((b) => b.id === timerDraft.projectId);
+    const bank = activeBank;
     const durationSeconds = Math.max(
       1,
       Math.round((timerDraft.targetDurationMs ?? elapsedMs) / 1000),
@@ -570,6 +683,17 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       nextCycleCount = next.cycleCount;
     }
 
+    if (deviceAlerts.notificationsEnabled) {
+      const title =
+        timerDraft.mode === 'starter15'
+          ? `${preferences.starterMinutes}m Starter Complete — HourBank`
+          : 'Focus Block Complete — HourBank';
+      const body = bank
+        ? `${bank.name} is ready to bank—or tap Keep Going to stay in flow.`
+        : 'Your focus block is ready to bank.';
+      void sendTimerNotification(title, body);
+    }
+
     setTimerDraft((prev) => pauseTimer(prev, endedAt));
     setPendingWrapUp({
       projectId: timerDraft.projectId,
@@ -583,7 +707,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       nextPomodoroPhase,
       nextCycleCount,
     });
-  }, [timerDraft, nowMs, preferences, banks, categories, elapsedMs, pushToast]);
+  }, [timerDraft, nowMs, preferences, deviceAlerts.notificationsEnabled, banks, categories, elapsedMs, pushToast]);
 
   // Timer actions
   const setTimerMode = useCallback(
@@ -615,6 +739,9 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     if (!timerDraft.projectId && timerDraft.phase === 'focus') {
       pushToast('Create or select a Mastery Bank first.', 'error');
       return;
+    }
+    if (preferences.soundEnabled) {
+      unlockStudioAudio();
     }
     const now = Date.now();
     setNowMs(now);
@@ -1240,6 +1367,33 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     [preferences, uid],
   );
 
+  const updateDeviceAlerts = useCallback(
+    async (patch: Partial<DeviceAlertSettings>) => {
+      if (patch.notificationsEnabled === true) {
+        const perm = await requestNotificationPermission();
+        if (perm === 'unsupported') {
+          pushToast('Timer notifications are not supported in this browser.', 'error');
+          setDeviceAlerts((prev) => ({ ...prev, ...patch, notificationsEnabled: false }));
+          return;
+        }
+        if (perm !== 'granted') {
+          pushToast(
+            'Notifications were blocked. Allow notifications for HourBank in your browser settings.',
+            'error',
+          );
+          setDeviceAlerts((prev) => ({ ...prev, ...patch, notificationsEnabled: false }));
+          return;
+        }
+        setDeviceAlerts((prev) => ({ ...prev, ...patch, notificationsEnabled: true }));
+        pushToast('Timer completion notifications enabled.', 'success');
+        return;
+      }
+
+      setDeviceAlerts((prev) => ({ ...prev, ...patch }));
+    },
+    [pushToast],
+  );
+
   const toggleTheme = useCallback(() => {
     const nextTheme = preferences.theme === 'dark' ? 'light' : 'dark';
     void updatePreferences({ theme: nextTheme });
@@ -1257,6 +1411,13 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           ? String((error as { code?: unknown }).code)
           : '';
       const msg = error instanceof Error ? error.message : 'Sign-in cancelled.';
+      if (code === 'auth/unauthorized-domain') {
+        pushToast(
+          `Add "${window.location.hostname}" under Firebase Console → Authentication → Settings → Authorized domains.`,
+          'error',
+        );
+        return;
+      }
       if (
         code === 'auth/popup-blocked' ||
         code === 'auth/operation-not-supported-in-this-environment'
@@ -1264,7 +1425,18 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         try {
           await signInWithRedirect(auth, googleProvider);
           return;
-        } catch {
+        } catch (redirectError) {
+          const rCode =
+            typeof redirectError === 'object' && redirectError !== null && 'code' in redirectError
+              ? String((redirectError as { code?: unknown }).code)
+              : '';
+          if (rCode === 'auth/unauthorized-domain') {
+            pushToast(
+              `Add "${window.location.hostname}" under Firebase Console → Authentication → Settings → Authorized domains.`,
+              'error',
+            );
+            return;
+          }
           pushToast('Unable to complete Google sign-in.', 'error');
           return;
         }
@@ -1414,6 +1586,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     updateSession,
     deleteSession,
     updatePreferences,
+    deviceAlerts,
+    updateDeviceAlerts,
     toggleTheme,
     resetGuestSampleData,
     manualModalSession,

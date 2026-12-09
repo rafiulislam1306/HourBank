@@ -1,10 +1,41 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+function createFirestoreInstance(): { db: Firestore; offlinePersistenceEnabled: boolean } {
+  try {
+    const instance = initializeFirestore(
+      app,
+      {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      },
+      firebaseConfig.firestoreDatabaseId,
+    );
+    return { db: instance, offlinePersistenceEnabled: true };
+  } catch {
+    return {
+      db: getFirestore(app, firebaseConfig.firestoreDatabaseId),
+      offlinePersistenceEnabled: false,
+    };
+  }
+}
+
+const firestoreSetup = createFirestoreInstance();
+export const db = firestoreSetup.db;
+export const isFirestoreOfflinePersistenceEnabled = firestoreSetup.offlinePersistenceEnabled;
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
@@ -64,6 +95,7 @@ let connectionTested = false;
 
 export async function testFirestoreConnection(): Promise<void> {
   if (connectionTested) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
   connectionTested = true;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));

@@ -12,7 +12,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
-import { playStudioChime } from '../lib/sound';
+import { getNotificationPermissionState, playStudioChime } from '../lib/sound';
 import { downloadCsvFile, serializeSessionsToCsv } from '../lib/csvExport';
 import { toLocalDateKey } from '../lib/masteryEngine';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -29,6 +29,8 @@ export function SettingsView() {
   const {
     preferences,
     updatePreferences,
+    deviceAlerts,
+    updateDeviceAlerts,
     user,
     isCloudMode,
     hasLocalDataToImport,
@@ -43,6 +45,8 @@ export function SettingsView() {
   } = useCadence();
 
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const wakeLockSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+  const notificationPermission = getNotificationPermissionState();
 
   // Local string drafts prevent mid-typing clamping and avoid per-keystroke Firestore writes
   const [drafts, setDrafts] = useState<Record<NumericPrefKey, string>>({
@@ -267,13 +271,14 @@ export function SettingsView() {
           </div>
         </div>
 
-        <div className="pt-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="py-4 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-0.5">
             <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
-              Completion Chime
+              Completion Chime &amp; Vibration
             </h2>
             <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-              Play a gentle synthesized chime when a starter or Pomodoro block completes.
+              Play a gentle chime (and subtle mobile vibration) when a starter or Pomodoro block
+              completes.
             </p>
           </div>
           <div className="flex items-center gap-2.5">
@@ -293,7 +298,7 @@ export function SettingsView() {
               onClick={() => void updatePreferences({ soundEnabled: !preferences.soundEnabled })}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                 preferences.soundEnabled
-                  ? 'bg-[#1F5E4B] dark:bg-[#34A07B]'
+                  ? 'bg-[#1F5E4B] dark:bg-[#1E6E56]'
                   : 'bg-[#D6D2C9] dark:bg-[#38352F]'
               }`}
             >
@@ -304,6 +309,86 @@ export function SettingsView() {
               />
             </button>
           </div>
+        </div>
+
+        <div className="py-4 flex items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
+              Keep Screen Awake
+            </h2>
+            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              {wakeLockSupported
+                ? 'Prevent your phone screen from sleeping while a focus timer is running. Releases automatically when paused.'
+                : 'Your browser does not support Screen Wake Lock; timers still track real clock time accurately.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={wakeLockSupported && deviceAlerts.keepScreenAwake}
+            aria-label="Toggle keep screen awake"
+            disabled={!wakeLockSupported}
+            onClick={() =>
+              void updateDeviceAlerts({ keepScreenAwake: !deviceAlerts.keepScreenAwake })
+            }
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+              wakeLockSupported && deviceAlerts.keepScreenAwake
+                ? 'bg-[#1F5E4B] dark:bg-[#1E6E56]'
+                : 'bg-[#D6D2C9] dark:bg-[#38352F]'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                wakeLockSupported && deviceAlerts.keepScreenAwake
+                  ? 'translate-x-6'
+                  : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="pt-4 flex items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
+              Timer Notifications
+            </h2>
+            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              {notificationPermission === 'unsupported'
+                ? 'Notifications are not supported in this browser.'
+                : notificationPermission === 'denied'
+                  ? 'Notifications are blocked in your browser site settings for HourBank.'
+                  : 'Show a device notification when a starter or Pomodoro countdown completes.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={
+              deviceAlerts.notificationsEnabled && notificationPermission === 'granted'
+            }
+            aria-label="Toggle timer notifications"
+            disabled={notificationPermission === 'unsupported'}
+            onClick={() =>
+              void updateDeviceAlerts({
+                notificationsEnabled: !(
+                  deviceAlerts.notificationsEnabled && notificationPermission === 'granted'
+                ),
+              })
+            }
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+              deviceAlerts.notificationsEnabled && notificationPermission === 'granted'
+                ? 'bg-[#1F5E4B] dark:bg-[#1E6E56]'
+                : 'bg-[#D6D2C9] dark:bg-[#38352F]'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                deviceAlerts.notificationsEnabled && notificationPermission === 'granted'
+                  ? 'translate-x-6'
+                  : 'translate-x-1'
+              }`}
+            />
+          </button>
         </div>
       </section>
 
@@ -319,8 +404,8 @@ export function SettingsView() {
             </div>
             <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
               {isCloudMode
-                ? `Synced to your Google account (${user?.email ?? 'Signed in'}).`
-                : 'Currently saving locally in this browser. Sign in with Google to sync across devices.'}
+                ? `Synced to your Google account (${user?.email ?? 'Signed in'}). Offline sessions queue locally and sync automatically when reconnected.`
+                : 'Currently saving locally in this browser. Sign in with Google to sync across devices with automatic offline queueing.'}
             </p>
           </div>
 
