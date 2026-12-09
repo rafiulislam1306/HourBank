@@ -11,7 +11,7 @@ import { SprintBar } from './SprintBar';
 
 export function InsightsView() {
   const { banks, sessions, setActiveView } = useCadence();
-  const nowMs = Date.now();
+  const nowMs = useMemo(() => Date.now(), [banks, sessions]);
 
   const totals = useMemo(() => {
     let totalSec = 0;
@@ -81,7 +81,7 @@ export function InsightsView() {
           Guilt-Free Insights
         </h1>
         <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-          Monotonic progress, deliberate practice quality, and recovery momentum — zero streak
+          Monotonic progress, purposeful practice quality, and recovery momentum — zero streak
           penalties.
         </p>
       </div>
@@ -111,7 +111,7 @@ export function InsightsView() {
             {totals.stretchPct}%
           </div>
           <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] font-mono tabular-nums">
-            {formatHours(totals.stretchMinutes)} deliberate
+            {formatHours(totals.stretchMinutes)} stretch
           </div>
         </div>
 
@@ -124,7 +124,7 @@ export function InsightsView() {
             {bounceStats.bounceBackCount}
           </div>
           <div className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-            Returns after 3+ day gaps
+            Returns after 2+ missed days
           </div>
         </div>
 
@@ -133,12 +133,18 @@ export function InsightsView() {
             Recovery Speed
           </div>
           <div className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
-            {bounceStats.medianRecoveryDays !== null ? `${bounceStats.medianRecoveryDays}d` : '—'}
+            {bounceStats.medianRecoveryDays !== null
+              ? `${bounceStats.medianRecoveryDays}d`
+              : bounceStats.activeDaysCount >= 2 && bounceStats.pauseCount === 0
+                ? 'Daily'
+                : '—'}
           </div>
           <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
             {bounceStats.averageRecoveryDays !== null
-              ? `Avg ${bounceStats.averageRecoveryDays}d between sessions`
-              : 'Building your rhythm'}
+              ? `Avg ${bounceStats.averageRecoveryDays}d off before returning`
+              : bounceStats.activeDaysCount >= 2 && bounceStats.pauseCount === 0
+                ? 'Zero missed days so far'
+                : 'Building your rhythm'}
           </div>
         </div>
       </section>
@@ -151,10 +157,11 @@ export function InsightsView() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
-              Deliberate Practice Balance
+              Purposeful Practice Balance
             </h2>
             <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-              Distinguishing active skill-stretching work from passive tutorials and maintenance.
+              Distinguishing active skill-stretching work with feedback from passive tutorials and
+              maintenance.
             </p>
           </div>
           <span className="text-xs font-mono tabular-nums text-[#5F5B53] dark:text-[#A39E93]">

@@ -35,9 +35,10 @@ export interface BankMetrics {
 
 export interface BounceBackStats {
   activeDaysCount: number;
-  bounceBackCount: number; // Returns after >= 3 calendar day gap
-  averageRecoveryDays: number | null;
-  medianRecoveryDays: number | null;
+  bounceBackCount: number; // Returns after >= 2 missed calendar days (3+ days elapsed)
+  pauseCount: number; // Total returns after >= 1 missed calendar day
+  averageRecoveryDays: number | null; // Mean missed days before returning after a pause
+  medianRecoveryDays: number | null; // Median missed days before returning after a pause
   daysSinceLastSession: number | null;
   totalGapsCount: number;
 }
@@ -73,8 +74,9 @@ export function dateKeyToDayOrdinal(key: string): number {
 }
 
 /**
- * Behavioral Principle #2: Small-Area Progress Framing.
+ * Behavioral Principle #2: Small-Area Progress Framing (Koo & Fishbach, 2012).
  * Counts UP below 50% ("14.5h banked") and flips to COUNTDOWN at >= 50% ("38.5h remaining").
+ * Clamps incomplete banks to <= 99% and "<0.1h" so a bank never shows 100% or 0.0h remaining prematurely.
  */
 export function computeSmallAreaFraming(
   totalLoggedMinutes: number,
@@ -83,7 +85,6 @@ export function computeSmallAreaFraming(
   const safeTarget = Math.max(1, targetTotalMinutes);
   const safeLogged = Math.max(0, totalLoggedMinutes);
   const ratio = safeLogged / safeTarget;
-  const progressPercent = Math.min(100, Math.round((safeLogged * 100) / safeTarget));
 
   if (safeLogged >= safeTarget) {
     const val = formatHours(safeLogged);
@@ -96,8 +97,10 @@ export function computeSmallAreaFraming(
     };
   }
 
+  const progressPercent = Math.min(99, Math.round((safeLogged * 100) / safeTarget));
+
   if (ratio < 0.5) {
-    const val = formatHours(safeLogged);
+    const val = safeLogged > 0 && safeLogged < 3 ? '<0.1h' : formatHours(safeLogged);
     return {
       mode: 'earned',
       heroValue: val,
@@ -108,7 +111,7 @@ export function computeSmallAreaFraming(
   }
 
   const remaining = Math.max(0, safeTarget - safeLogged);
-  const val = formatHours(remaining);
+  const val = remaining > 0 && remaining < 3 ? '<0.1h' : formatHours(remaining);
   return {
     mode: 'remaining',
     heroValue: val,
@@ -243,8 +246,12 @@ export function computeBankMetrics(
 }
 
 /**
- * Behavioral Principle #5: Recovery Speed Over Streaks.
- * Measures gaps between consecutive active calendar days and counts Bounce-Backs (gap >= 3 days).
+ * Behavioral Principle #5: Recovery Speed Over Streaks (Lally et al., 2009; Abstinence Violation Effect).
+ * Measures full missed calendar days between consecutive active days:
+ * - Mon -> Tue = 0 missed days (consecutive daily rhythm)
+ * - Mon -> Wed = 1 missed day (Never Miss Twice recovery)
+ * - Mon -> Thu = 2 missed days (Bounce-Back after a multi-day break)
+ * Recovery Speed summarizes only actual pauses (missedDays >= 1) so daily streaks never distort it.
  */
 export function computeBounceBackStats(
   sessions: TimeSession[],
@@ -254,6 +261,7 @@ export function computeBounceBackStats(
     return {
       activeDaysCount: 0,
       bounceBackCount: 0,
+      pauseCount: 0,
       averageRecoveryDays: null,
       medianRecoveryDays: null,
       daysSinceLastSession: null,
@@ -264,26 +272,30 @@ export function computeBounceBackStats(
   const uniqueKeys = Array.from(new Set(sessions.map((s) => toLocalDateKey(s.startedAt))));
   const ordinals = uniqueKeys.map(dateKeyToDayOrdinal).sort((a, b) => a - b);
 
-  const gaps: number[] = [];
+  const pauseMissedDays: number[] = [];
   let bounceBackCount = 0;
 
   for (let i = 1; i < ordinals.length; i += 1) {
     const diffDays = ordinals[i] - ordinals[i - 1];
-    // Gap between active days (e.g., Mon -> Tue = 1 day elapsed; Mon -> Thu = 3 days elapsed -> Bounce-Back!)
-    gaps.push(diffDays);
-    if (diffDays >= 3) {
+    const missedDays = Math.max(0, diffDays - 1);
+    if (missedDays >= 1) {
+      pauseMissedDays.push(missedDays);
+    }
+    if (missedDays >= 2) {
       bounceBackCount += 1;
     }
   }
 
   const averageRecoveryDays =
-    gaps.length > 0
-      ? Math.round((gaps.reduce((sum, g) => sum + g, 0) / gaps.length) * 10) / 10
+    pauseMissedDays.length > 0
+      ? Math.round(
+          (pauseMissedDays.reduce((sum, g) => sum + g, 0) / pauseMissedDays.length) * 10,
+        ) / 10
       : null;
 
   let medianRecoveryDays: number | null = null;
-  if (gaps.length > 0) {
-    const sorted = [...gaps].sort((a, b) => a - b);
+  if (pauseMissedDays.length > 0) {
+    const sorted = [...pauseMissedDays].sort((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);
     medianRecoveryDays =
       sorted.length % 2 === 1
@@ -298,10 +310,11 @@ export function computeBounceBackStats(
   return {
     activeDaysCount: ordinals.length,
     bounceBackCount,
+    pauseCount: pauseMissedDays.length,
     averageRecoveryDays,
     medianRecoveryDays,
     daysSinceLastSession,
-    totalGapsCount: gaps.length,
+    totalGapsCount: Math.max(0, ordinals.length - 1),
   };
 }
 

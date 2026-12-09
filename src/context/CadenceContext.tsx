@@ -180,6 +180,7 @@ interface CadenceContextValue {
     startedAt: number;
     endedAt: number;
     durationSeconds: number;
+    nextTinyStep?: string;
   }) => Promise<void>;
   updateSession: (
     id: string,
@@ -389,7 +390,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     );
 
     const unsubSessions = onSnapshot(
-      query(collection(db, sessionsPath), where('ownerId', '==', uid), limit(500)),
+      query(collection(db, sessionsPath), where('ownerId', '==', uid)),
       (snap) => {
         const list: TimeSession[] = snap.docs
           .map((d) => {
@@ -1084,12 +1085,17 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/projects/${id}`;
         try {
-          const batch = writeBatch(db);
-          batch.delete(doc(db, path));
-          for (const s of relatedSessions) {
-            batch.delete(doc(db, `users/${uid}/sessions/${s.id}`));
+          const ops: Array<{ refPath: string }> = [
+            { refPath: path },
+            ...relatedSessions.map((s) => ({ refPath: `users/${uid}/sessions/${s.id}` })),
+          ];
+          for (let i = 0; i < ops.length; i += 400) {
+            const batch = writeBatch(db);
+            for (const op of ops.slice(i, i + 400)) {
+              batch.delete(doc(db, op.refPath));
+            }
+            await batch.commit();
           }
-          await batch.commit();
         } catch (error) {
           handleFirestoreError(error, OperationType.DELETE, path);
         }
@@ -1115,6 +1121,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       startedAt: number;
       endedAt: number;
       durationSeconds: number;
+      nextTinyStep?: string;
     }) => {
       const bank = banks.find((b) => b.id === input.projectId);
       if (!bank) {
@@ -1125,6 +1132,10 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       const id = createEntityId('sess');
       const microGoal = sanitizeText(input.microGoal, LIMITS.MICRO_GOAL_MAX);
       const note = sanitizeText(input.note, LIMITS.NOTE_MAX);
+      const nextStepClean =
+        typeof input.nextTinyStep === 'string'
+          ? sanitizeText(input.nextTinyStep, LIMITS.NEXT_TINY_STEP_MAX)
+          : undefined;
 
       const newSession: TimeSession = {
         id,
@@ -1159,12 +1170,24 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+          if (nextStepClean !== undefined && nextStepClean !== bank.nextTinyStep) {
+            await updateDoc(doc(db, `users/${uid}/projects/${bank.id}`), {
+              nextTinyStep: nextStepClean,
+              updatedAt: serverTimestamp(),
+            });
+          }
         } catch (error) {
           handleFirestoreError(error, OperationType.CREATE, path);
         }
       } else {
         setGuestData((prev) => ({
           ...prev,
+          banks:
+            nextStepClean !== undefined && nextStepClean !== bank.nextTinyStep
+              ? prev.banks.map((b) =>
+                  b.id === bank.id ? { ...b, nextTinyStep: nextStepClean, updatedAtMs: now } : b,
+                )
+              : prev.banks,
           sessions: [newSession, ...prev.sessions].sort((a, b) => b.startedAt - a.startedAt),
         }));
       }
@@ -1459,10 +1482,22 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   const importLocalToCloud = useCallback(async () => {
     if (!uid) return;
     try {
-      // Batch write in chunks <= 400 (categories -> projects -> sessions)
-      // Single batch if total <= 400 so existsAfter succeeds atomically
-      const batch = writeBatch(db);
-      for (const cat of guestData.categories) {
+      // Commit sequentially in <= 400-op batches (categories -> banks -> all sessions)
+      // so Firestore existsAfter() rules succeed and zero sessions are ever dropped.
+      const commitInChunks = async <T,>(
+        items: T[],
+        applyItem: (batch: ReturnType<typeof writeBatch>, item: T) => void,
+      ) => {
+        for (let i = 0; i < items.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const item of items.slice(i, i + 400)) {
+            applyItem(batch, item);
+          }
+          await batch.commit();
+        }
+      };
+
+      await commitInChunks(guestData.categories, (batch, cat) => {
         batch.set(doc(db, `users/${uid}/categories/${cat.id}`), {
           id: cat.id,
           ownerId: uid,
@@ -1472,8 +1507,9 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-      }
-      for (const bank of guestData.banks) {
+      });
+
+      await commitInChunks(guestData.banks, (batch, bank) => {
         batch.set(doc(db, `users/${uid}/projects/${bank.id}`), {
           id: bank.id,
           ownerId: uid,
@@ -1488,8 +1524,9 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-      }
-      for (const s of guestData.sessions.slice(0, 300)) {
+      });
+
+      await commitInChunks(guestData.sessions, (batch, s) => {
         batch.set(doc(db, `users/${uid}/sessions/${s.id}`), {
           id: s.id,
           ownerId: uid,
@@ -1501,12 +1538,15 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           note: sanitizeText(s.note, LIMITS.NOTE_MAX),
           startedAt: s.startedAt,
           endedAt: s.endedAt,
-          durationSeconds: Math.max(1, Math.min(LIMITS.MAX_DURATION_SECONDS, Math.round(s.durationSeconds))),
+          durationSeconds: Math.max(
+            1,
+            Math.min(LIMITS.MAX_DURATION_SECONDS, Math.round(s.durationSeconds)),
+          ),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-      }
-      await batch.commit();
+      });
+
       setImportDismissed(true);
       pushToast('Imported local Mastery Banks & sessions to your cloud account.', 'success');
     } catch (error) {

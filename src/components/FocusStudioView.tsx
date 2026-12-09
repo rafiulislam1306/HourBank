@@ -125,7 +125,7 @@ export function FocusStudioView() {
           <button
             type="button"
             onClick={() => setActiveView('banks')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#34A07B] dark:hover:bg-[#2C8A69] text-white transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>Create Mastery Bank</span>
@@ -410,8 +410,10 @@ export function FocusStudioView() {
           </div>
           <div className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
             {bounceStats.medianRecoveryDays !== null
-              ? `Median return: ${bounceStats.medianRecoveryDays}d · Progress never resets`
-              : 'Every minute banked stays yours permanently'}
+              ? `Median pause: ${bounceStats.medianRecoveryDays}d · Progress never resets`
+              : bounceStats.activeDaysCount >= 2 && bounceStats.pauseCount === 0
+                ? 'Daily rhythm · Progress never resets'
+                : 'Every minute banked stays yours permanently'}
           </div>
         </div>
       </section>

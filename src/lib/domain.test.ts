@@ -81,6 +81,11 @@ test('Small-Area progress framing counts up below 50% and counts down from 50% o
   assert.equal(aboveHalf.fullText, '38.5h remaining');
   assert.equal(aboveHalf.progressPercent, 62);
 
+  const nearlyDone = computeSmallAreaFraming(5999, 6000);
+  assert.equal(nearlyDone.mode, 'remaining');
+  assert.equal(nearlyDone.progressPercent, 99);
+  assert.equal(nearlyDone.fullText, '<0.1h remaining');
+
   const complete = computeSmallAreaFraming(100 * 60, 100 * 60);
   assert.equal(complete.mode, 'completed');
   assert.equal(complete.progressPercent, 100);
@@ -97,7 +102,7 @@ test('20-hour sprint segmentation splits a 100h bank into five 20h blocks accura
   assert.equal(sprints[4].fillRatio, 0);
 });
 
-test('Bounce-Back count and recovery speed celebrate returns after >= 3 day gaps', () => {
+test('Bounce-Back count and recovery speed measure true missed calendar days across pauses', () => {
   const day = (iso: string) => new Date(`${iso}T10:00:00`).getTime();
   const mkSession = (id: string, iso: string): TimeSession => ({
     id,
@@ -114,7 +119,7 @@ test('Bounce-Back count and recovery speed celebrate returns after >= 3 day gaps
     updatedAtMs: day(iso),
   });
 
-  // Active days: Jan 1, Jan 2 (gap 1), Jan 6 (gap 4 -> Bounce-Back), Jan 11 (gap 5 -> Bounce-Back)
+  // Active days: Jan 1, Jan 2 (0 missed), Jan 6 (3 missed -> Bounce-Back), Jan 11 (4 missed -> Bounce-Back)
   const sessions = [
     mkSession('s1', '2026-01-01'),
     mkSession('s2', '2026-01-02'),
@@ -124,8 +129,20 @@ test('Bounce-Back count and recovery speed celebrate returns after >= 3 day gaps
   const stats = computeBounceBackStats(sessions, day('2026-01-13'));
   assert.equal(stats.activeDaysCount, 4);
   assert.equal(stats.bounceBackCount, 2);
-  assert.equal(stats.medianRecoveryDays, 4);
+  assert.equal(stats.pauseCount, 2);
+  assert.equal(stats.medianRecoveryDays, 3.5);
+  assert.equal(stats.averageRecoveryDays, 3.5);
   assert.equal(stats.daysSinceLastSession, 2);
+
+  // Consecutive daily practice -> zero pauses, null recovery speed
+  const dailyStats = computeBounceBackStats(
+    [mkSession('d1', '2026-02-01'), mkSession('d2', '2026-02-02'), mkSession('d3', '2026-02-03')],
+    day('2026-02-03'),
+  );
+  assert.equal(dailyStats.activeDaysCount, 3);
+  assert.equal(dailyStats.pauseCount, 0);
+  assert.equal(dailyStats.bounceBackCount, 0);
+  assert.equal(dailyStats.medianRecoveryDays, null);
 });
 
 test('Milestone ledger and bank metrics compute stretch ratio, milestones, and ETA', () => {

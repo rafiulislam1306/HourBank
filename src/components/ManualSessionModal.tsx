@@ -38,6 +38,7 @@ export function ManualSessionModal() {
   const [quality, setQuality] = useState<SessionQuality>('stretch');
   const [microGoal, setMicroGoal] = useState('');
   const [note, setNote] = useState('');
+  const [nextTinyStep, setNextTinyStep] = useState('');
   const [crossesMidnight, setCrossesMidnight] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -61,6 +62,7 @@ export function ManualSessionModal() {
       setQuality(manualModalSession.quality);
       setMicroGoal(manualModalSession.microGoal);
       setNote(manualModalSession.note);
+      setNextTinyStep('');
       setCrossesMidnight(
         toLocalDateKey(manualModalSession.endedAt) !== toLocalDateKey(manualModalSession.startedAt),
       );
@@ -68,7 +70,8 @@ export function ManualSessionModal() {
       const now = Date.now();
       const defaultStart = now - 45 * 60 * 1000;
       const startDateKey = toLocalDateKey(defaultStart);
-      setProjectId(availableBanks[0]?.id ?? '');
+      const defaultBank = availableBanks[0];
+      setProjectId(defaultBank?.id ?? '');
       setDateKey(startDateKey);
       setStartTime(formatHHMM(defaultStart));
       setEndTime(formatHHMM(now));
@@ -78,6 +81,7 @@ export function ManualSessionModal() {
       setQuality('stretch');
       setMicroGoal('');
       setNote('');
+      setNextTinyStep(defaultBank?.nextTinyStep ?? '');
       setCrossesMidnight(toLocalDateKey(now) !== startDateKey);
     }
   }, [isManualModalOpen, manualModalSession]);
@@ -99,10 +103,8 @@ export function ManualSessionModal() {
     const computed = computeManualTimeRange(nextDate, nextStart, nextEnd);
     if (!computed) return;
     setCrossesMidnight(computed.crossesMidnight);
-    if (computed.durationMinutes > 0) {
-      setDurationHours(String(Math.floor(computed.durationMinutes / 60)));
-      setDurationMinutes(String(computed.durationMinutes % 60));
-    }
+    setDurationHours(String(Math.floor(computed.durationMinutes / 60)));
+    setDurationMinutes(String(computed.durationMinutes % 60));
   };
 
   const syncEndTimeFromDuration = (nextStart: string, nextH: string, nextM: string) => {
@@ -175,6 +177,7 @@ export function ManualSessionModal() {
           startedAt,
           endedAt,
           durationSeconds,
+          nextTinyStep,
         });
       }
       closeManualModal();
@@ -228,7 +231,14 @@ export function ManualSessionModal() {
             <select
               id="manual-bank-select"
               value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setProjectId(nextId);
+                if (!manualModalSession) {
+                  const chosen = banks.find((b) => b.id === nextId);
+                  setNextTinyStep(chosen?.nextTinyStep ?? '');
+                }
+              }}
               className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B]"
             >
               <option value="">Select a Mastery Bank...</option>
@@ -445,6 +455,29 @@ export function ManualSessionModal() {
               className="w-full px-3.5 py-2 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] placeholder:text-[#8E897F] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] resize-none"
             />
           </div>
+
+          {!manualModalSession ? (
+            <div className="space-y-1.5">
+              <label
+                htmlFor="manual-next-step"
+                className="flex items-center justify-between text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+              >
+                <span>Next Tiny Step for future you (optional)</span>
+                <span className="font-mono tabular-nums text-[11px]">
+                  {nextTinyStep.length}/{LIMITS.NEXT_TINY_STEP_MAX}
+                </span>
+              </label>
+              <input
+                id="manual-next-step"
+                type="text"
+                maxLength={LIMITS.NEXT_TINY_STEP_MAX}
+                value={nextTinyStep}
+                onChange={(e) => setNextTinyStep(e.target.value)}
+                placeholder="Concrete 2-minute starting action for your next session"
+                className="w-full px-3.5 py-2 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] placeholder:text-[#8E897F] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B]"
+              />
+            </div>
+          ) : null}
 
           <div className="flex items-center justify-end gap-3 pt-2">
             <button

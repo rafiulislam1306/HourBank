@@ -11,6 +11,7 @@ export function WrapUpModal() {
   const [note, setNote] = useState('');
   const [nextTinyStep, setNextTinyStep] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const bank = pendingWrapUp ? banks.find((b) => b.id === pendingWrapUp.projectId) : null;
 
@@ -20,18 +21,20 @@ export function WrapUpModal() {
     setNote('');
     setNextTinyStep(bank?.nextTinyStep ?? '');
     setSaving(false);
+    setConfirmDiscard(false);
   }, [pendingWrapUp, bank?.nextTinyStep]);
 
   useEffect(() => {
     if (!pendingWrapUp) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        discardWrapUp();
+        e.preventDefault();
+        setConfirmDiscard((prev) => !prev);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pendingWrapUp, discardWrapUp]);
+  }, [pendingWrapUp]);
 
   if (!pendingWrapUp) return null;
 
@@ -60,7 +63,7 @@ export function WrapUpModal() {
       onKeyDown={handleKeyDown}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
     >
-      <div className="w-full max-w-lg rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5">
+      <div className="w-full max-w-lg rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5 max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <h2
@@ -85,7 +88,7 @@ export function WrapUpModal() {
           </div>
           <button
             type="button"
-            onClick={discardWrapUp}
+            onClick={() => setConfirmDiscard(true)}
             aria-label="Discard session"
             className="p-1.5 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
           >
@@ -93,11 +96,39 @@ export function WrapUpModal() {
           </button>
         </div>
 
+        {confirmDiscard ? (
+          <div
+            role="alert"
+            className="p-3.5 rounded-lg bg-[#B91C1C]/8 border border-[#B91C1C]/25 flex flex-wrap items-center justify-between gap-3"
+          >
+            <p className="text-xs font-medium text-[#B91C1C] dark:text-[#F87171]">
+              Discard this {formatDurationHuman(pendingWrapUp.durationSeconds)} session without
+              banking it?
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDiscard(false)}
+                className="px-2.5 py-1 text-xs font-medium rounded-md border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+              >
+                Keep Editing
+              </button>
+              <button
+                type="button"
+                onClick={discardWrapUp}
+                className="px-2.5 py-1 text-xs font-medium rounded-md bg-[#B91C1C] hover:bg-[#991B1B] text-white transition-colors"
+              >
+                Yes, Discard
+              </button>
+            </div>
+          </div>
+        ) : null}
+
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Deliberate Practice Quality Tag */}
+          {/* Purposeful Practice Quality Tag */}
           <fieldset className="space-y-2">
             <legend className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
-              How did this session feel? (Deliberate practice guardrail)
+              How did this session feel? (Purposeful practice guardrail)
             </legend>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
@@ -115,7 +146,7 @@ export function WrapUpModal() {
                   <span>Stretch Work</span>
                 </div>
                 <p className="mt-1 text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                  Active recall, building, debugging, or pushing past comfort.
+                  Focused problem-solving, active recall, self-correction, or pushing past comfort.
                 </p>
               </button>
 
@@ -134,13 +165,13 @@ export function WrapUpModal() {
                   <span>Passive / Maintenance</span>
                 </div>
                 <p className="mt-1 text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                  Tutorials, light reading, organizing notes, or routine admin.
+                  Tutorials, light reading, comfortable repetition, or routine organizing.
                 </p>
               </button>
             </div>
           </fieldset>
 
-          {/* Next Tiny Step Breadcrumb */}
+          {/* Next Tiny Step Breadcrumb (Hemingway Bridge) */}
           <div className="space-y-1.5">
             <label
               htmlFor="wrapup-next-step"
@@ -168,7 +199,7 @@ export function WrapUpModal() {
               htmlFor="wrapup-note"
               className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
             >
-              Session reflection (optional)
+              Session reflection / feedback (optional)
             </label>
             <textarea
               id="wrapup-note"
@@ -176,7 +207,7 @@ export function WrapUpModal() {
               maxLength={LIMITS.NOTE_MAX}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="What clicked or what remains open?"
+              placeholder="What clicked, what mistake did you catch, or what stays open?"
               className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] placeholder:text-[#8E897F] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] resize-none"
             />
           </div>
@@ -184,7 +215,7 @@ export function WrapUpModal() {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <button
               type="button"
-              onClick={discardWrapUp}
+              onClick={() => setConfirmDiscard(true)}
               className="px-3.5 py-2 text-sm font-medium rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap"
             >
               Discard

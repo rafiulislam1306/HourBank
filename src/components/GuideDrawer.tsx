@@ -226,11 +226,11 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                   Small-Area Progress Framing
                 </h3>
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                  Below 50% of a bank, HourBank highlights hours{' '}
-                  <strong className="text-[#191816] dark:text-[#F2EFE9]">banked</strong> so early
-                  effort feels encouraging. Once you cross 50%, it flips to hours{' '}
+                  Based on Koo &amp; Fishbach&apos;s Small-Area Hypothesis: below 50%, HourBank
+                  highlights hours <strong className="text-[#191816] dark:text-[#F2EFE9]">banked</strong>{' '}
+                  so early wins feel encouraging. At 50% onward, it flips to hours{' '}
                   <strong className="text-[#191816] dark:text-[#F2EFE9]">remaining</strong> so the
-                  finish line pulls you forward.
+                  shrinking finish line pulls you forward.
                 </p>
               </div>
 
@@ -239,44 +239,52 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                   20-Hour Milestone Sprints
                 </h3>
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                  Large goals (like a 100h bank) are split into discrete 20-hour sprint segments so
-                  you feel steady milestone wins along the way instead of staring at one huge bar.
+                  Inspired by Josh Kaufman&apos;s <em>First 20 Hours</em>: 20 focused hours pushes
+                  you past the early &ldquo;frustration barrier&rdquo; into functional competence.
+                  Larger banks (50h, 100h) are divided into 20-hour sprints so you earn concrete
+                  milestones instead of staring at one distant bar.
                 </p>
               </div>
 
               <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-1.5">
                 <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
-                  Stretch Work vs. Passive Practice
+                  Purposeful Practice: Stretch vs. Passive
                 </h3>
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                  <strong className="text-[#15803D] dark:text-[#4ADE80]">Stretch Work</strong> is
-                  building, problem-solving, debugging, or active recall.{' '}
+                  Rooted in K. Anders Ericsson&apos;s research on expertise:{' '}
+                  <strong className="text-[#15803D] dark:text-[#4ADE80]">Stretch Work</strong>{' '}
+                  combines a specific micro-goal, working just beyond comfort, and active
+                  self-correction/feedback.{' '}
                   <strong className="text-[#B45309] dark:text-[#FBBF24]">Passive / Maintenance</strong>{' '}
-                  covers tutorials, light reading, or organizing. Tracking both protects you from
-                  mistaking passive watching for deliberate mastery.
+                  covers tutorials, light reading, or comfortable repetition—useful, but tracked
+                  separately so you don&apos;t plateau.
                 </p>
               </div>
 
               <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-1.5">
                 <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
-                  Bounce-Backs (Zero Streak Guilt)
-                </h3>
-                <p className="text-xs text-[#5F5B53] dark:border-[#A39E93] dark:text-[#A39E93] leading-relaxed">
-                  Life happens. Instead of punishing missed days, HourBank counts every time you
-                  return after a 3+ day pause as a{' '}
-                  <strong className="text-[#191816] dark:text-[#F2EFE9]">Bounce-Back</strong> and
-                  tracks your median recovery speed.
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-1.5">
-                <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
-                  Next Tiny Step Breadcrumb
+                  Bounce-Backs &amp; Recovery Speed
                 </h3>
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                  Writing a concrete 2-minute starting action at the end of each session removes
-                  blank-page friction tomorrow — it appears right above the Start button next time
-                  you pick that bank.
+                  Habit research (Lally et al., 2009) shows missing a single day barely affects
+                  long-term habits—rigid streaks backfire by triggering the{' '}
+                  <em>Abstinence Violation Effect</em> (&ldquo;I broke it, so I quit&rdquo;).
+                  HourBank never resets your hours: returning after{' '}
+                  <strong className="text-[#191816] dark:text-[#F2EFE9]">2+ missed days</strong>{' '}
+                  earns a <strong className="text-[#191816] dark:text-[#F2EFE9]">Bounce-Back</strong>,
+                  and <strong className="text-[#191816] dark:text-[#F2EFE9]">Recovery Speed</strong>{' '}
+                  measures how quickly you return after pauses.
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-1.5">
+                <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                  Next Tiny Step (Hemingway Bridge)
+                </h3>
+                <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
+                  End each session—live or manual—by noting one concrete 2-minute starting action.
+                  Combining the <em>Hemingway Bridge</em> with the <em>Zeigarnik Effect</em> removes
+                  blank-page friction and appears right above your Start button next time.
                 </p>
               </div>
             </div>
@@ -291,8 +299,8 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 </div>
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
                   Forgot to start the timer? Tap <strong className="text-[#191816] dark:text-[#F2EFE9]">+ Log Time</strong>{' '}
-                  in the top bar. If a session crosses midnight (for example, 11:30 PM to 12:45 AM),
-                  HourBank automatically handles the next-day wrap for you.
+                  in the top bar. You can also update your bank&apos;s Next Tiny Step there, and
+                  midnight-crossing blocks (like 11:30 PM to 12:45 AM) wrap cleanly into the next day.
                 </p>
                 <button
                   type="button"
@@ -312,8 +320,10 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
                   Install HourBank to your home screen via Chrome&apos;s{' '}
                   <strong className="text-[#191816] dark:text-[#F2EFE9]">Install app</strong>{' '}
-                  option or inside Settings. Your timer uses system wall-clock timestamps, so it
-                  stays accurate even if you lock your phone, switch apps, or go offline.
+                  option or inside Settings. Your timer tracks real clock time across screen locks,
+                  supports <strong className="text-[#191816] dark:text-[#F2EFE9]">Keep Screen Awake</strong>{' '}
+                  and <strong className="text-[#191816] dark:text-[#F2EFE9]">Timer Notifications</strong>,
+                  and queues signed-in offline sessions to sync automatically once reconnected.
                 </p>
               </div>
 
@@ -323,8 +333,9 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                   <span>Custom Intervals, Cloud Sync &amp; CSV</span>
                 </div>
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                  Customize Starter and Pomodoro durations, toggle dark mode or audio chimes, sign
-                  in with Google to sync across devices, or export all sessions to CSV anytime.
+                  Customize Starter and Pomodoro durations, toggle dark mode, audio chimes, screen
+                  wake lock, or notifications, sign in with Google to sync across devices, or export
+                  all sessions to CSV anytime.
                 </p>
                 <button
                   type="button"

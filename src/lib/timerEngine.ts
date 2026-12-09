@@ -147,9 +147,6 @@ export function formatDurationHuman(seconds: number): string {
 export function formatHours(minutes: number): string {
   const hours = Math.max(0, minutes) / 60;
   const rounded = Math.round(hours * 10) / 10;
-  if (Number.isInteger(rounded)) {
-    return `${rounded.toFixed(1)}h`;
-  }
   return `${rounded.toFixed(1)}h`;
 }
 
