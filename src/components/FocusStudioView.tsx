@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Play,
   Pause,
@@ -49,9 +49,13 @@ export function FocusStudioView() {
     openManualModal,
     deleteSession,
     setActiveView,
+    pendingWrapUp,
+    isManualModalOpen,
+    isTutorialOpen,
   } = useCadence();
 
   const [sessionToDelete, setSessionToDelete] = useState<TimeSession | null>(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   const activeBanks = useMemo(() => banks.filter((b) => !b.archived), [banks]);
   const selectedBank = useMemo(
@@ -118,6 +122,68 @@ export function FocusStudioView() {
   const isPaused = timerDraft.status === 'paused';
   const isIdle = timerDraft.status === 'idle';
   const isBreak = timerDraft.mode === 'pomodoro' && timerDraft.phase !== 'focus';
+
+  const handleRequestReset = () => {
+    if (!isBreak && elapsedMs >= 15_000) {
+      setConfirmResetOpen(true);
+      return;
+    }
+    resetActiveTimer();
+  };
+
+  // Desktop Spacebar shortcut to Start / Pause timer when not typing or inside a dialog
+  useEffect(() => {
+    if (activeBanks.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        pendingWrapUp ||
+        isManualModalOpen ||
+        isTutorialOpen ||
+        confirmResetOpen ||
+        sessionToDelete
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"]')) return;
+
+      const target = e.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          tag === 'BUTTON' ||
+          tag === 'A' ||
+          target.isContentEditable ||
+          Boolean(target.closest('[role="combobox"], [role="listbox"], [role="tab"], button, a'))
+        ) {
+          return;
+        }
+      }
+
+      e.preventDefault();
+      if (isRunning) {
+        pauseActiveTimer();
+      } else {
+        startOrResumeTimer();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    activeBanks.length,
+    isRunning,
+    pendingWrapUp,
+    isManualModalOpen,
+    isTutorialOpen,
+    confirmResetOpen,
+    sessionToDelete,
+    pauseActiveTimer,
+    startOrResumeTimer,
+  ]);
 
   const displayMs =
     timerDraft.mode === 'stopwatch'
@@ -189,7 +255,7 @@ export function FocusStudioView() {
                   type="button"
                   aria-selected={active}
                   onClick={() => setTimerMode(tab.id)}
-                  className={`px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 text-center ${
+                  className={`px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0 text-center ${
                     active
                       ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
                       : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
@@ -241,16 +307,28 @@ export function FocusStudioView() {
 
             {/* Zero-Friction Re-Entry: Surfaced Next Tiny Step */}
             {selectedBank?.nextTinyStep ? (
-              <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26]">
-                <CornerDownRight className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
-                <div className="min-w-0">
-                  <div className="text-[11px] font-medium text-[#5F5B53] dark:text-[#A39E93]">
-                    Next tiny step from your last session
+              <div className="flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26]">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <CornerDownRight className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-medium text-[#5F5B53] dark:text-[#A39E93]">
+                      Next tiny step from your last session
+                    </div>
+                    <p className="text-sm text-[#191816] dark:text-[#F2EFE9] leading-snug mt-0.5">
+                      {selectedBank.nextTinyStep}
+                    </p>
                   </div>
-                  <p className="text-sm text-[#191816] dark:text-[#F2EFE9] leading-snug mt-0.5">
-                    {selectedBank.nextTinyStep}
-                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setTimerMicroGoal(selectedBank.nextTinyStep)}
+                  disabled={timerDraft.microGoal.trim() === selectedBank.nextTinyStep.trim()}
+                  className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] disabled:opacity-55 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0 self-center"
+                >
+                  {timerDraft.microGoal.trim() === selectedBank.nextTinyStep.trim()
+                    ? 'In goal'
+                    : 'Use as goal'}
+                </button>
               </div>
             ) : null}
 
@@ -303,12 +381,14 @@ export function FocusStudioView() {
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center justify-center lg:justify-end gap-2.5">
+            <div className="w-full sm:w-auto flex flex-wrap items-center justify-center lg:justify-end gap-2.5">
               {!isRunning ? (
                 <button
                   type="button"
                   onClick={startOrResumeTimer}
-                  className={`inline-flex items-center gap-2 px-6 py-3 text-sm font-medium rounded-lg text-white transition-colors whitespace-nowrap shrink-0 ${
+                  className={`inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-medium rounded-lg text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#1C1B18] transition-colors whitespace-nowrap shrink-0 ${
+                    isIdle ? 'w-full sm:w-auto' : ''
+                  } ${
                     isBreak
                       ? 'bg-[#B45309] hover:bg-[#92400E]'
                       : 'bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064]'
@@ -321,7 +401,7 @@ export function FocusStudioView() {
                 <button
                   type="button"
                   onClick={pauseActiveTimer}
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium rounded-lg bg-[#191816] hover:bg-[#2F2D29] dark:bg-[#F2EFE9] dark:hover:bg-[#DFDBD2] text-white dark:text-[#141311] transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium rounded-lg bg-[#191816] hover:bg-[#2F2D29] dark:bg-[#F2EFE9] dark:hover:bg-[#DFDBD2] text-white dark:text-[#141311] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Pause className="w-4 h-4" />
                   <span>Pause</span>
@@ -332,7 +412,7 @@ export function FocusStudioView() {
                 <button
                   type="button"
                   onClick={finishActiveTimer}
-                  className="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-lg border border-[#1F5E4B] dark:border-[#34A07B] text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#1F5E4B]/8 dark:hover:bg-[#34A07B]/12 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-lg border border-[#1F5E4B] dark:border-[#34A07B] text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#1F5E4B]/8 dark:hover:bg-[#34A07B]/12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Check className="w-4 h-4" />
                   <span>Finish &amp; Save</span>
@@ -343,7 +423,7 @@ export function FocusStudioView() {
                 <button
                   type="button"
                   onClick={skipBreakPhase}
-                  className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0"
                 >
                   <SkipForward className="w-4 h-4" />
                   <span>Skip Break</span>
@@ -353,10 +433,10 @@ export function FocusStudioView() {
               {!isIdle ? (
                 <button
                   type="button"
-                  onClick={resetActiveTimer}
+                  onClick={handleRequestReset}
                   aria-label="Reset timer"
                   title="Discard and reset timer"
-                  className="p-3 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:border-[#B91C1C]/40 transition-colors"
+                  className="p-3 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:border-[#B91C1C]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                 >
                   <RotateCcw className="w-4 h-4" />
                 </button>
@@ -438,7 +518,7 @@ export function FocusStudioView() {
           <button
             type="button"
             onClick={() => openManualModal(null)}
-            className="text-xs font-medium text-[#1F5E4B] dark:text-[#34A07B] hover:underline whitespace-nowrap"
+            className="text-xs font-medium text-[#1F5E4B] dark:text-[#34A07B] hover:underline rounded px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 whitespace-nowrap"
           >
             + Log past block
           </button>
@@ -525,7 +605,7 @@ export function FocusStudioView() {
                         onClick={() => launchBankInFocus(sess.projectId, undefined, sess.microGoal)}
                         aria-label={`Continue ${bank?.name ?? 'session'}`}
                         title="Continue working on this bank"
-                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#1F5E4B] dark:hover:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+                        className="p-2 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#1F5E4B] dark:hover:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                       >
                         <Play className="w-3.5 h-3.5" />
                       </button>
@@ -533,7 +613,7 @@ export function FocusStudioView() {
                         type="button"
                         onClick={() => openManualModal(sess)}
                         aria-label={`Edit session for ${bank?.name ?? 'bank'}`}
-                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+                        className="p-2 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -541,7 +621,7 @@ export function FocusStudioView() {
                         type="button"
                         onClick={() => setSessionToDelete(sess)}
                         aria-label={`Delete session for ${bank?.name ?? 'bank'}`}
-                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+                        className="p-2 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -553,6 +633,19 @@ export function FocusStudioView() {
           </ul>
         )}
       </section>
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        title="Discard active timer?"
+        description={`You have ${formatDurationHuman(Math.max(1, Math.round(elapsedMs / 1000)))} tracked on ${selectedBank?.name ?? 'this Mastery Bank'}. Resetting clears this time without banking it.`}
+        confirmLabel="Discard Timer"
+        destructive
+        onCancel={() => setConfirmResetOpen(false)}
+        onConfirm={() => {
+          resetActiveTimer();
+          setConfirmResetOpen(false);
+        }}
+      />
 
       <ConfirmDialog
         open={Boolean(sessionToDelete)}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Timer,
   ListChecks,
@@ -26,6 +26,7 @@ import { InsightsView } from './InsightsView';
 import { SettingsView } from './SettingsView';
 import { PWAInstallButton } from './PWAInstallButton';
 import { GuideDrawer } from './GuideDrawer';
+import { HourBankLogo, HourBankMark } from './HourBankLogo';
 import type { AppView } from '../types/cadence';
 
 const NAV_ITEMS: {
@@ -90,6 +91,10 @@ export function WorkspaceShell() {
     timerDraft.mode === 'stopwatch',
   );
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeView]);
+
   const handleSelectNav = (id: AppView) => {
     setActiveView(id);
     setMobileNavOpen(false);
@@ -98,14 +103,15 @@ export function WorkspaceShell() {
   const sidebarContent = (
     <div className="flex flex-col h-full justify-between">
       <div className="space-y-6">
-        {/* Clean Brand Wordmark (no decorative badges or pulsing dots) */}
+        {/* Brand Lockup */}
         <div className="flex items-center justify-between px-4 pt-5 pb-1">
           <button
             type="button"
             onClick={() => handleSelectNav('focus')}
-            className="text-lg font-semibold tracking-tight text-[#191816] dark:text-[#F2EFE9] font-display whitespace-nowrap shrink-0"
+            aria-label="HourBank — Focus Studio"
+            className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40"
           >
-            HourBank
+            <HourBankLogo size="sm" />
           </button>
           <button
             type="button"
@@ -128,7 +134,7 @@ export function WorkspaceShell() {
                 type="button"
                 onClick={() => handleSelectNav(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-[#EBE8E1] dark:bg-[#26241F] text-[#191816] dark:text-[#F2EFE9]'
                     : 'text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#F2F0EB] dark:hover:bg-[#201E1A] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
@@ -191,7 +197,7 @@ export function WorkspaceShell() {
             setMobileNavOpen(false);
             setGuideOpen(true);
           }}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
         >
           <HelpCircle className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
           <span>Guide &amp; Quick Help</span>
@@ -212,7 +218,7 @@ export function WorkspaceShell() {
               onClick={() => void signOutUser()}
               aria-label="Sign out"
               title="Sign out"
-              className="p-1.5 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] shrink-0"
+              className="p-1.5 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 shrink-0"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -221,7 +227,7 @@ export function WorkspaceShell() {
           <button
             type="button"
             onClick={() => void signInWithGoogle()}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#EBE8E1] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#EBE8E1] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
           >
             <LogIn className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
             <span>Sign in for Cloud Sync</span>
@@ -261,12 +267,15 @@ export function WorkspaceShell() {
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden p-2 -ml-2 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#EBE8E1] dark:hover:bg-[#24221E]"
+              className="lg:hidden p-2 -ml-2 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#EBE8E1] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40"
             >
               <Menu className="w-5 h-5" />
             </button>
             <span className="sm:hidden text-sm font-semibold text-[#191816] dark:text-[#F2EFE9] truncate">
-              {MOBILE_TITLES[activeView]}
+              {showMiniTimer
+                ? NAV_ITEMS.find((item) => item.id === activeView)?.shortLabel ??
+                  MOBILE_TITLES[activeView]
+                : MOBILE_TITLES[activeView]}
             </span>
             <span className="hidden sm:inline text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] truncate">
               {BREADCRUMBS[activeView]}
@@ -274,10 +283,23 @@ export function WorkspaceShell() {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {showMiniTimer ? (
+              <button
+                type="button"
+                onClick={() => handleSelectNav('focus')}
+                aria-label={`Return to active timer (${miniClock})`}
+                title={`Active timer on ${activeTimerBank?.name ?? 'Focus Studio'}`}
+                className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono tabular-nums font-semibold rounded-lg border border-[#1F5E4B]/35 dark:border-[#34A07B]/40 bg-[#1F5E4B]/[0.07] dark:bg-[#34A07B]/[0.12] text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#1F5E4B]/[0.12] dark:hover:bg-[#34A07B]/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Timer className="w-3.5 h-3.5 shrink-0" />
+                <span>{miniClock}</span>
+              </button>
+            ) : null}
+
             <button
               type="button"
               onClick={() => openManualModal(null)}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Log Time</span>
@@ -288,7 +310,7 @@ export function WorkspaceShell() {
               onClick={() => setGuideOpen(true)}
               aria-label="Open guide and help"
               title="Guide & Quick Help"
-              className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] transition-colors shrink-0"
+              className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors shrink-0"
             >
               <HelpCircle className="w-4 h-4" />
             </button>
@@ -298,7 +320,7 @@ export function WorkspaceShell() {
               onClick={toggleTheme}
               aria-label={preferences.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={preferences.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] transition-colors shrink-0"
+              className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors shrink-0"
             >
               {preferences.theme === 'dark' ? (
                 <Sun className="w-4 h-4" />
@@ -341,10 +363,25 @@ export function WorkspaceShell() {
         {/* Main Viewport (extra bottom padding on mobile for thumb-friendly bottom nav) */}
         <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8 pb-24 lg:pb-8">
           {isLoadingData ? (
-            <div className="max-w-5xl mx-auto space-y-4 animate-pulse">
-              <div className="h-56 rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26]" />
-              <div className="h-24 rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26]" />
-              <div className="h-40 rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26]" />
+            <div
+              role="status"
+              aria-live="polite"
+              className="max-w-md mx-auto py-24 flex flex-col items-center justify-center text-center space-y-4"
+            >
+              <HourBankMark className="w-12 h-12 rounded-[22%] shadow-sm" />
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                  Syncing your Mastery Banks
+                </p>
+                <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+                  Preparing your sessions and sprint milestones...
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 pt-1" aria-hidden="true">
+                {[0, 1, 2, 3, 4].map((idx) => (
+                  <span key={idx} className="hb-sprint-loader-seg" />
+                ))}
+              </div>
             </div>
           ) : (
             <>
@@ -372,12 +409,18 @@ export function WorkspaceShell() {
                   type="button"
                   onClick={() => handleSelectNav(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+                  className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors ${
                     active
                       ? 'text-[#1F5E4B] dark:text-[#34A07B]'
                       : 'text-[#5F5B53] dark:text-[#A39E93]'
                   }`}
                 >
+                  {active ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-b-full bg-[#1F5E4B] dark:bg-[#34A07B]"
+                    />
+                  ) : null}
                   <Icon className="w-5 h-5" />
                   <span>{item.shortLabel}</span>
                 </button>

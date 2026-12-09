@@ -235,6 +235,9 @@ export function ManualSessionModal() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="manual-session-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeManualModal();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
     >
       <div className="w-full max-w-lg rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5 max-h-[90vh] overflow-y-auto">
@@ -404,14 +407,14 @@ export function ManualSessionModal() {
               <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
                 Practice Quality
               </span>
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]">
+              <div className="grid grid-cols-2 gap-1 p-1 min-h-[42px] items-stretch rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]">
                 <button
                   type="button"
                   onClick={() => setQuality('stretch')}
-                  className={`py-1.5 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`flex items-center justify-center px-2 text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap ${
                     quality === 'stretch'
                       ? 'bg-white dark:bg-[#1C1B18] text-[#15803D] dark:text-[#4ADE80] shadow-xs'
-                      : 'text-[#5F5B53] dark:text-[#A39E93]'
+                      : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
                   }`}
                 >
                   Stretch Work
@@ -419,10 +422,10 @@ export function ManualSessionModal() {
                 <button
                   type="button"
                   onClick={() => setQuality('passive')}
-                  className={`py-1.5 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`flex items-center justify-center px-2 text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap ${
                     quality === 'passive'
                       ? 'bg-white dark:bg-[#1C1B18] text-[#B45309] dark:text-[#FBBF24] shadow-xs'
-                      : 'text-[#5F5B53] dark:text-[#A39E93]'
+                      : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
                   }`}
                 >
                   Passive

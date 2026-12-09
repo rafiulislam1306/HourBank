@@ -110,8 +110,8 @@ export function InsightsView() {
           <div className="text-2xl font-mono tabular-nums font-semibold text-[#15803D] dark:text-[#4ADE80]">
             {totals.stretchPct}%
           </div>
-          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] font-mono tabular-nums">
-            {formatHours(totals.stretchMinutes)} stretch
+          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
+            <span className="font-mono">{formatHours(totals.stretchMinutes)}</span> stretch
           </div>
         </div>
 
@@ -185,13 +185,13 @@ export function InsightsView() {
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-          <div className="flex items-center justify-between text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-0 sm:divide-x divide-[#E6E3DC] dark:divide-[#2D2B26] pt-1">
+          <div className="flex items-center justify-between gap-3 text-sm sm:pr-6">
             <div className="flex items-center gap-2">
-              <Flame className="w-4 h-4 text-[#15803D] dark:text-[#4ADE80]" />
+              <Flame className="w-4 h-4 text-[#15803D] dark:text-[#4ADE80] shrink-0" />
               <span className="font-medium text-[#191816] dark:text-[#F2EFE9]">Stretch Work</span>
             </div>
-            <span className="font-mono tabular-nums text-[#191816] dark:text-[#F2EFE9]">
+            <span className="font-mono tabular-nums text-[#191816] dark:text-[#F2EFE9] shrink-0">
               {formatHours(totals.stretchMinutes)}{' '}
               <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
                 ({totals.stretchPct}%)
@@ -199,14 +199,14 @@ export function InsightsView() {
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center justify-between gap-3 text-sm sm:pl-6">
             <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24]" />
+              <BookOpen className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0" />
               <span className="font-medium text-[#191816] dark:text-[#F2EFE9]">
                 Passive / Maintenance
               </span>
             </div>
-            <span className="font-mono tabular-nums text-[#191816] dark:text-[#F2EFE9]">
+            <span className="font-mono tabular-nums text-[#191816] dark:text-[#F2EFE9] shrink-0">
               {formatHours(totals.passiveMinutes)}{' '}
               <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
                 ({totals.passivePct}%)

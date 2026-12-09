@@ -10,6 +10,7 @@ import {
   UploadCloud,
   RotateCcw,
   Smartphone,
+  BookOpen,
 } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import { getNotificationPermissionState, playStudioChime } from '../lib/sound';
@@ -42,6 +43,7 @@ export function SettingsView() {
     banks,
     categories,
     pushToast,
+    openTutorial,
   } = useCadence();
 
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -121,113 +123,117 @@ export function SettingsView() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="pref-starter"
-              className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
-            >
-              Starter Block (minutes)
-            </label>
-            <input
-              id="pref-starter"
-              type="number"
-              min={1}
-              max={120}
-              value={drafts.starterMinutes}
-              onChange={(e) => setDrafts((prev) => ({ ...prev, starterMinutes: e.target.value }))}
-              onBlur={() => commitDraft('starterMinutes')}
-              onKeyDown={(e) => handleDraftKeyDown('starterMinutes', e)}
-              className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
-            />
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="pref-starter"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+              >
+                Starter Block (minutes)
+              </label>
+              <input
+                id="pref-starter"
+                type="number"
+                min={1}
+                max={120}
+                value={drafts.starterMinutes}
+                onChange={(e) => setDrafts((prev) => ({ ...prev, starterMinutes: e.target.value }))}
+                onBlur={() => commitDraft('starterMinutes')}
+                onKeyDown={(e) => handleDraftKeyDown('starterMinutes', e)}
+                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="pref-pomo-cycles"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+              >
+                Cycles Before Long Break
+              </label>
+              <input
+                id="pref-pomo-cycles"
+                type="number"
+                min={2}
+                max={8}
+                value={drafts.pomodoroCyclesBeforeLongBreak}
+                onChange={(e) =>
+                  setDrafts((prev) => ({ ...prev, pomodoroCyclesBeforeLongBreak: e.target.value }))
+                }
+                onBlur={() => commitDraft('pomodoroCyclesBeforeLongBreak')}
+                onKeyDown={(e) => handleDraftKeyDown('pomodoroCyclesBeforeLongBreak', e)}
+                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+              />
+            </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="pref-pomo-focus"
-              className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
-            >
-              Pomodoro Focus (minutes)
-            </label>
-            <input
-              id="pref-pomo-focus"
-              type="number"
-              min={5}
-              max={120}
-              value={drafts.pomodoroFocusMinutes}
-              onChange={(e) =>
-                setDrafts((prev) => ({ ...prev, pomodoroFocusMinutes: e.target.value }))
-              }
-              onBlur={() => commitDraft('pomodoroFocusMinutes')}
-              onKeyDown={(e) => handleDraftKeyDown('pomodoroFocusMinutes', e)}
-              className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
-            />
-          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="pref-pomo-focus"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+              >
+                Pomodoro Focus (min)
+              </label>
+              <input
+                id="pref-pomo-focus"
+                type="number"
+                min={5}
+                max={120}
+                value={drafts.pomodoroFocusMinutes}
+                onChange={(e) =>
+                  setDrafts((prev) => ({ ...prev, pomodoroFocusMinutes: e.target.value }))
+                }
+                onBlur={() => commitDraft('pomodoroFocusMinutes')}
+                onKeyDown={(e) => handleDraftKeyDown('pomodoroFocusMinutes', e)}
+                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+              />
+            </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="pref-pomo-short"
-              className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
-            >
-              Short Break (minutes)
-            </label>
-            <input
-              id="pref-pomo-short"
-              type="number"
-              min={1}
-              max={30}
-              value={drafts.pomodoroShortBreakMinutes}
-              onChange={(e) =>
-                setDrafts((prev) => ({ ...prev, pomodoroShortBreakMinutes: e.target.value }))
-              }
-              onBlur={() => commitDraft('pomodoroShortBreakMinutes')}
-              onKeyDown={(e) => handleDraftKeyDown('pomodoroShortBreakMinutes', e)}
-              className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
-            />
-          </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="pref-pomo-short"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+              >
+                Short Break (min)
+              </label>
+              <input
+                id="pref-pomo-short"
+                type="number"
+                min={1}
+                max={30}
+                value={drafts.pomodoroShortBreakMinutes}
+                onChange={(e) =>
+                  setDrafts((prev) => ({ ...prev, pomodoroShortBreakMinutes: e.target.value }))
+                }
+                onBlur={() => commitDraft('pomodoroShortBreakMinutes')}
+                onKeyDown={(e) => handleDraftKeyDown('pomodoroShortBreakMinutes', e)}
+                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+              />
+            </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="pref-pomo-long"
-              className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
-            >
-              Long Break (minutes)
-            </label>
-            <input
-              id="pref-pomo-long"
-              type="number"
-              min={5}
-              max={60}
-              value={drafts.pomodoroLongBreakMinutes}
-              onChange={(e) =>
-                setDrafts((prev) => ({ ...prev, pomodoroLongBreakMinutes: e.target.value }))
-              }
-              onBlur={() => commitDraft('pomodoroLongBreakMinutes')}
-              onKeyDown={(e) => handleDraftKeyDown('pomodoroLongBreakMinutes', e)}
-              className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="pref-pomo-cycles"
-              className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
-            >
-              Cycles Before Long Break
-            </label>
-            <input
-              id="pref-pomo-cycles"
-              type="number"
-              min={2}
-              max={8}
-              value={drafts.pomodoroCyclesBeforeLongBreak}
-              onChange={(e) =>
-                setDrafts((prev) => ({ ...prev, pomodoroCyclesBeforeLongBreak: e.target.value }))
-              }
-              onBlur={() => commitDraft('pomodoroCyclesBeforeLongBreak')}
-              onKeyDown={(e) => handleDraftKeyDown('pomodoroCyclesBeforeLongBreak', e)}
-              className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
-            />
+            <div className="space-y-1.5">
+              <label
+                htmlFor="pref-pomo-long"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+              >
+                Long Break (min)
+              </label>
+              <input
+                id="pref-pomo-long"
+                type="number"
+                min={5}
+                max={60}
+                value={drafts.pomodoroLongBreakMinutes}
+                onChange={(e) =>
+                  setDrafts((prev) => ({ ...prev, pomodoroLongBreakMinutes: e.target.value }))
+                }
+                onBlur={() => commitDraft('pomodoroLongBreakMinutes')}
+                onKeyDown={(e) => handleDraftKeyDown('pomodoroLongBreakMinutes', e)}
+                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -247,10 +253,10 @@ export function SettingsView() {
             <button
               type="button"
               onClick={() => void updatePreferences({ theme: 'light' })}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors ${
                 preferences.theme === 'light'
                   ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                  : 'text-[#5F5B53] dark:text-[#A39E93]'
+                  : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
               }`}
             >
               <Sun className="w-3.5 h-3.5" />
@@ -259,10 +265,10 @@ export function SettingsView() {
             <button
               type="button"
               onClick={() => void updatePreferences({ theme: 'dark' })}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors ${
                 preferences.theme === 'dark'
                   ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                  : 'text-[#5F5B53] dark:text-[#A39E93]'
+                  : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
               }`}
             >
               <Moon className="w-3.5 h-3.5" />
@@ -285,7 +291,7 @@ export function SettingsView() {
             <button
               type="button"
               onClick={() => playStudioChime()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
             >
               <Volume2 className="w-3.5 h-3.5" />
               <span>Preview</span>
@@ -296,7 +302,7 @@ export function SettingsView() {
               aria-checked={preferences.soundEnabled}
               aria-label="Toggle completion chime"
               onClick={() => void updatePreferences({ soundEnabled: !preferences.soundEnabled })}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              className={`relative inline-flex h-6 w-11 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#1C1B18] transition-colors ${
                 preferences.soundEnabled
                   ? 'bg-[#1F5E4B] dark:bg-[#1E6E56]'
                   : 'bg-[#D6D2C9] dark:bg-[#38352F]'
@@ -331,7 +337,7 @@ export function SettingsView() {
             onClick={() =>
               void updateDeviceAlerts({ keepScreenAwake: !deviceAlerts.keepScreenAwake })
             }
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#1C1B18] transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
               wakeLockSupported && deviceAlerts.keepScreenAwake
                 ? 'bg-[#1F5E4B] dark:bg-[#1E6E56]'
                 : 'bg-[#D6D2C9] dark:bg-[#38352F]'
@@ -375,7 +381,7 @@ export function SettingsView() {
                 ),
               })
             }
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#1C1B18] transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
               deviceAlerts.notificationsEnabled && notificationPermission === 'granted'
                 ? 'bg-[#1F5E4B] dark:bg-[#1E6E56]'
                 : 'bg-[#D6D2C9] dark:bg-[#38352F]'
@@ -446,11 +452,11 @@ export function SettingsView() {
           </div>
         ) : null}
 
-        <div className="pt-2 border-t border-[#E6E3DC] dark:divide-[#2D2B26] dark:border-[#2D2B26] flex flex-wrap items-center gap-2.5">
+        <div className="pt-3 border-t border-[#E6E3DC] dark:border-[#2D2B26] flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleExportAll}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export All Sessions (CSV)</span>
@@ -461,7 +467,7 @@ export function SettingsView() {
               <button
                 type="button"
                 onClick={() => resetGuestSampleData(false)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Restore Sample Data</span>
@@ -469,7 +475,7 @@ export function SettingsView() {
               <button
                 type="button"
                 onClick={() => setConfirmClearOpen(true)}
-                className="px-3.5 py-2 text-xs font-medium rounded-lg text-[#B91C1C] dark:text-[#F87171] hover:bg-[#B91C1C]/8 transition-colors whitespace-nowrap"
+                className="px-3.5 py-2 text-xs font-medium rounded-lg text-[#B91C1C] dark:text-[#F87171] hover:bg-[#B91C1C]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/40 transition-colors whitespace-nowrap"
               >
                 Clear Local Workspace
               </button>
@@ -478,9 +484,9 @@ export function SettingsView() {
         </div>
       </section>
 
-      {/* Install on Android / Mobile App */}
-      <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Install on Android / Mobile App & Walkthrough */}
+      <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
+        <div className="pb-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Smartphone className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B]" />
@@ -494,6 +500,29 @@ export function SettingsView() {
             </p>
           </div>
           <PWAInstallButton variant="settings" />
+        </div>
+
+        <div className="pt-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B]" />
+              <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                Interactive Tutorial
+              </h2>
+            </div>
+            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              Revisit the 5-step first-time walkthrough covering Mastery Banks, timers, Wrap-Up, and
+              Insights.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openTutorial}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
+            <span>Replay Tutorial</span>
+          </button>
         </div>
       </section>
 

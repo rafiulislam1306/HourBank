@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Plus,
   Play,
@@ -69,6 +69,20 @@ export function MasteryBanksView() {
   const [catError, setCatError] = useState<string | null>(null);
 
   const [bankToDelete, setBankToDelete] = useState<MasteryBank | null>(null);
+  const bankNameInputRef = useRef<HTMLInputElement>(null);
+  const catNameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!bankModalOpen) return;
+    const id = requestAnimationFrame(() => bankNameInputRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [bankModalOpen]);
+
+  useEffect(() => {
+    if (!catModalOpen) return;
+    const id = requestAnimationFrame(() => catNameInputRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [catModalOpen]);
 
   useEffect(() => {
     if ((!bankModalOpen && !catModalOpen) || bankToDelete) return;
@@ -370,8 +384,10 @@ export function MasteryBanksView() {
                       <span className="font-mono tabular-nums">{sprintH}h sprints</span>
                       {metrics.sessionCount > 0 ? (
                         <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-[#15803D] dark:text-[#4ADE80] font-medium font-mono tabular-nums">
+                          <span aria-hidden="true" className="hidden sm:inline">
+                            ·
+                          </span>
+                          <span className="w-full sm:w-auto text-[#15803D] dark:text-[#4ADE80] font-medium font-mono tabular-nums">
                             {metrics.stretchRatioPercent}% stretch
                           </span>
                         </>
@@ -485,6 +501,9 @@ export function MasteryBanksView() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="bank-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setBankModalOpen(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
         >
           <div className="w-full max-w-lg rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5 max-h-[90vh] overflow-y-auto">
@@ -523,13 +542,14 @@ export function MasteryBanksView() {
                   Project or Skill Name
                 </label>
                 <input
+                  ref={bankNameInputRef}
                   id="bank-name-input"
                   type="text"
                   maxLength={LIMITS.BANK_NAME_MAX}
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
                   placeholder="e.g., Piano Improvisation, Compiler in Go"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
                 />
               </div>
 
@@ -557,14 +577,14 @@ export function MasteryBanksView() {
                   <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
                     Kind
                   </span>
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]">
+                  <div className="grid grid-cols-2 gap-1 p-1 min-h-[42px] items-stretch rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]">
                     <button
                       type="button"
                       onClick={() => setBankKind('skill')}
-                      className={`py-1.5 text-xs font-medium rounded-md transition-colors ${
+                      className={`flex items-center justify-center text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors ${
                         bankKind === 'skill'
                           ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                          : 'text-[#5F5B53] dark:text-[#A39E93]'
+                          : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
                       }`}
                     >
                       Skill
@@ -572,10 +592,10 @@ export function MasteryBanksView() {
                     <button
                       type="button"
                       onClick={() => setBankKind('project')}
-                      className={`py-1.5 text-xs font-medium rounded-md transition-colors ${
+                      className={`flex items-center justify-center text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors ${
                         bankKind === 'project'
                           ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                          : 'text-[#5F5B53] dark:text-[#A39E93]'
+                          : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
                       }`}
                     >
                       Project
@@ -619,7 +639,7 @@ export function MasteryBanksView() {
                       step="1"
                       value={bankTargetHours}
                       onChange={(e) => setBankTargetHours(e.target.value)}
-                      className="w-20 px-2.5 py-2 text-xs font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+                      className="w-20 px-2.5 py-2 text-xs font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
                     />
                   </div>
                 </div>
@@ -639,7 +659,7 @@ export function MasteryBanksView() {
                     step="1"
                     value={bankSprintHours}
                     onChange={(e) => setBankSprintHours(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+                    className="w-full px-3 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
                   />
                 </div>
               </div>
@@ -683,7 +703,7 @@ export function MasteryBanksView() {
                   value={bankNextStep}
                   onChange={(e) => setBankNextStep(e.target.value)}
                   placeholder="A 2-minute entry point so starting feels effortless"
-                  className="w-full px-3.5 py-2 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+                  className="w-full px-3.5 py-2 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
                 />
               </div>
 
@@ -714,6 +734,9 @@ export function MasteryBanksView() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="cat-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCatModalOpen(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
         >
           <div className="w-full max-w-md rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5">
@@ -745,13 +768,14 @@ export function MasteryBanksView() {
               ) : null}
               <div className="flex items-center gap-2">
                 <input
+                  ref={catNameInputRef}
                   type="text"
                   aria-label="Category name"
                   maxLength={LIMITS.CATEGORY_NAME_MAX}
                   value={catName}
                   onChange={(e) => setCatName(e.target.value)}
                   placeholder="New category name..."
-                  className="flex-1 px-3 py-2 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
+                  className="flex-1 px-3 py-2 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
                 />
                 <button
                   type="submit"

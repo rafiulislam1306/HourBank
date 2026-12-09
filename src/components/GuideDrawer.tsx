@@ -23,7 +23,7 @@ interface GuideDrawerProps {
 type GuideTab = 'start' | 'concepts' | 'tips';
 
 export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
-  const { setActiveView, openManualModal } = useCadence();
+  const { setActiveView, openManualModal, openTutorial } = useCadence();
   const [tab, setTab] = useState<GuideTab>('start');
 
   useEffect(() => {
@@ -122,6 +122,28 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
           {tab === 'start' ? (
             <>
+              <div className="rounded-lg border border-[#1F5E4B]/25 dark:border-[#34A07B]/30 bg-[#1F5E4B]/[0.04] dark:bg-[#34A07B]/[0.08] p-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-xs font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                    New to HourBank?
+                  </div>
+                  <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93]">
+                    Take the 5-step interactive walkthrough anytime.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    openTutorial();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Replay Tutorial</span>
+                </button>
+              </div>
+
               <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
                 HourBank replaces stressful daily streaks with finite hour banks. Every focused
                 minute permanently builds toward your goal — no resets, no guilt.
@@ -353,6 +375,12 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                   <span>Quick Keyboard Shortcuts (Desktop)</span>
                 </div>
                 <ul className="space-y-1.5 text-xs text-[#5F5B53] dark:text-[#A39E93]">
+                  <li className="flex items-center justify-between gap-2">
+                    <span>Start or pause timer in Focus Studio</span>
+                    <kbd className="px-1.5 py-0.5 rounded bg-[#F2F0EB] dark:bg-[#24221E] font-mono text-[11px] text-[#191816] dark:text-[#F2EFE9]">
+                      Space
+                    </kbd>
+                  </li>
                   <li className="flex items-center justify-between gap-2">
                     <span>Close any modal or guide</span>
                     <kbd className="px-1.5 py-0.5 rounded bg-[#F2F0EB] dark:bg-[#24221E] font-mono text-[11px] text-[#191816] dark:text-[#F2EFE9]">

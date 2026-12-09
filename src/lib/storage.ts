@@ -21,6 +21,7 @@ export const STORAGE_KEYS = {
   PREFERENCES: 'cadence_preferences_v1',
   ACTIVE_TIMER: 'cadence_active_timer_v1',
   DEVICE_ALERTS: 'cadence_device_alerts_v1',
+  ONBOARDING_COMPLETED: 'cadence_onboarding_completed_v1',
 } as const;
 
 const KEYS = STORAGE_KEYS;
@@ -122,6 +123,26 @@ export function loadDeviceAlertSettings(): DeviceAlertSettings {
 export function saveDeviceAlertSettings(settings: DeviceAlertSettings): void {
   try {
     localStorage.setItem(KEYS.DEVICE_ALERTS, JSON.stringify(settings));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function hasCompletedOnboarding(): boolean {
+  try {
+    return localStorage.getItem(KEYS.ONBOARDING_COMPLETED) === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function markOnboardingCompleted(completed = true): void {
+  try {
+    if (completed) {
+      localStorage.setItem(KEYS.ONBOARDING_COMPLETED, '1');
+    } else {
+      localStorage.removeItem(KEYS.ONBOARDING_COMPLETED);
+    }
   } catch {
     // Ignore storage errors
   }

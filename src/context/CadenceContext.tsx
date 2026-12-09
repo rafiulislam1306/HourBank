@@ -39,10 +39,12 @@ import {
   testFirestoreConnection,
 } from '../lib/firebase';
 import {
+  hasCompletedOnboarding,
   loadActiveTimerDraft,
   loadDeviceAlertSettings,
   loadGuestWorkspace,
   loadLocalPreferences,
+  markOnboardingCompleted,
   saveActiveTimerDraft,
   saveDeviceAlertSettings,
   saveGuestWorkspace,
@@ -90,10 +92,16 @@ import type {
   UserPreferences,
 } from '../types/cadence';
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastMessage {
   id: string;
   text: string;
   tone?: 'default' | 'success' | 'error';
+  action?: ToastAction;
 }
 
 interface CadenceContextValue {
@@ -208,8 +216,11 @@ interface CadenceContextValue {
   isManualModalOpen: boolean;
   openManualModal: (sessionToEdit?: TimeSession | null) => void;
   closeManualModal: () => void;
+  isTutorialOpen: boolean;
+  openTutorial: () => void;
+  closeTutorial: () => void;
   toasts: ToastMessage[];
-  pushToast: (text: string, tone?: ToastMessage['tone']) => void;
+  pushToast: (text: string, tone?: ToastMessage['tone'], action?: ToastAction) => void;
   dismissToast: (id: string) => void;
 }
 
@@ -245,9 +256,18 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   );
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  // Manual modal
+  // Manual modal & First-visit tutorial
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
   const [manualModalSession, setManualModalSession] = useState<TimeSession | null>(null);
+  const [isTutorialOpen, setIsTutorialOpen] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('autostart') === '1') return false;
+    }
+    const existingTimer = loadActiveTimerDraft();
+    if (existingTimer && existingTimer.status !== 'idle') return false;
+    return !hasCompletedOnboarding();
+  });
 
   // Derived active dataset
   const categories = isCloudMode ? cloudCategories : guestData.categories;
@@ -265,14 +285,17 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     (guestData.banks.length > 0 || guestData.sessions.length > 0);
 
   // Toast helpers
-  const pushToast = useCallback((text: string, tone: ToastMessage['tone'] = 'default') => {
-    const id = createEntityId('toast');
-    setToasts((prev) => [...prev.slice(-3), { id, text, tone }]);
-    const durationMs = tone === 'error' ? 6500 : 3600;
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, durationMs);
-  }, []);
+  const pushToast = useCallback(
+    (text: string, tone: ToastMessage['tone'] = 'default', action?: ToastAction) => {
+      const id = createEntityId('toast');
+      setToasts((prev) => [...prev.slice(-3), { id, text, tone, action }]);
+      const durationMs = tone === 'error' ? 6500 : action ? 6000 : 3600;
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, durationMs);
+    },
+    [],
+  );
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -811,16 +834,21 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           ...createIdleTimerDraft(chosenMode, projectId, preferences),
           microGoal: microGoal ?? '',
         });
-      } else {
+      } else if (timerDraft.projectId !== projectId) {
+        const activeBankName =
+          banks.find((b) => b.id === timerDraft.projectId)?.name ?? 'your current bank';
+        pushToast(
+          `Finish or reset your active timer on "${activeBankName}" before switching banks.`,
+        );
+      } else if (microGoal && !timerDraft.microGoal) {
         setTimerDraft((prev) => ({
           ...prev,
-          projectId,
-          microGoal: microGoal ?? prev.microGoal,
+          microGoal,
         }));
       }
       setActiveView('focus');
     },
-    [timerDraft.mode, timerDraft.status, preferences],
+    [timerDraft.mode, timerDraft.status, timerDraft.projectId, timerDraft.microGoal, banks, preferences, pushToast],
   );
 
   // CRUD Implementations (Unified Cloud + Local Guest)
@@ -1039,17 +1067,14 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     [uid, pushToast],
   );
 
-  const toggleArchiveBank = useCallback(
-    async (id: string) => {
-      const bank = banks.find((b) => b.id === id);
-      if (!bank) return;
-      const nextArchived = !bank.archived;
+  const setBankArchivedState = useCallback(
+    async (id: string, archived: boolean, bankName: string, showUndo: boolean) => {
       const now = Date.now();
       if (uid) {
         const path = `users/${uid}/projects/${id}`;
         try {
           await updateDoc(doc(db, path), {
-            archived: nextArchived,
+            archived,
             updatedAt: serverTimestamp(),
           });
         } catch (error) {
@@ -1059,13 +1084,33 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         setGuestData((prev) => ({
           ...prev,
           banks: prev.banks.map((b) =>
-            b.id === id ? { ...b, archived: nextArchived, updatedAtMs: now } : b,
+            b.id === id ? { ...b, archived, updatedAtMs: now } : b,
           ),
         }));
       }
-      pushToast(nextArchived ? `Archived "${bank.name}".` : `Restored "${bank.name}".`);
+      pushToast(
+        archived ? `Archived "${bankName}".` : `Restored "${bankName}".`,
+        'default',
+        showUndo
+          ? {
+              label: 'Undo',
+              onClick: () => {
+                void setBankArchivedState(id, !archived, bankName, false);
+              },
+            }
+          : undefined,
+      );
     },
-    [banks, uid, pushToast],
+    [uid, pushToast],
+  );
+
+  const toggleArchiveBank = useCallback(
+    async (id: string) => {
+      const bank = banks.find((b) => b.id === id);
+      if (!bank) return;
+      await setBankArchivedState(id, !bank.archived, bank.name, true);
+    },
+    [banks, setBankArchivedState],
   );
 
   const deleteBank = useCallback(
@@ -1263,8 +1308,46 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     [banks, uid, pushToast],
   );
 
+  const restoreDeletedSession = useCallback(
+    async (sess: TimeSession) => {
+      if (uid) {
+        const path = `users/${uid}/sessions/${sess.id}`;
+        try {
+          await setDoc(doc(db, path), {
+            id: sess.id,
+            ownerId: uid,
+            projectId: sess.projectId,
+            categoryId: sess.categoryId,
+            mode: sess.mode,
+            quality: sess.quality,
+            microGoal: sess.microGoal,
+            note: sess.note,
+            startedAt: sess.startedAt,
+            endedAt: sess.endedAt,
+            durationSeconds: sess.durationSeconds,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.CREATE, path);
+        }
+      } else {
+        setGuestData((prev) => {
+          if (prev.sessions.some((s) => s.id === sess.id)) return prev;
+          return {
+            ...prev,
+            sessions: [sess, ...prev.sessions].sort((a, b) => b.startedAt - a.startedAt),
+          };
+        });
+      }
+      pushToast('Session restored.', 'success');
+    },
+    [uid, pushToast],
+  );
+
   const deleteSession = useCallback(
     async (id: string) => {
+      const target = sessions.find((s) => s.id === id) ?? null;
       if (uid) {
         const path = `users/${uid}/sessions/${id}`;
         try {
@@ -1278,9 +1361,20 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           sessions: prev.sessions.filter((s) => s.id !== id),
         }));
       }
-      pushToast('Session deleted.');
+      pushToast(
+        'Session deleted.',
+        'default',
+        target
+          ? {
+              label: 'Undo',
+              onClick: () => {
+                void restoreDeletedSession(target);
+              },
+            }
+          : undefined,
+      );
     },
-    [uid, pushToast],
+    [sessions, uid, pushToast, restoreDeletedSession],
   );
 
   // Wrap-Up completion (saves session + updates project's Next Tiny Step + resets/advances timer)
@@ -1582,6 +1676,15 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     setManualModalSession(null);
   }, []);
 
+  const openTutorial = useCallback(() => {
+    setIsTutorialOpen(true);
+  }, []);
+
+  const closeTutorial = useCallback(() => {
+    markOnboardingCompleted(true);
+    setIsTutorialOpen(false);
+  }, []);
+
   const value: CadenceContextValue = {
     activeView,
     setActiveView,
@@ -1634,6 +1737,9 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     isManualModalOpen,
     openManualModal,
     closeManualModal,
+    isTutorialOpen,
+    openTutorial,
+    closeTutorial,
     toasts,
     pushToast,
     dismissToast,
