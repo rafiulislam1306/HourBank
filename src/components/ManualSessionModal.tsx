@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import { toLocalDateKey } from '../lib/masteryEngine';
 import { computeManualTimeRange } from '../lib/timerEngine';
 import { LIMITS, validateSessionInput } from '../lib/validation';
+import { StudioSelect, type StudioSelectOption } from './StudioSelect';
 import type { SessionQuality, TrackingMode } from '../types/cadence';
 
 function formatHHMM(epochMs: number): string {
@@ -43,7 +44,50 @@ export function ManualSessionModal() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const availableBanks = banks.filter((b) => !b.archived || b.id === manualModalSession?.projectId);
+  const availableBanks = useMemo(
+    () => banks.filter((b) => !b.archived || b.id === manualModalSession?.projectId),
+    [banks, manualModalSession?.projectId],
+  );
+
+  const bankSelectOptions = useMemo<StudioSelectOption[]>(() => {
+    const opts: StudioSelectOption[] = [];
+    const seen = new Set<string>();
+    for (const cat of categories) {
+      const catBanks = availableBanks.filter((b) => b.categoryId === cat.id);
+      for (const b of catBanks) {
+        seen.add(b.id);
+        opts.push({
+          value: b.id,
+          label: b.name,
+          group: cat.name,
+          color: b.color,
+          meta: `${Math.round(b.targetTotalMinutes / 60)}h bank`,
+        });
+      }
+    }
+    for (const b of availableBanks) {
+      if (!seen.has(b.id)) {
+        opts.push({
+          value: b.id,
+          label: b.name,
+          group: 'Uncategorized',
+          color: b.color,
+          meta: `${Math.round(b.targetTotalMinutes / 60)}h bank`,
+        });
+      }
+    }
+    return opts;
+  }, [categories, availableBanks]);
+
+  const modeSelectOptions = useMemo<StudioSelectOption[]>(
+    () => [
+      { value: 'manual', label: 'Manual Entry' },
+      { value: 'starter15', label: '15m Starter' },
+      { value: 'stopwatch', label: 'Stopwatch' },
+      { value: 'pomodoro', label: 'Pomodoro' },
+    ],
+    [],
+  );
 
   useEffect(() => {
     if (!isManualModalOpen) return;
@@ -223,39 +267,26 @@ export function ManualSessionModal() {
 
           <div className="space-y-1.5">
             <label
+              id="manual-bank-label"
               htmlFor="manual-bank-select"
               className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
             >
               Mastery Bank
             </label>
-            <select
+            <StudioSelect
               id="manual-bank-select"
+              ariaLabelledBy="manual-bank-label"
               value={projectId}
-              onChange={(e) => {
-                const nextId = e.target.value;
+              options={bankSelectOptions}
+              placeholder="Select a Mastery Bank..."
+              onChange={(nextId) => {
                 setProjectId(nextId);
                 if (!manualModalSession) {
                   const chosen = banks.find((b) => b.id === nextId);
                   setNextTinyStep(chosen?.nextTinyStep ?? '');
                 }
               }}
-              className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B]"
-            >
-              <option value="">Select a Mastery Bank...</option>
-              {categories.map((cat) => {
-                const catBanks = availableBanks.filter((b) => b.categoryId === cat.id);
-                if (catBanks.length === 0) return null;
-                return (
-                  <optgroup key={cat.id} label={cat.name}>
-                    {catBanks.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                );
-              })}
-            </select>
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -401,22 +432,19 @@ export function ManualSessionModal() {
 
             <div className="space-y-1.5">
               <label
+                id="manual-mode-label"
                 htmlFor="manual-mode"
                 className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
               >
                 Tracking Mode
               </label>
-              <select
+              <StudioSelect
                 id="manual-mode"
+                ariaLabelledBy="manual-mode-label"
                 value={mode}
-                onChange={(e) => setMode(e.target.value as TrackingMode)}
-                className="w-full px-3 py-2 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B]"
-              >
-                <option value="manual">Manual Entry</option>
-                <option value="starter15">15m Starter</option>
-                <option value="stopwatch">Stopwatch</option>
-                <option value="pomodoro">Pomodoro</option>
-              </select>
+                options={modeSelectOptions}
+                onChange={(val) => setMode(val as TrackingMode)}
+              />
             </div>
           </div>
 

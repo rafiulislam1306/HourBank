@@ -16,6 +16,7 @@ import {
 } from '../lib/timerEngine';
 import { downloadCsvFile, serializeSessionsToCsv } from '../lib/csvExport';
 import { ConfirmDialog } from './ConfirmDialog';
+import { StudioSelect, type StudioSelectOption } from './StudioSelect';
 import type { SessionQuality, TimeSession, TrackingMode } from '../types/cadence';
 
 type DateRangeFilter = 'today' | '7d' | '30d' | 'all';
@@ -54,6 +55,101 @@ export function TimeLogView() {
   const bankMap = useMemo(() => new Map(banks.map((b) => [b.id, b])), [banks]);
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const todayKey = toLocalDateKey(Date.now());
+
+  const handleCategoryChange = (nextCategory: string) => {
+    setCategoryFilter(nextCategory);
+    if (nextCategory !== 'all' && bankFilter !== 'all') {
+      const selected = bankMap.get(bankFilter);
+      if (selected && selected.categoryId !== nextCategory) {
+        setBankFilter('all');
+      }
+    }
+  };
+
+  const categoryOptions = useMemo<StudioSelectOption[]>(
+    () => [
+      { value: 'all', label: 'All Categories' },
+      ...categories.map((c) => ({
+        value: c.id,
+        label: c.name,
+        color: c.color,
+      })),
+    ],
+    [categories],
+  );
+
+  const bankOptions = useMemo<StudioSelectOption[]>(() => {
+    const filteredBanks =
+      categoryFilter === 'all'
+        ? banks
+        : banks.filter((b) => b.categoryId === categoryFilter);
+
+    const opts: StudioSelectOption[] = [
+      {
+        value: 'all',
+        label: categoryFilter === 'all' ? 'All Mastery Banks' : 'All Banks in Category',
+      },
+    ];
+
+    if (categoryFilter === 'all') {
+      const seen = new Set<string>();
+      for (const cat of categories) {
+        const catBanks = filteredBanks.filter((b) => b.categoryId === cat.id);
+        for (const b of catBanks) {
+          seen.add(b.id);
+          opts.push({
+            value: b.id,
+            label: b.name,
+            group: cat.name,
+            color: b.color,
+            meta: b.archived ? 'Archived' : undefined,
+          });
+        }
+      }
+      for (const b of filteredBanks) {
+        if (!seen.has(b.id)) {
+          opts.push({
+            value: b.id,
+            label: b.name,
+            group: 'Uncategorized',
+            color: b.color,
+            meta: b.archived ? 'Archived' : undefined,
+          });
+        }
+      }
+    } else {
+      for (const b of filteredBanks) {
+        opts.push({
+          value: b.id,
+          label: b.name,
+          color: b.color,
+          meta: b.archived ? 'Archived' : undefined,
+        });
+      }
+    }
+
+    return opts;
+  }, [banks, categories, categoryFilter]);
+
+  const qualityOptions = useMemo<StudioSelectOption[]>(
+    () => [
+      { value: 'all', label: 'All Quality Tags' },
+      { value: 'stretch', label: 'Stretch Work', color: '#15803D' },
+      { value: 'passive', label: 'Passive / Maintenance', color: '#B45309' },
+    ],
+    [],
+  );
+
+  const modeOptions = useMemo<StudioSelectOption[]>(
+    () => [
+      { value: 'all', label: 'All Modes' },
+      { value: 'starter15', label: '15m Starter' },
+      { value: 'stopwatch', label: 'Stopwatch' },
+      { value: 'pomodoro', label: 'Pomodoro' },
+      { value: 'manual', label: 'Manual' },
+    ],
+    [],
+  );
 
   const filteredSessions = useMemo(() => {
     const now = Date.now();
@@ -210,57 +306,45 @@ export function TimeLogView() {
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
-          <select
-            aria-label="Filter by category"
+          <StudioSelect
+            ariaLabel="Filter by category"
+            size="sm"
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="w-full sm:w-auto px-3 py-2 sm:py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
-          >
-            <option value="all">All Categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            options={categoryOptions}
+            onChange={handleCategoryChange}
+            activeHighlight={categoryFilter !== 'all'}
+            className="w-full sm:w-auto sm:min-w-[148px]"
+          />
 
-          <select
-            aria-label="Filter by Mastery Bank"
+          <StudioSelect
+            ariaLabel="Filter by Mastery Bank"
+            size="sm"
             value={bankFilter}
-            onChange={(e) => setBankFilter(e.target.value)}
-            className="w-full sm:w-auto px-3 py-2 sm:py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
-          >
-            <option value="all">All Mastery Banks</option>
-            {banks.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+            options={bankOptions}
+            onChange={setBankFilter}
+            activeHighlight={bankFilter !== 'all'}
+            className="w-full sm:w-auto sm:min-w-[168px]"
+          />
 
-          <select
-            aria-label="Filter by practice quality"
+          <StudioSelect
+            ariaLabel="Filter by practice quality"
+            size="sm"
             value={qualityFilter}
-            onChange={(e) => setQualityFilter(e.target.value as 'all' | SessionQuality)}
-            className="w-full sm:w-auto px-3 py-2 sm:py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
-          >
-            <option value="all">All Quality Tags</option>
-            <option value="stretch">Stretch Work</option>
-            <option value="passive">Passive / Maintenance</option>
-          </select>
+            options={qualityOptions}
+            onChange={(val) => setQualityFilter(val as 'all' | SessionQuality)}
+            activeHighlight={qualityFilter !== 'all'}
+            className="w-full sm:w-auto sm:min-w-[148px]"
+          />
 
-          <select
-            aria-label="Filter by tracking mode"
+          <StudioSelect
+            ariaLabel="Filter by tracking mode"
+            size="sm"
             value={modeFilter}
-            onChange={(e) => setModeFilter(e.target.value as 'all' | TrackingMode)}
-            className="w-full sm:w-auto px-3 py-2 sm:py-1.5 text-xs rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
-          >
-            <option value="all">All Modes</option>
-            <option value="starter15">15m Starter</option>
-            <option value="stopwatch">Stopwatch</option>
-            <option value="pomodoro">Pomodoro</option>
-            <option value="manual">Manual</option>
-          </select>
+            options={modeOptions}
+            onChange={(val) => setModeFilter(val as 'all' | TrackingMode)}
+            activeHighlight={modeFilter !== 'all'}
+            className="w-full sm:w-auto sm:min-w-[132px]"
+          />
 
           {(searchQuery ||
             categoryFilter !== 'all' ||
@@ -311,17 +395,21 @@ export function TimeLogView() {
           {groupedByDate.map(([dateKey, daySessions]) => {
             const dayTotalSec = daySessions.reduce((sum, s) => sum + s.durationSeconds, 0);
             return (
-              <div key={dateKey} className="space-y-2">
-                <div className="flex items-center justify-between px-1">
+              <section key={dateKey} aria-label={formatReadableDayHeading(dateKey, todayKey)} className="space-y-2">
+                <div className="flex items-center justify-between gap-2 px-1">
                   <h2 className="text-xs font-semibold text-[#5F5B53] dark:text-[#A39E93]">
-                    {formatReadableDayHeading(dateKey, todayKey)}
+                    <span>{formatReadableDayHeading(dateKey, todayKey)}</span>
+                    <span className="font-normal text-[#8E897F] dark:text-[#7F7A70] tabular-nums">
+                      {' '}
+                      · {daySessions.length} {daySessions.length === 1 ? 'session' : 'sessions'}
+                    </span>
                   </h2>
                   <span className="text-xs font-mono tabular-nums font-medium text-[#191816] dark:text-[#F2EFE9]">
                     {formatDurationHuman(dayTotalSec)}
                   </span>
                 </div>
 
-                <div className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
+                <ul className="rounded-xl overflow-hidden bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
                   {daySessions.map((sess) => {
                     const bank = bankMap.get(sess.projectId);
                     const cat = categoryMap.get(bank?.categoryId ?? sess.categoryId);
@@ -335,7 +423,7 @@ export function TimeLogView() {
                             : 'Manual';
 
                     return (
-                      <div
+                      <li
                         key={sess.id}
                         className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3.5 sm:py-3 hover:bg-[#F8F7F4]/70 dark:hover:bg-[#24221E]/60 transition-colors"
                       >
@@ -401,7 +489,7 @@ export function TimeLogView() {
                               }
                               aria-label={`Continue ${bank?.name ?? 'session'}`}
                               title="Continue in Focus Studio"
-                              className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#1F5E4B] dark:hover:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                              className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#1F5E4B] dark:hover:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                             >
                               <Play className="w-3.5 h-3.5" />
                             </button>
@@ -409,7 +497,7 @@ export function TimeLogView() {
                               type="button"
                               onClick={() => openManualModal(sess)}
                               aria-label={`Edit entry for ${bank?.name ?? 'bank'}`}
-                              className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                              className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -417,17 +505,17 @@ export function TimeLogView() {
                               type="button"
                               onClick={() => setSessionToDelete(sess)}
                               aria-label={`Delete entry for ${bank?.name ?? 'bank'}`}
-                              className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                              className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
-                      </div>
+                      </li>
                     );
                   })}
-                </div>
-              </div>
+                </ul>
+              </section>
             );
           })}
         </div>

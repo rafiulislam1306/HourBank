@@ -24,6 +24,7 @@ import {
 import { LIMITS } from '../lib/validation';
 import { SprintBar } from './SprintBar';
 import { ConfirmDialog } from './ConfirmDialog';
+import { StudioSelect, type StudioSelectOption } from './StudioSelect';
 import type { TimerMode, TimeSession } from '../types/cadence';
 
 export function FocusStudioView() {
@@ -82,6 +83,36 @@ export function FocusStudioView() {
 
   const bankMap = useMemo(() => new Map(banks.map((b) => [b.id, b])), [banks]);
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+
+  const bankSelectOptions = useMemo<StudioSelectOption[]>(() => {
+    const opts: StudioSelectOption[] = [];
+    const seen = new Set<string>();
+    for (const cat of categories) {
+      const catBanks = activeBanks.filter((b) => b.categoryId === cat.id);
+      for (const b of catBanks) {
+        seen.add(b.id);
+        opts.push({
+          value: b.id,
+          label: b.name,
+          group: cat.name,
+          color: b.color,
+          meta: `${Math.round(b.targetTotalMinutes / 60)}h bank`,
+        });
+      }
+    }
+    for (const b of activeBanks) {
+      if (!seen.has(b.id)) {
+        opts.push({
+          value: b.id,
+          label: b.name,
+          group: 'Uncategorized',
+          color: b.color,
+          meta: `${Math.round(b.targetTotalMinutes / 60)}h bank`,
+        });
+      }
+    }
+    return opts;
+  }, [categories, activeBanks]);
 
   const isRunning = timerDraft.status === 'running';
   const isPaused = timerDraft.status === 'paused';
@@ -192,40 +223,20 @@ export function FocusStudioView() {
           <div className="lg:col-span-7 space-y-4">
             <div className="space-y-1.5">
               <label
+                id="focus-bank-label"
                 htmlFor="focus-bank-select"
                 className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
               >
                 Mastery Bank
               </label>
-              <div className="relative flex items-center">
-                {selectedBank ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-3.5 w-2.5 h-2.5 rounded-full pointer-events-none"
-                    style={{ backgroundColor: selectedBank.color }}
-                  />
-                ) : null}
-                <select
-                  id="focus-bank-select"
-                  value={selectedBank?.id ?? ''}
-                  onChange={(e) => setTimerProject(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2.5 text-sm font-medium rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B]"
-                >
-                  {categories.map((cat) => {
-                    const catBanks = activeBanks.filter((b) => b.categoryId === cat.id);
-                    if (catBanks.length === 0) return null;
-                    return (
-                      <optgroup key={cat.id} label={cat.name}>
-                        {catBanks.map((b) => (
-                          <option key={b.id} value={b.id}>
-                            {b.name} ({Math.round(b.targetTotalMinutes / 60)}h bank)
-                          </option>
-                        ))}
-                      </optgroup>
-                    );
-                  })}
-                </select>
-              </div>
+              <StudioSelect
+                id="focus-bank-select"
+                ariaLabelledBy="focus-bank-label"
+                value={selectedBank?.id ?? ''}
+                options={bankSelectOptions}
+                onChange={(nextId) => setTimerProject(nextId)}
+                placeholder="Select a Mastery Bank"
+              />
             </div>
 
             {/* Zero-Friction Re-Entry: Surfaced Next Tiny Step */}
@@ -444,7 +455,7 @@ export function FocusStudioView() {
             </p>
           </div>
         ) : (
-          <div className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
+          <ul className="rounded-xl overflow-hidden bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
             {todaySessions.map((sess) => {
               const bank = bankMap.get(sess.projectId);
               const cat = categoryMap.get(bank?.categoryId ?? sess.categoryId);
@@ -458,7 +469,7 @@ export function FocusStudioView() {
                       : 'Manual';
 
               return (
-                <div
+                <li
                   key={sess.id}
                   className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3.5 sm:py-3 hover:bg-[#F8F7F4]/70 dark:hover:bg-[#24221E]/60 transition-colors"
                 >
@@ -514,7 +525,7 @@ export function FocusStudioView() {
                         onClick={() => launchBankInFocus(sess.projectId, undefined, sess.microGoal)}
                         aria-label={`Continue ${bank?.name ?? 'session'}`}
                         title="Continue working on this bank"
-                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#1F5E4B] dark:hover:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#1F5E4B] dark:hover:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                       >
                         <Play className="w-3.5 h-3.5" />
                       </button>
@@ -522,7 +533,7 @@ export function FocusStudioView() {
                         type="button"
                         onClick={() => openManualModal(sess)}
                         aria-label={`Edit session for ${bank?.name ?? 'bank'}`}
-                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -530,16 +541,16 @@ export function FocusStudioView() {
                         type="button"
                         onClick={() => setSessionToDelete(sess)}
                         aria-label={`Delete session for ${bank?.name ?? 'bank'}`}
-                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                        className="p-2 sm:p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </section>
 

@@ -25,6 +25,7 @@ import {
 } from '../types/cadence';
 import { SprintBar } from './SprintBar';
 import { ConfirmDialog } from './ConfirmDialog';
+import { StudioSelect, type StudioSelectOption } from './StudioSelect';
 
 const HOUR_PRESETS = [20, 50, 100];
 
@@ -83,6 +84,15 @@ export function MasteryBanksView() {
 
   const nowMs = Date.now();
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const categorySelectOptions = useMemo<StudioSelectOption[]>(
+    () =>
+      categories.map((c) => ({
+        value: c.id,
+        label: c.name,
+        color: c.color,
+      })),
+    [categories],
+  );
 
   const visibleBanks = useMemo(() => {
     return banks
@@ -237,14 +247,18 @@ export function MasteryBanksView() {
 
       {/* Category Filter Bar + Active/Archived Switch */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]">
+        <div
+          role="group"
+          aria-label="Filter by category"
+          className="flex flex-nowrap items-center gap-1 p-1 rounded-lg bg-[#F2F0EB] dark:bg-[#24221E] overflow-x-auto no-scrollbar max-w-full"
+        >
           <button
             type="button"
             onClick={() => setSelectedCategory('all')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
               selectedCategory === 'all'
                 ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                : 'text-[#5F5B53] dark:text-[#A39E93]'
+                : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
             }`}
           >
             All Categories
@@ -254,15 +268,15 @@ export function MasteryBanksView() {
               key={cat.id}
               type="button"
               onClick={() => setSelectedCategory(cat.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
                 selectedCategory === cat.id
                   ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                  : 'text-[#5F5B53] dark:text-[#A39E93]'
+                  : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
               }`}
             >
               <span
                 aria-hidden="true"
-                className="w-2 h-2 rounded-full"
+                className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: cat.color }}
               />
               <span>{cat.name}</span>
@@ -270,14 +284,18 @@ export function MasteryBanksView() {
           ))}
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]">
+        <div
+          role="group"
+          aria-label="Bank status filter"
+          className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F2F0EB] dark:bg-[#24221E] shrink-0"
+        >
           <button
             type="button"
             onClick={() => setShowArchived(false)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
               !showArchived
                 ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                : 'text-[#5F5B53] dark:text-[#A39E93]'
+                : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
             }`}
           >
             Active
@@ -285,10 +303,10 @@ export function MasteryBanksView() {
           <button
             type="button"
             onClick={() => setShowArchived(true)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
               showArchived
                 ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                : 'text-[#5F5B53] dark:text-[#A39E93]'
+                : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
             }`}
           >
             Archived
@@ -321,17 +339,15 @@ export function MasteryBanksView() {
           ) : null}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4">
+        <ul className="grid grid-cols-1 gap-4">
           {visibleBanks.map(({ bank, metrics }) => {
             const cat = categoryMap.get(bank.categoryId);
             const targetH = Math.round((bank.targetTotalMinutes / 60) * 10) / 10;
             const sprintH = Math.round((bank.sprintSizeMinutes / 60) * 10) / 10;
 
             return (
-              <article
-                key={bank.id}
-                className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-5 sm:p-6 space-y-4"
-              >
+              <li key={bank.id}>
+                <article className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-5 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2.5">
@@ -414,7 +430,7 @@ export function MasteryBanksView() {
                       <button
                         type="button"
                         onClick={() => launchBankInFocus(bank.id, 'starter15')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
                       >
                         <Play className="w-3 h-3 fill-current" />
                         <span>Just {preferences.starterMinutes}m</span>
@@ -428,7 +444,7 @@ export function MasteryBanksView() {
                         type="button"
                         onClick={() => openEditBankModal(bank)}
                         aria-label={`Edit ${bank.name}`}
-                        className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                        className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -437,7 +453,7 @@ export function MasteryBanksView() {
                         onClick={() => void toggleArchiveBank(bank.id)}
                         aria-label={bank.archived ? `Restore ${bank.name}` : `Archive ${bank.name}`}
                         title={bank.archived ? 'Restore bank' : 'Archive bank'}
-                        className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                        className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                       >
                         {bank.archived ? (
                           <ArchiveRestore className="w-3.5 h-3.5" />
@@ -449,17 +465,18 @@ export function MasteryBanksView() {
                         type="button"
                         onClick={() => setBankToDelete(bank)}
                         aria-label={`Delete ${bank.name}`}
-                        className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors"
+                        className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
                 </div>
-              </article>
+                </article>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       {/* Create / Edit Mastery Bank Modal */}
@@ -519,23 +536,21 @@ export function MasteryBanksView() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label
+                    id="bank-cat-label"
                     htmlFor="bank-cat-select"
                     className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
                   >
                     Category
                   </label>
-                  <select
+                  <StudioSelect
                     id="bank-cat-select"
+                    ariaLabelledBy="bank-cat-label"
                     value={bankCategoryId}
-                    onChange={(e) => setBankCategoryId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9]"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    options={categorySelectOptions}
+                    onChange={setBankCategoryId}
+                    placeholder="Select a category"
+                    emptyMessage="No categories yet"
+                  />
                 </div>
 
                 <div className="space-y-1.5">
@@ -763,11 +778,14 @@ export function MasteryBanksView() {
               </div>
             </form>
 
-            <div className="divide-y divide-[#E6E3DC] dark:divide-[#2D2B26] border-t border-[#E6E3DC] dark:border-[#2D2B26] max-h-60 overflow-y-auto">
+            <ul className="divide-y divide-[#E6E3DC] dark:divide-[#2D2B26] border-t border-[#E6E3DC] dark:border-[#2D2B26] max-h-60 overflow-y-auto">
               {categories.map((cat) => {
                 const count = banks.filter((b) => b.categoryId === cat.id).length;
                 return (
-                  <div key={cat.id} className="flex items-center justify-between py-2.5 gap-2">
+                  <li
+                    key={cat.id}
+                    className="flex items-center justify-between py-2.5 px-2 rounded-md hover:bg-[#F8F7F4]/80 dark:hover:bg-[#24221E]/60 transition-colors gap-2"
+                  >
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         aria-hidden="true"
@@ -781,7 +799,7 @@ export function MasteryBanksView() {
                         ({count})
                       </span>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -790,7 +808,7 @@ export function MasteryBanksView() {
                           setCatColor(cat.color);
                         }}
                         aria-label={`Edit category ${cat.name}`}
-                        className="p-1.5 rounded text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]"
+                        className="p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -798,15 +816,15 @@ export function MasteryBanksView() {
                         type="button"
                         onClick={() => void deleteCategory(cat.id)}
                         aria-label={`Delete category ${cat.name}`}
-                        className="p-1.5 rounded text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                        className="p-1.5 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </div>
         </div>
       ) : null}

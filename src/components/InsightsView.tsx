@@ -236,11 +236,11 @@ export function InsightsView() {
               No active Mastery Banks yet.
             </p>
           ) : (
-            <div className="divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
+            <ul className="divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
               {activeBankMetrics.map(({ bank, metrics }) => {
                 const dailyMinRounded = Math.round(metrics.rollingDailyMinutes);
                 return (
-                  <div key={bank.id} className="py-4 first:pt-0 last:pb-0 space-y-2.5">
+                  <li key={bank.id} className="py-4 first:pt-0 last:pb-0 space-y-2.5">
                     <div className="flex items-baseline justify-between gap-3">
                       <div className="flex items-center gap-2 min-w-0">
                         <span
@@ -281,10 +281,10 @@ export function InsightsView() {
                             : 'Ready whenever you return'}
                       </span>
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
         </section>
 
