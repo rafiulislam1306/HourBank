@@ -15,6 +15,7 @@ import {
   UploadCloud,
   Pause,
   Play,
+  HelpCircle,
 } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import { formatClock } from '../lib/timerEngine';
@@ -24,6 +25,7 @@ import { MasteryBanksView } from './MasteryBanksView';
 import { InsightsView } from './InsightsView';
 import { SettingsView } from './SettingsView';
 import { PWAInstallButton } from './PWAInstallButton';
+import { GuideDrawer } from './GuideDrawer';
 import type { AppView } from '../types/cadence';
 
 const NAV_ITEMS: {
@@ -71,6 +73,7 @@ export function WorkspaceShell() {
   } = useCadence();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const activeTimerBank = banks.find((b) => b.id === timerDraft.projectId);
   const showMiniTimer = timerDraft.status !== 'idle' && activeView !== 'focus';
@@ -172,8 +175,19 @@ export function WorkspaceShell() {
         ) : null}
       </div>
 
-      {/* Sidebar Install & Account / Cloud Sync Footer */}
+      {/* Sidebar Help, Install & Account / Cloud Sync Footer */}
       <div className="p-3 border-t border-[#E6E3DC] dark:border-[#2D2B26] space-y-2">
+        <button
+          type="button"
+          onClick={() => {
+            setMobileNavOpen(false);
+            setGuideOpen(true);
+          }}
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap"
+        >
+          <HelpCircle className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
+          <span>Guide &amp; Quick Help</span>
+        </button>
         <PWAInstallButton variant="sidebar" />
         {isCloudMode && user ? (
           <div className="flex items-center justify-between gap-2 px-2 py-1.5">
@@ -256,6 +270,16 @@ export function WorkspaceShell() {
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Log Time</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              aria-label="Open guide and help"
+              title="Guide & Quick Help"
+              className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] transition-colors shrink-0"
+            >
+              <HelpCircle className="w-4 h-4" />
             </button>
 
             <button
@@ -351,6 +375,8 @@ export function WorkspaceShell() {
           </div>
         </nav>
       </div>
+
+      <GuideDrawer open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 }
