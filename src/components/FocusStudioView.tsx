@@ -9,16 +9,20 @@ import {
   Pencil,
   Trash2,
   Plus,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import {
   computeBankMetrics,
   computeBounceBackStats,
+  computeWeeklyRhythm,
   toLocalDateKey,
 } from '../lib/masteryEngine';
 import {
   formatClock,
   formatDurationHuman,
+  formatHours,
   formatTimeRange,
 } from '../lib/timerEngine';
 import { LIMITS } from '../lib/validation';
@@ -56,6 +60,7 @@ export function FocusStudioView() {
 
   const [sessionToDelete, setSessionToDelete] = useState<TimeSession | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [comebackDismissedForBank, setComebackDismissedForBank] = useState<string | null>(null);
 
   const activeBanks = useMemo(() => banks.filter((b) => !b.archived), [banks]);
   const selectedBank = useMemo(
@@ -84,6 +89,10 @@ export function FocusStudioView() {
     [todaySessions],
   );
   const bounceStats = useMemo(() => computeBounceBackStats(sessions, nowMs), [sessions, nowMs]);
+  const weeklyRhythm = useMemo(
+    () => computeWeeklyRhythm(sessions, nowMs, preferences.weeklyTargetDays),
+    [sessions, nowMs, preferences.weeklyTargetDays],
+  );
 
   const bankMap = useMemo(() => new Map(banks.map((b) => [b.id, b])), [banks]);
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
@@ -215,8 +224,8 @@ export function FocusStudioView() {
           Create your first Mastery Bank
         </h1>
         <p className="text-sm text-[#5F5B53] dark:text-[#A39E93] max-w-md mx-auto leading-relaxed">
-          Every project or skill starts as a finite bank of hours (20h, 50h, or 100h) broken into
-          20-hour sprints. Zero streaks, zero missed-day guilt.
+          Start with an approachable 20h, 30h, or 50h bank broken into small milestone sprints
+          (5h, 10h, or 20h). Zero streaks, zero missed-day guilt.
         </p>
         <div className="pt-2">
           <button
@@ -232,8 +241,76 @@ export function FocusStudioView() {
     );
   }
 
+  const overallMissedDays =
+    todaySessions.length === 0 &&
+    bounceStats.daysSinceLastSession !== null &&
+    bounceStats.daysSinceLastSession >= 2
+      ? bounceStats.daysSinceLastSession
+      : null;
+  const bankPausedDays =
+    selectedBankMetrics?.daysSinceLastWorked !== null &&
+    selectedBankMetrics !== null &&
+    selectedBankMetrics.daysSinceLastWorked >= 3
+      ? selectedBankMetrics.daysSinceLastWorked
+      : null;
+  const comebackKey = selectedBank?.id ?? 'global';
+  const showComebackBanner =
+    isIdle &&
+    comebackDismissedForBank !== comebackKey &&
+    (overallMissedDays !== null || bankPausedDays !== null);
+
   return (
     <div className="max-w-5xl mx-auto space-y-8">
+      {/* Zero-Debt Welcome Back Strip when returning after a multi-day pause */}
+      {showComebackBanner ? (
+        <div
+          role="region"
+          aria-label="Welcome back message"
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#1F5E4B]/[0.06] dark:bg-[#34A07B]/[0.1] border border-[#1F5E4B]/20 dark:border-[#34A07B]/25"
+        >
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+            <Sparkles className="w-4 h-4 mt-0.5 sm:mt-0 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
+            <p className="text-xs text-[#191816] dark:text-[#F2EFE9] leading-relaxed">
+              {overallMissedDays !== null ? (
+                <>
+                  <span className="font-semibold">Back after {overallMissedDays} days</span> — zero
+                  catch-up owed. Just{' '}
+                  <span className="font-mono font-semibold">{preferences.starterMinutes}m</span>{' '}
+                  counts as a full Bounce-Back.
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold">
+                    Returning to {selectedBank?.name ?? 'this bank'} after {bankPausedDays} days
+                  </span>{' '}
+                  — zero catch-up owed. Start with just{' '}
+                  <span className="font-mono font-semibold">{preferences.starterMinutes}m</span>.
+                </>
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {timerDraft.mode !== 'starter15' ? (
+              <button
+                type="button"
+                onClick={() => setTimerMode('starter15')}
+                className="px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-[#1C1B18] border border-[#1F5E4B]/30 dark:border-[#34A07B]/35 text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
+              >
+                Use {preferences.starterMinutes}m Starter
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setComebackDismissedForBank(comebackKey)}
+              aria-label="Dismiss welcome back note"
+              className="p-1 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {/* Primary Focal Anchor: Precision Timer Instrument */}
       <section
         aria-label="Focus timer instrument"
@@ -277,9 +354,9 @@ export function FocusStudioView() {
                     : 'Short Break · Step away'}
               </span>
             ) : timerDraft.mode === 'starter15' ? (
-              <span>Low-friction entry · {preferences.starterMinutes} min commitment</span>
+              <span>Comeback floor · stopping at {preferences.starterMinutes}m is a full win</span>
             ) : (
-              <span>Open-ended wall-clock session</span>
+              <span>Open-ended · 45–60m sweet spot for deep focus</span>
             )}
           </div>
         </div>
@@ -374,8 +451,10 @@ export function FocusStudioView() {
                   <span>{selectedBankMetrics.smallArea.fullText}</span>
                   <span aria-hidden="true"> · </span>
                   <span>
-                    {selectedBankMetrics.completedSprints} of {selectedBankMetrics.sprints.length}{' '}
-                    sprints complete
+                    {selectedBankMetrics.nextSprintIndex !== null &&
+                    selectedBankMetrics.minutesToNextSprint > 0
+                      ? `${formatHours(selectedBankMetrics.minutesToNextSprint)} to Sprint ${selectedBankMetrics.nextSprintIndex}`
+                      : `${selectedBankMetrics.completedSprints} of ${selectedBankMetrics.sprints.length} sprints complete`}
                   </span>
                 </p>
               ) : null}
@@ -487,23 +566,46 @@ export function FocusStudioView() {
           ) : null}
         </div>
 
-        <div className="p-5 space-y-1">
-          <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
-            Recovery Momentum
+        <div className="p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-[#5F5B53] dark:text-[#A39E93]">Weekly Rhythm</span>
+            <span className="font-mono tabular-nums text-[#5F5B53] dark:text-[#A39E93]">
+              {bounceStats.bounceBackCount} bounce-back
+              {bounceStats.bounceBackCount === 1 ? '' : 's'}
+            </span>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
-              {bounceStats.bounceBackCount}
-            </span>
-            <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-              bounce-back{bounceStats.bounceBackCount === 1 ? '' : 's'}
-            </span>
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                {weeklyRhythm.activeDaysThisWeek}/{weeklyRhythm.targetDays}
+              </span>
+              <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">days this week</span>
+            </div>
+            <div
+              className="flex items-center gap-1"
+              role="img"
+              aria-label={`${weeklyRhythm.activeDaysThisWeek} of ${weeklyRhythm.targetDays} target days active this week`}
+            >
+              {weeklyRhythm.days.map((d) => (
+                <span
+                  key={d.dateKey}
+                  title={`${d.label}: ${d.hasSession ? formatDurationHuman(Math.round(d.minutes * 60)) : d.isFuture ? 'Upcoming' : 'Buffer / rest day'}`}
+                  className={`w-2.5 h-2.5 rounded-full transition-colors ${
+                    d.hasSession
+                      ? 'bg-[#1F5E4B] dark:bg-[#34A07B]'
+                      : d.isToday
+                        ? 'border border-[#1F5E4B] dark:border-[#34A07B] bg-transparent'
+                        : 'bg-[#E6E3DC] dark:bg-[#2D2B26]'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
           <div className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-            {bounceStats.medianRecoveryDays !== null
-              ? `Median pause: ${bounceStats.medianRecoveryDays}d · Progress never resets`
-              : bounceStats.activeDaysCount >= 2 && bounceStats.pauseCount === 0
-                ? 'Daily rhythm · Progress never resets'
+            {weeklyRhythm.metTarget
+              ? 'Weekly rhythm met · Zero streak pressure'
+              : weeklyRhythm.bufferDays > 0
+                ? `${weeklyRhythm.bufferDays} buffer day${weeklyRhythm.bufferDays === 1 ? '' : 's'} built in · Progress never resets`
                 : 'Every minute banked stays yours permanently'}
           </div>
         </div>

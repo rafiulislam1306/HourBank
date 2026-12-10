@@ -130,6 +130,7 @@ export function sanitizePreferences(prefs: UserPreferences): UserPreferences {
     pomodoroShortBreakMinutes: clamp(prefs.pomodoroShortBreakMinutes, 1, 30, 5),
     pomodoroLongBreakMinutes: clamp(prefs.pomodoroLongBreakMinutes, 5, 60, 15),
     pomodoroCyclesBeforeLongBreak: clamp(prefs.pomodoroCyclesBeforeLongBreak, 2, 8, 4),
+    weeklyTargetDays: clamp(prefs.weeklyTargetDays, 1, 7, 4),
     soundEnabled: Boolean(prefs.soundEnabled),
     theme: prefs.theme === 'dark' ? 'dark' : 'light',
   };

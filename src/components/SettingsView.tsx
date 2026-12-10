@@ -21,6 +21,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 
 type NumericPrefKey =
   | 'starterMinutes'
+  | 'weeklyTargetDays'
   | 'pomodoroFocusMinutes'
   | 'pomodoroShortBreakMinutes'
   | 'pomodoroLongBreakMinutes'
@@ -53,6 +54,7 @@ export function SettingsView() {
   // Local string drafts prevent mid-typing clamping and avoid per-keystroke Firestore writes
   const [drafts, setDrafts] = useState<Record<NumericPrefKey, string>>({
     starterMinutes: String(preferences.starterMinutes),
+    weeklyTargetDays: String(preferences.weeklyTargetDays),
     pomodoroFocusMinutes: String(preferences.pomodoroFocusMinutes),
     pomodoroShortBreakMinutes: String(preferences.pomodoroShortBreakMinutes),
     pomodoroLongBreakMinutes: String(preferences.pomodoroLongBreakMinutes),
@@ -62,6 +64,7 @@ export function SettingsView() {
   useEffect(() => {
     setDrafts({
       starterMinutes: String(preferences.starterMinutes),
+      weeklyTargetDays: String(preferences.weeklyTargetDays),
       pomodoroFocusMinutes: String(preferences.pomodoroFocusMinutes),
       pomodoroShortBreakMinutes: String(preferences.pomodoroShortBreakMinutes),
       pomodoroLongBreakMinutes: String(preferences.pomodoroLongBreakMinutes),
@@ -69,6 +72,7 @@ export function SettingsView() {
     });
   }, [
     preferences.starterMinutes,
+    preferences.weeklyTargetDays,
     preferences.pomodoroFocusMinutes,
     preferences.pomodoroShortBreakMinutes,
     preferences.pomodoroLongBreakMinutes,
@@ -111,11 +115,11 @@ export function SettingsView() {
         </p>
       </div>
 
-      {/* Timer Intervals */}
+      {/* Timer & Weekly Rhythm */}
       <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5">
         <div className="space-y-0.5">
           <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
-            Timer Intervals
+            Timer &amp; Weekly Rhythm
           </h2>
           <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
             Values save automatically when you finish editing and apply to new sessions without
@@ -124,13 +128,13 @@ export function SettingsView() {
         </div>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-starter"
                 className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
               >
-                Starter Block (minutes)
+                Starter Block (min)
               </label>
               <input
                 id="pref-starter"
@@ -143,6 +147,33 @@ export function SettingsView() {
                 onKeyDown={(e) => handleDraftKeyDown('starterMinutes', e)}
                 className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="pref-weekly-days"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+              >
+                Weekly Rhythm (days/wk)
+              </label>
+              <input
+                id="pref-weekly-days"
+                type="number"
+                min={1}
+                max={7}
+                value={drafts.weeklyTargetDays}
+                onChange={(e) =>
+                  setDrafts((prev) => ({ ...prev, weeklyTargetDays: e.target.value }))
+                }
+                onBlur={() => commitDraft('weeklyTargetDays')}
+                onKeyDown={(e) => handleDraftKeyDown('weeklyTargetDays', e)}
+                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+              />
+              <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93]">
+                {7 - preferences.weeklyTargetDays > 0
+                  ? `${7 - preferences.weeklyTargetDays} guilt-free buffer day${7 - preferences.weeklyTargetDays === 1 ? '' : 's'}/wk`
+                  : 'Daily rhythm (0 buffer days)'}
+              </p>
             </div>
 
             <div className="space-y-1.5">

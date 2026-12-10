@@ -119,7 +119,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'starterMinutes', 'pomodoroFocusMinutes',
           'pomodoroShortBreakMinutes', 'pomodoroLongBreakMinutes',
-          'pomodoroCyclesBeforeLongBreak', 'soundEnabled', 'theme', 'updatedAt'
+          'pomodoroCyclesBeforeLongBreak', 'weeklyTargetDays', 'soundEnabled', 'theme', 'updatedAt'
         ])
         && data.ownerId == userId
         && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
@@ -128,6 +128,7 @@ service cloud.firestore {
         && data.pomodoroShortBreakMinutes is number && data.pomodoroShortBreakMinutes >= 1 && data.pomodoroShortBreakMinutes <= 30
         && data.pomodoroLongBreakMinutes is number && data.pomodoroLongBreakMinutes >= 5 && data.pomodoroLongBreakMinutes <= 60
         && data.pomodoroCyclesBeforeLongBreak is number && data.pomodoroCyclesBeforeLongBreak >= 2 && data.pomodoroCyclesBeforeLongBreak <= 8
+        && (!('weeklyTargetDays' in data) || (data.weeklyTargetDays is number && data.weeklyTargetDays >= 1 && data.weeklyTargetDays <= 7))
         && data.soundEnabled is bool
         && (data.theme == 'light' || data.theme == 'dark')
         && data.updatedAt is timestamp;
@@ -238,7 +239,7 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'starterMinutes', 'pomodoroFocusMinutes', 'pomodoroShortBreakMinutes',
             'pomodoroLongBreakMinutes', 'pomodoroCyclesBeforeLongBreak',
-            'soundEnabled', 'theme', 'updatedAt'
+            'weeklyTargetDays', 'soundEnabled', 'theme', 'updatedAt'
           ]);
         allow delete: if false;
       }

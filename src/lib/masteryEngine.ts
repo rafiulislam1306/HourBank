@@ -28,9 +28,32 @@ export interface BankMetrics {
   smallArea: SmallAreaFraming;
   sprints: SprintSegment[];
   completedSprints: number;
+  nextSprintIndex: number | null;
+  minutesToNextSprint: number;
   estimatedFinishDate: Date | null;
   rollingDailyMinutes: number;
+  rollingWeeklyHours: number;
   lastWorkedAt: number | null;
+  daysSinceLastWorked: number | null;
+}
+
+export interface WeeklyRhythmDay {
+  dateKey: string;
+  label: string;
+  isToday: boolean;
+  isFuture: boolean;
+  hasSession: boolean;
+  minutes: number;
+}
+
+export interface WeeklyRhythmStats {
+  days: WeeklyRhythmDay[];
+  activeDaysThisWeek: number;
+  targetDays: number;
+  bufferDays: number;
+  remainingTargetDays: number;
+  metTarget: boolean;
+  totalMinutesThisWeek: number;
 }
 
 export interface BounceBackStats {
@@ -221,12 +244,26 @@ export function computeBankMetrics(
     bank.sprintSizeMinutes,
   );
   const completedSprints = sprints.filter((sp) => sp.completed).length;
+  const currentSprint = sprints.find((sp) => !sp.completed) ?? null;
+  const nextSprintIndex = currentSprint ? currentSprint.index : null;
+  const minutesToNextSprint = currentSprint
+    ? Math.max(0, currentSprint.targetMinutes - currentSprint.filledMinutes)
+    : 0;
   const remainingMinutes = Math.max(0, bank.targetTotalMinutes - totalMinutes);
   const { estimatedFinishDate, rollingDailyMinutes } = computeEstimatedFinishDate(
     bankSessions,
     remainingMinutes,
     nowMs,
   );
+  const rollingWeeklyHours = Math.round(((rollingDailyMinutes * 7) / 60) * 10) / 10;
+  const daysSinceLastWorked =
+    lastWorkedAt !== null
+      ? Math.max(
+          0,
+          dateKeyToDayOrdinal(toLocalDateKey(nowMs)) -
+            dateKeyToDayOrdinal(toLocalDateKey(lastWorkedAt)),
+        )
+      : null;
 
   return {
     bankId: bank.id,
@@ -239,9 +276,13 @@ export function computeBankMetrics(
     smallArea,
     sprints,
     completedSprints,
+    nextSprintIndex,
+    minutesToNextSprint,
     estimatedFinishDate,
     rollingDailyMinutes,
+    rollingWeeklyHours,
     lastWorkedAt,
+    daysSinceLastWorked,
   };
 }
 
@@ -372,3 +413,94 @@ export function computeMilestoneLedger(
 
   return events.sort((a, b) => b.completedAt - a.completedAt);
 }
+
+const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/**
+ * Behavioral Principle #6: Flexible Weekly Rhythm with Emergency Reserves (Sharif & Shu).
+ * Tracks active days in the current Monday–Sunday week against a flexible target (e.g., 4 of 7 days)
+ * so 3 guilt-free buffer days are structurally built into every week.
+ */
+export function computeWeeklyRhythm(
+  sessions: TimeSession[],
+  nowMs: number,
+  weeklyTargetDays: number = 4,
+): WeeklyRhythmStats {
+  const safeTarget = Math.min(7, Math.max(1, Math.round(weeklyTargetDays || 4)));
+  const today = new Date(nowMs);
+  today.setHours(12, 0, 0, 0);
+  const todayKey = toLocalDateKey(today.getTime());
+  const todayOrdinal = dateKeyToDayOrdinal(todayKey);
+
+  // Convert JS getDay() (0=Sun..6=Sat) to Monday-based offset (0=Mon..6=Sun)
+  const mondayOffset = (today.getDay() + 6) % 7;
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - mondayOffset);
+
+  const minutesByDay = new Map<string, number>();
+  for (const s of sessions) {
+    const key = toLocalDateKey(s.startedAt);
+    minutesByDay.set(key, (minutesByDay.get(key) ?? 0) + s.durationSeconds / 60);
+  }
+
+  const days: WeeklyRhythmDay[] = [];
+  let activeDaysThisWeek = 0;
+  let totalMinutesThisWeek = 0;
+
+  for (let i = 0; i < 7; i += 1) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const key = toLocalDateKey(d.getTime());
+    const ord = dateKeyToDayOrdinal(key);
+    const minutes = minutesByDay.get(key) ?? 0;
+    const hasSession = minutes > 0;
+    if (hasSession) {
+      activeDaysThisWeek += 1;
+      totalMinutesThisWeek += minutes;
+    }
+    days.push({
+      dateKey: key,
+      label: WEEKDAY_LABELS[i],
+      isToday: key === todayKey,
+      isFuture: ord > todayOrdinal,
+      hasSession,
+      minutes,
+    });
+  }
+
+  return {
+    days,
+    activeDaysThisWeek,
+    targetDays: safeTarget,
+    bufferDays: 7 - safeTarget,
+    remainingTargetDays: Math.max(0, safeTarget - activeDaysThisWeek),
+    metTarget: activeDaysThisWeek >= safeTarget,
+    totalMinutesThisWeek,
+  };
+}
+
+/**
+ * Recommends an approachable milestone sprint size for a given total hour bank
+ * so early checkpoints feel fast and achievable (Small-Area framing at milestone level).
+ */
+export function getRecommendedSprintHours(targetHours: number): number {
+  if (!Number.isFinite(targetHours) || targetHours <= 0) return 5;
+  if (targetHours <= 30) return Math.min(5, Math.max(1, Math.round(targetHours)));
+  if (targetHours <= 60) return 10;
+  return 20;
+}
+
+/**
+ * Generates the next sequential round name when cloning a completed finite Mastery Bank
+ * (e.g., "Client Outreach" -> "Client Outreach — Round 2" -> "Client Outreach — Round 3").
+ */
+export function getNextRoundBankName(currentName: string, maxLength: number = 80): string {
+  const trimmed = currentName.trim();
+  const match = trimmed.match(/^(.*?)\s*(?:—|-)\s*Round\s+(\d+)$/i);
+  const baseName = match ? match[1].trim() : trimmed;
+  const nextRound = match ? parseInt(match[2], 10) + 1 : 2;
+  const suffix = ` — Round ${nextRound}`;
+  const maxBase = Math.max(1, maxLength - suffix.length);
+  return `${baseName.slice(0, maxBase).trimEnd()}${suffix}`;
+}
+

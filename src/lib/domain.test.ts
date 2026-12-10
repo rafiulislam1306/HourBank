@@ -19,6 +19,9 @@ import {
   computeMilestoneLedger,
   computeSmallAreaFraming,
   computeSprintSegments,
+  computeWeeklyRhythm,
+  getNextRoundBankName,
+  getRecommendedSprintHours,
 } from './masteryEngine';
 import { serializeSessionsToCsv } from './csvExport';
 import { validateMasteryBankInput, validateSessionInput } from './validation';
@@ -314,4 +317,94 @@ test('Manual time range wraps midnight-crossing blocks into the next day cleanly
   assert.equal(acrossMidnight.crossesMidnight, true);
   assert.equal(acrossMidnight.durationMinutes, 75);
   assert.equal(acrossMidnight.endedAt - acrossMidnight.startedAt, 75 * 60_000);
+});
+
+test('Weekly Rhythm tracks active days in current Mon-Sun week with built-in buffer days', () => {
+  // 2026-05-14 is Thursday (Mon=May 11 .. Sun=May 17)
+  const now = new Date('2026-05-14T15:00:00').getTime();
+  const mk = (id: string, iso: string, minutes: number): TimeSession => {
+    const start = new Date(`${iso}T10:00:00`).getTime();
+    return {
+      id,
+      projectId: 'bank_1',
+      categoryId: 'cat_1',
+      mode: 'starter15',
+      quality: 'stretch',
+      microGoal: '',
+      note: '',
+      startedAt: start,
+      endedAt: start + minutes * 60_000,
+      durationSeconds: minutes * 60,
+      createdAtMs: start,
+      updatedAtMs: start,
+    };
+  };
+
+  const sessions = [
+    mk('prev_week', '2026-05-10', 60), // Sunday of previous week -> excluded
+    mk('mon', '2026-05-11', 30),
+    mk('mon_2', '2026-05-11', 15), // same day -> still 1 active day
+    mk('wed', '2026-05-13', 45),
+    mk('thu', '2026-05-14', 20),
+  ];
+
+  const rhythm = computeWeeklyRhythm(sessions, now, 4);
+  assert.equal(rhythm.days.length, 7);
+  assert.equal(rhythm.days[0].label, 'Mon');
+  assert.equal(rhythm.activeDaysThisWeek, 3);
+  assert.equal(rhythm.targetDays, 4);
+  assert.equal(rhythm.bufferDays, 3);
+  assert.equal(rhythm.remainingTargetDays, 1);
+  assert.equal(rhythm.metTarget, false);
+  assert.equal(rhythm.totalMinutesThisWeek, 110);
+  assert.equal(rhythm.days[3].isToday, true);
+  assert.equal(rhythm.days[4].isFuture, true);
+});
+
+test('Next-sprint distance, recommended sprint sizing, and Round 2 naming work cleanly', () => {
+  const now = new Date('2026-05-15T12:00:00').getTime();
+  const bank: MasteryBank = {
+    id: 'bank_outreach',
+    categoryId: 'cat_1',
+    name: 'Client Outreach',
+    kind: 'project',
+    color: '#1F5E4B',
+    targetTotalMinutes: 20 * 60,
+    sprintSizeMinutes: 5 * 60,
+    nextTinyStep: 'Send 2 personalized emails',
+    archived: false,
+    createdAtMs: now - 10 * 86400_000,
+    updatedAtMs: now,
+  };
+  const sessions: TimeSession[] = [
+    {
+      id: 's1',
+      projectId: 'bank_outreach',
+      categoryId: 'cat_1',
+      mode: 'starter15',
+      quality: 'stretch',
+      microGoal: '',
+      note: '',
+      startedAt: now - 3 * 86400_000,
+      endedAt: now - 3 * 86400_000 + 6.5 * 3600_000,
+      durationSeconds: 6.5 * 3600,
+      createdAtMs: now - 3 * 86400_000,
+      updatedAtMs: now - 3 * 86400_000,
+    },
+  ];
+  const metrics = computeBankMetrics(bank, sessions, now);
+  assert.equal(metrics.sprints.length, 4);
+  assert.equal(metrics.completedSprints, 1);
+  assert.equal(metrics.nextSprintIndex, 2);
+  assert.equal(metrics.minutesToNextSprint, 210); // 3.5h left to finish Sprint 2 (10h mark)
+  assert.equal(metrics.daysSinceLastWorked, 3);
+  assert.ok(metrics.rollingWeeklyHours > 0);
+
+  assert.equal(getRecommendedSprintHours(20), 5);
+  assert.equal(getRecommendedSprintHours(30), 5);
+  assert.equal(getRecommendedSprintHours(50), 10);
+  assert.equal(getRecommendedSprintHours(100), 20);
+
+  assert.equal(getNextRoundBankName('Client Outreach'), 'Client Outreach — Round 2');
+  assert.equal(getNextRoundBankName('Client Outreach — Round 2'), 'Client Outreach — Round 3');
 });

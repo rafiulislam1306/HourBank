@@ -78,6 +78,7 @@ import {
   unlockStudioAudio,
 } from '../lib/sound';
 import { createSeedWorkspace } from '../lib/seedData';
+import { getNextRoundBankName } from '../lib/masteryEngine';
 import type {
   ActiveTimerDraft,
   AppView,
@@ -177,6 +178,7 @@ interface CadenceContextValue {
     },
   ) => Promise<void>;
   toggleArchiveBank: (id: string) => Promise<void>;
+  startNextRoundBank: (id: string) => Promise<MasteryBank | null>;
   deleteBank: (id: string) => Promise<void>;
 
   createManualSession: (input: {
@@ -464,6 +466,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
               pomodoroCyclesBeforeLongBreak: Number(
                 data.pomodoroCyclesBeforeLongBreak ?? prev.pomodoroCyclesBeforeLongBreak,
               ),
+              weeklyTargetDays: Number(data.weeklyTargetDays ?? prev.weeklyTargetDays),
               soundEnabled: Boolean(data.soundEnabled ?? prev.soundEnabled),
               theme: data.theme === 'dark' ? 'dark' : 'light',
             }),
@@ -1113,6 +1116,39 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     [banks, setBankArchivedState],
   );
 
+  const startNextRoundBank = useCallback(
+    async (id: string): Promise<MasteryBank | null> => {
+      const source = banks.find((b) => b.id === id);
+      if (!source) return null;
+
+      const targetHours = Math.max(1, Math.round((source.targetTotalMinutes / 60) * 10) / 10);
+      const sprintHours = Math.max(1, Math.round((source.sprintSizeMinutes / 60) * 10) / 10);
+      const nextName = getNextRoundBankName(source.name, LIMITS.BANK_NAME_MAX);
+
+      const created = await createBank({
+        name: nextName,
+        categoryId: source.categoryId,
+        kind: source.kind,
+        color: source.color,
+        targetHours,
+        sprintHours,
+        nextTinyStep: source.nextTinyStep,
+      });
+
+      if (!source.archived) {
+        await setBankArchivedState(source.id, true, source.name, false);
+      }
+
+      if (timerDraft.status === 'idle') {
+        setTimerDraft(createIdleTimerDraft(timerDraft.mode, created.id, preferences));
+      }
+
+      pushToast(`Started "${nextName}" and archived the completed round.`, 'success');
+      return created;
+    },
+    [banks, createBank, setBankArchivedState, timerDraft.status, timerDraft.mode, preferences, pushToast],
+  );
+
   const deleteBank = useCallback(
     async (id: string) => {
       const bank = banks.find((b) => b.id === id);
@@ -1724,6 +1760,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     createBank,
     updateBank,
     toggleArchiveBank,
+    startNextRoundBank,
     deleteBank,
     createManualSession,
     updateSession,

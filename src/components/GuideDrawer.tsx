@@ -216,8 +216,8 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 </div>
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
                   Inspect, edit, or export your history in <strong className="text-[#191816] dark:text-[#F2EFE9]">Time Log</strong>,
-                  and watch your 20-hour sprints, Stretch Ratio, Bounce-Backs, and estimated finish
-                  dates in <strong className="text-[#191816] dark:text-[#F2EFE9]">Insights</strong>.
+                  and watch your milestone sprints, Weekly Rhythm, Stretch Ratio, Bounce-Backs, and
+                  estimated finish dates in <strong className="text-[#191816] dark:text-[#F2EFE9]">Insights</strong>.
                 </p>
                 <div className="flex flex-wrap items-center gap-4">
                   <button
@@ -258,13 +258,14 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
 
               <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-1.5">
                 <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
-                  20-Hour Milestone Sprints
+                  Small Milestone Sprints (5h, 10h, 20h)
                 </h3>
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
                   Inspired by Josh Kaufman&apos;s <em>First 20 Hours</em>: 20 focused hours pushes
-                  you past the early &ldquo;frustration barrier&rdquo; into functional competence.
-                  Larger banks (50h, 100h) are divided into 20-hour sprints so you earn concrete
-                  milestones instead of staring at one distant bar.
+                  you past the early &ldquo;frustration barrier&rdquo; into functional competence—or
+                  completes a full outreach campaign. Breaking a 20h bank into four{' '}
+                  <strong className="text-[#191816] dark:text-[#F2EFE9]">5h sprints</strong> (and
+                  larger 50h–100h banks into 10h–20h sprints) gives you fast, motivating checkpoints.
                 </p>
               </div>
 

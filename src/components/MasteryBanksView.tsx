@@ -8,10 +8,12 @@ import {
   Trash2,
   CornerDownRight,
   FolderPlus,
+  RotateCw,
   X,
 } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
-import { computeBankMetrics } from '../lib/masteryEngine';
+import { computeBankMetrics, getRecommendedSprintHours } from '../lib/masteryEngine';
+import { formatHours } from '../lib/timerEngine';
 import {
   LIMITS,
   validateCategoryInput,
@@ -27,7 +29,67 @@ import { SprintBar } from './SprintBar';
 import { ConfirmDialog } from './ConfirmDialog';
 import { StudioSelect, type StudioSelectOption } from './StudioSelect';
 
-const HOUR_PRESETS = [20, 50, 100];
+const HOUR_PRESETS = [20, 30, 50, 100];
+const SPRINT_PRESETS = [5, 10, 20];
+
+interface GoalBlueprint {
+  id: string;
+  title: string;
+  badge: string;
+  subtitle: string;
+  kind: BankKind;
+  targetHours: number;
+  sprintHours: number;
+  sampleName: string;
+  sampleTinyStep: string;
+}
+
+const GOAL_BLUEPRINTS: GoalBlueprint[] = [
+  {
+    id: 'new_skill',
+    title: 'New Skill',
+    badge: '20h · 4×5h',
+    subtitle: 'Beat the beginner wall',
+    kind: 'skill',
+    targetHours: 20,
+    sprintHours: 5,
+    sampleName: '',
+    sampleTinyStep: 'Do 15m of hands-on practice on one core drill',
+  },
+  {
+    id: 'client_outreach',
+    title: 'Client Outreach',
+    badge: '20h · 4×5h',
+    subtitle: '60–100 tailored pitches',
+    kind: 'project',
+    targetHours: 20,
+    sprintHours: 5,
+    sampleName: 'Client Outreach',
+    sampleTinyStep: 'Find 5 ideal prospects or send 2 personalized messages',
+  },
+  {
+    id: 'project_mvp',
+    title: 'Project MVP',
+    badge: '30h · 6×5h',
+    subtitle: 'Ship a focused build',
+    kind: 'project',
+    targetHours: 30,
+    sprintHours: 5,
+    sampleName: '',
+    sampleTinyStep: 'Build the smallest working skeleton before polishing',
+  },
+  {
+    id: 'deep_craft',
+    title: 'Deep Craft',
+    badge: '50h · 5×10h',
+    subtitle: 'Level up past 20h',
+    kind: 'skill',
+    targetHours: 50,
+    sprintHours: 10,
+    sampleName: '',
+    sampleTinyStep: 'Pick one weak sub-skill and drill it for 15m',
+  },
+];
 
 export function MasteryBanksView() {
   const {
@@ -41,6 +103,7 @@ export function MasteryBanksView() {
     createBank,
     updateBank,
     toggleArchiveBank,
+    startNextRoundBank,
     deleteBank,
     launchBankInFocus,
   } = useCadence();
@@ -51,12 +114,13 @@ export function MasteryBanksView() {
   // Bank Modal state
   const [bankModalOpen, setBankModalOpen] = useState(false);
   const [editingBank, setEditingBank] = useState<MasteryBank | null>(null);
+  const [selectedBlueprintId, setSelectedBlueprintId] = useState<string | null>('new_skill');
   const [bankName, setBankName] = useState('');
   const [bankCategoryId, setBankCategoryId] = useState('');
   const [bankKind, setBankKind] = useState<BankKind>('skill');
   const [bankColor, setBankColor] = useState(STUDIO_SWATCHES[0].hex);
-  const [bankTargetHours, setBankTargetHours] = useState('100');
-  const [bankSprintHours, setBankSprintHours] = useState('20');
+  const [bankTargetHours, setBankTargetHours] = useState('20');
+  const [bankSprintHours, setBankSprintHours] = useState('5');
   const [bankNextStep, setBankNextStep] = useState('');
   const [bankError, setBankError] = useState<string | null>(null);
   const [bankSaving, setBankSaving] = useState(false);
@@ -120,19 +184,35 @@ export function MasteryBanksView() {
 
   const openCreateBankModal = () => {
     setEditingBank(null);
+    setSelectedBlueprintId('new_skill');
     setBankName('');
     setBankCategoryId(categories[0]?.id ?? '');
     setBankKind('skill');
     setBankColor(STUDIO_SWATCHES[0].hex);
-    setBankTargetHours('100');
-    setBankSprintHours('20');
+    setBankTargetHours('20');
+    setBankSprintHours('5');
     setBankNextStep('');
     setBankError(null);
     setBankModalOpen(true);
   };
 
+  const applyBlueprint = (bp: GoalBlueprint) => {
+    setSelectedBlueprintId(bp.id);
+    setBankKind(bp.kind);
+    setBankTargetHours(String(bp.targetHours));
+    setBankSprintHours(String(bp.sprintHours));
+    if (bp.sampleName && !bankName.trim()) {
+      setBankName(bp.sampleName);
+    }
+    const isDefaultBlueprintStep = GOAL_BLUEPRINTS.some((g) => g.sampleTinyStep === bankNextStep);
+    if (!bankNextStep.trim() || isDefaultBlueprintStep) {
+      setBankNextStep(bp.sampleTinyStep);
+    }
+  };
+
   const openEditBankModal = (bank: MasteryBank) => {
     setEditingBank(bank);
+    setSelectedBlueprintId(null);
     setBankName(bank.name);
     setBankCategoryId(bank.categoryId);
     setBankKind(bank.kind);
@@ -234,8 +314,8 @@ export function MasteryBanksView() {
             Mastery Banks
           </h1>
           <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-            Finite hour banks broken into 20-hour sprints. Below 50% counts up; from 50% onward
-            counts down.
+            Finite hour banks broken into approachable milestone sprints (5h, 10h, or 20h). Below
+            50% counts up; from 50% onward counts down.
           </p>
         </div>
 
@@ -406,9 +486,26 @@ export function MasteryBanksView() {
                       </span>
                     </div>
                     <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] font-mono tabular-nums">
-                      {metrics.smallArea.progressPercent}% · Sprint{' '}
-                      {Math.min(metrics.completedSprints + 1, metrics.sprints.length)} of{' '}
-                      {metrics.sprints.length}
+                      {metrics.smallArea.progressPercent}%
+                      {metrics.smallArea.mode === 'completed' ? (
+                        <span className="text-[#15803D] dark:text-[#4ADE80] font-medium">
+                          {' '}
+                          · All {metrics.sprints.length} sprints complete
+                        </span>
+                      ) : metrics.nextSprintIndex !== null && metrics.minutesToNextSprint > 0 ? (
+                        <>
+                          {' '}
+                          · {formatHours(metrics.minutesToNextSprint)} to Sprint{' '}
+                          {metrics.nextSprintIndex}
+                        </>
+                      ) : (
+                        <>
+                          {' '}
+                          · Sprint{' '}
+                          {Math.min(metrics.completedSprints + 1, metrics.sprints.length)} of{' '}
+                          {metrics.sprints.length}
+                        </>
+                      )}
                       {metrics.estimatedFinishDate ? (
                         <span>
                           {' '}
@@ -423,7 +520,7 @@ export function MasteryBanksView() {
                   </div>
                 </div>
 
-                {/* 20-Hour Sprint Segmented Bar */}
+                {/* Segmented Milestone Sprint Bar */}
                 <SprintBar sprints={metrics.sprints} color={bank.color} />
 
                 {/* Bottom Row: Next Tiny Step + Quick Actions */}
@@ -443,14 +540,25 @@ export function MasteryBanksView() {
 
                   <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                     {!bank.archived ? (
-                      <button
-                        type="button"
-                        onClick={() => launchBankInFocus(bank.id, 'starter15')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
-                      >
-                        <Play className="w-3 h-3 fill-current" />
-                        <span>Just {preferences.starterMinutes}m</span>
-                      </button>
+                      metrics.smallArea.mode === 'completed' ? (
+                        <button
+                          type="button"
+                          onClick={() => void startNextRoundBank(bank.id)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
+                        >
+                          <RotateCw className="w-3 h-3" />
+                          <span>Start Next Round</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => launchBankInFocus(bank.id, 'starter15')}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
+                        >
+                          <Play className="w-3 h-3 fill-current" />
+                          <span>Just {preferences.starterMinutes}m</span>
+                        </button>
+                      )
                     ) : (
                       <span />
                     )}
@@ -534,6 +642,44 @@ export function MasteryBanksView() {
                 </div>
               ) : null}
 
+              {/* One-Tap Goal Blueprints (New Bank Only) */}
+              {!editingBank ? (
+                <div className="space-y-1.5">
+                  <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+                    Recommended Goal Blueprints
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {GOAL_BLUEPRINTS.map((bp) => {
+                      const active = selectedBlueprintId === bp.id;
+                      return (
+                        <button
+                          key={bp.id}
+                          type="button"
+                          onClick={() => applyBlueprint(bp)}
+                          className={`text-left px-3 py-2.5 rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
+                            active
+                              ? 'border-[#1F5E4B] dark:border-[#34A07B] bg-[#1F5E4B]/[0.06] dark:bg-[#34A07B]/[0.12]'
+                              : 'border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] hover:border-[#C9C4B8] dark:hover:border-[#423F38]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-xs font-semibold text-[#191816] dark:text-[#F2EFE9] truncate">
+                              {bp.title}
+                            </span>
+                            <span className="text-[10px] font-mono tabular-nums text-[#1F5E4B] dark:text-[#34A07B] shrink-0">
+                              {bp.badge}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93] mt-0.5 truncate">
+                            {bp.subtitle}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
               <div className="space-y-1.5">
                 <label
                   htmlFor="bank-name-input"
@@ -548,7 +694,7 @@ export function MasteryBanksView() {
                   maxLength={LIMITS.BANK_NAME_MAX}
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
-                  placeholder="e.g., Piano Improvisation, Compiler in Go"
+                  placeholder="e.g., Client Outreach, Piano Improvisation, Go API"
                   className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
                 />
               </div>
@@ -604,64 +750,115 @@ export function MasteryBanksView() {
                 </div>
               </div>
 
-              {/* Finite Hour Bank Presets + Custom */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="bank-target-hours"
-                    className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
-                  >
-                    Total Hour Bank
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    {HOUR_PRESETS.map((h) => (
-                      <button
-                        key={h}
-                        type="button"
-                        onClick={() => {
-                          setBankTargetHours(String(h));
-                          if (parseFloat(bankSprintHours) > h) setBankSprintHours(String(h));
+              {/* Finite Hour Bank Presets + Smart Milestone Sprints */}
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-[1.28fr_1fr] gap-3">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="bank-target-hours"
+                      className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                    >
+                      Total Hour Bank
+                    </label>
+                    <div className="flex items-center gap-1 flex-nowrap">
+                      {HOUR_PRESETS.map((h) => (
+                        <button
+                          key={h}
+                          type="button"
+                          onClick={() => {
+                            setSelectedBlueprintId(null);
+                            setBankTargetHours(String(h));
+                            setBankSprintHours(String(getRecommendedSprintHours(h)));
+                          }}
+                          className={`px-2 py-2 text-xs font-mono tabular-nums rounded-lg border transition-colors shrink-0 ${
+                            Number(bankTargetHours) === h
+                              ? 'border-[#1F5E4B] bg-[#1F5E4B]/10 text-[#1F5E4B] dark:border-[#34A07B] dark:text-[#34A07B]'
+                              : 'border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93]'
+                          }`}
+                        >
+                          {h}h
+                        </button>
+                      ))}
+                      <input
+                        id="bank-target-hours"
+                        type="number"
+                        min={1}
+                        max={10000}
+                        step="1"
+                        value={bankTargetHours}
+                        onChange={(e) => {
+                          setSelectedBlueprintId(null);
+                          setBankTargetHours(e.target.value);
                         }}
-                        className={`px-2.5 py-2 text-xs font-mono tabular-nums rounded-lg border transition-colors ${
-                          Number(bankTargetHours) === h
-                            ? 'border-[#1F5E4B] bg-[#1F5E4B]/10 text-[#1F5E4B] dark:border-[#34A07B] dark:text-[#34A07B]'
-                            : 'border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93]'
-                        }`}
-                      >
-                        {h}h
-                      </button>
-                    ))}
-                    <input
-                      id="bank-target-hours"
-                      type="number"
-                      min={1}
-                      max={10000}
-                      step="1"
-                      value={bankTargetHours}
-                      onChange={(e) => setBankTargetHours(e.target.value)}
-                      className="w-20 px-2.5 py-2 text-xs font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
-                    />
+                        className="w-14 min-w-0 flex-1 px-2 py-2 text-xs font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="bank-sprint-hours"
+                      className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                    >
+                      Milestone Sprint Size
+                    </label>
+                    <div className="flex items-center gap-1 flex-nowrap">
+                      {SPRINT_PRESETS.map((s) => {
+                        const targetNum = parseFloat(bankTargetHours) || 20;
+                        const disabled = s > targetNum;
+                        return (
+                          <button
+                            key={s}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => {
+                              setSelectedBlueprintId(null);
+                              setBankSprintHours(String(s));
+                            }}
+                            className={`px-2 py-2 text-xs font-mono tabular-nums rounded-lg border transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${
+                              Number(bankSprintHours) === s
+                                ? 'border-[#1F5E4B] bg-[#1F5E4B]/10 text-[#1F5E4B] dark:border-[#34A07B] dark:text-[#34A07B]'
+                                : 'border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93]'
+                            }`}
+                          >
+                            {s}h
+                          </button>
+                        );
+                      })}
+                      <input
+                        id="bank-sprint-hours"
+                        type="number"
+                        min={1}
+                        max={1000}
+                        step="1"
+                        value={bankSprintHours}
+                        onChange={(e) => {
+                          setSelectedBlueprintId(null);
+                          setBankSprintHours(e.target.value);
+                        }}
+                        className="w-14 min-w-0 flex-1 px-2 py-2 text-xs font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="bank-sprint-hours"
-                    className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
-                  >
-                    Sprint Milestone Size (hrs)
-                  </label>
-                  <input
-                    id="bank-sprint-hours"
-                    type="number"
-                    min={1}
-                    max={1000}
-                    step="1"
-                    value={bankSprintHours}
-                    onChange={(e) => setBankSprintHours(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
-                  />
-                </div>
+                {(() => {
+                  const t = parseFloat(bankTargetHours);
+                  const s = parseFloat(bankSprintHours);
+                  if (!Number.isFinite(t) || !Number.isFinite(s) || t <= 0 || s <= 0 || s > t) {
+                    return null;
+                  }
+                  const sprintCount = Math.ceil(t / s);
+                  const weeklyHrs = Math.max(0.75, preferences.weeklyTargetDays * 0.75);
+                  const approxWeeks = Math.max(1, Math.round(t / weeklyHrs));
+                  return (
+                    <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93] font-mono tabular-nums">
+                      {sprintCount} milestone{sprintCount === 1 ? '' : 's'} × {s}h · ~{approxWeeks}{' '}
+                      wk{approxWeeks === 1 ? '' : 's'} at {preferences.weeklyTargetDays} days/wk
+                      (45m sessions, {7 - preferences.weeklyTargetDays} buffer days built in)
+                    </p>
+                  );
+                })()}
               </div>
 
               {/* Studio Ink Swatch */}

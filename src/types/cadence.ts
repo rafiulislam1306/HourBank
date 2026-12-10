@@ -58,6 +58,7 @@ export interface UserPreferences {
   pomodoroShortBreakMinutes: number;
   pomodoroLongBreakMinutes: number;
   pomodoroCyclesBeforeLongBreak: number;
+  weeklyTargetDays: number;
   soundEnabled: boolean;
   theme: ThemeMode;
 }
@@ -110,6 +111,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   pomodoroShortBreakMinutes: 5,
   pomodoroLongBreakMinutes: 15,
   pomodoroCyclesBeforeLongBreak: 4,
+  weeklyTargetDays: 4,
   soundEnabled: true,
   theme: 'light',
 };

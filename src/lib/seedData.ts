@@ -77,8 +77,8 @@ export function createSeedWorkspace(nowMs: number = Date.now()): WorkspaceSnapsh
       name: 'Japanese N3 Reading',
       kind: 'skill',
       color: '#A6722E',
-      targetTotalMinutes: 20 * 60, // 20h single-sprint bank
-      sprintSizeMinutes: 20 * 60,
+      targetTotalMinutes: 20 * 60, // 20h starter bank broken into four 5h sprints
+      sprintSizeMinutes: 5 * 60,
       nextTinyStep: 'Read 2 short news essays without furigana and mine 5 sentences',
       archived: false,
       createdAtMs: nowMs - 20 * dayMs,

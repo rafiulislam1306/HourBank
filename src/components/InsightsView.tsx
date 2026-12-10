@@ -1,16 +1,17 @@
 import { useMemo } from 'react';
-import { Award, ArrowUpRight, Flame, BookOpen, RefreshCw } from 'lucide-react';
+import { Award, ArrowUpRight, Flame, BookOpen, RefreshCw, Calendar } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import {
   computeBankMetrics,
   computeBounceBackStats,
   computeMilestoneLedger,
+  computeWeeklyRhythm,
 } from '../lib/masteryEngine';
-import { formatHours } from '../lib/timerEngine';
+import { formatDurationHuman, formatHours } from '../lib/timerEngine';
 import { SprintBar } from './SprintBar';
 
 export function InsightsView() {
-  const { banks, sessions, setActiveView } = useCadence();
+  const { banks, sessions, preferences, setActiveView } = useCadence();
   const nowMs = useMemo(() => Date.now(), [banks, sessions]);
 
   const totals = useMemo(() => {
@@ -34,6 +35,10 @@ export function InsightsView() {
   }, [sessions]);
 
   const bounceStats = useMemo(() => computeBounceBackStats(sessions, nowMs), [sessions, nowMs]);
+  const weeklyRhythm = useMemo(
+    () => computeWeeklyRhythm(sessions, nowMs, preferences.weeklyTargetDays),
+    [sessions, nowMs, preferences.weeklyTargetDays],
+  );
 
   const activeBankMetrics = useMemo(
     () =>
@@ -57,7 +62,7 @@ export function InsightsView() {
         </h1>
         <p className="text-sm text-[#5F5B53] dark:text-[#A39E93] max-w-md mx-auto leading-relaxed">
           Log your first session to unlock deliberate practice stretch ratios, recovery speed,
-          rolling finish projections, and your 20-hour milestone ledger.
+          weekly rhythm, and your sprint milestone ledger.
         </p>
         <div>
           <button
@@ -146,6 +151,78 @@ export function InsightsView() {
                 ? 'Zero missed days so far'
                 : 'Building your rhythm'}
           </div>
+        </div>
+      </section>
+
+      {/* Weekly Rhythm with Built-In Buffer Days (Emergency Reserves) */}
+      <section
+        aria-label="Weekly rhythm and buffer days"
+        className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-4 sm:p-6 space-y-4"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
+              <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                Weekly Rhythm
+              </h2>
+            </div>
+            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              Aiming for {weeklyRhythm.targetDays} active day
+              {weeklyRhythm.targetDays === 1 ? '' : 's'}/week with{' '}
+              {weeklyRhythm.bufferDays} guilt-free buffer day
+              {weeklyRhythm.bufferDays === 1 ? '' : 's'} built in — adjust anytime in Settings.
+            </p>
+          </div>
+          <div className="flex items-baseline gap-2 font-mono tabular-nums">
+            <span className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
+              {weeklyRhythm.activeDaysThisWeek} / {weeklyRhythm.targetDays} days
+            </span>
+            <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              · {formatHours(weeklyRhythm.totalMinutesThisWeek)} this week
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1 sm:gap-2">
+          {weeklyRhythm.days.map((d) => {
+            const compactDuration =
+              d.minutes >= 60
+                ? `${Number((d.minutes / 60).toFixed(1))}h`
+                : `${Math.max(1, Math.round(d.minutes))}m`;
+            return (
+              <div
+                key={d.dateKey}
+                title={
+                  d.hasSession
+                    ? `${d.label}: ${formatDurationHuman(Math.round(d.minutes * 60))}`
+                    : d.isFuture
+                      ? `${d.label}: Upcoming`
+                      : `${d.label}: Buffer / rest day`
+                }
+                className={`min-w-0 rounded-lg px-1 sm:px-2 py-2 sm:py-2.5 text-center border transition-colors ${
+                  d.hasSession
+                    ? 'border-[#1F5E4B]/30 dark:border-[#34A07B]/35 bg-[#1F5E4B]/[0.08] dark:bg-[#34A07B]/[0.14]'
+                    : d.isToday
+                      ? 'border-[#1F5E4B]/50 dark:border-[#34A07B]/50 bg-[#F8F7F4] dark:bg-[#141311]'
+                      : 'border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4]/60 dark:bg-[#141311]/60'
+                }`}
+              >
+                <div
+                  className={`text-[10px] sm:text-[11px] font-medium ${
+                    d.hasSession || d.isToday
+                      ? 'text-[#1F5E4B] dark:text-[#34A07B]'
+                      : 'text-[#5F5B53] dark:text-[#A39E93]'
+                  }`}
+                >
+                  {d.label}
+                </div>
+                <div className="mt-1 text-[10px] sm:text-xs font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
+                  {d.hasSession ? compactDuration : d.isFuture ? '·' : 'Rest'}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -238,7 +315,10 @@ export function InsightsView() {
           ) : (
             <ul className="divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
               {activeBankMetrics.map(({ bank, metrics }) => {
-                const dailyMinRounded = Math.round(metrics.rollingDailyMinutes);
+                const weeklyPaceText =
+                  metrics.rollingWeeklyHours > 0
+                    ? `~${metrics.rollingWeeklyHours}h/wk`
+                    : '<0.1h/wk';
                 return (
                   <li key={bank.id} className="py-4 first:pt-0 last:pb-0 space-y-2.5">
                     <div className="flex items-baseline justify-between gap-3">
@@ -274,7 +354,7 @@ export function InsightsView() {
                         {metrics.smallArea.mode === 'completed'
                           ? 'Bank completed'
                           : metrics.estimatedFinishDate
-                            ? `~${dailyMinRounded}m/day · Est. ${metrics.estimatedFinishDate.toLocaleDateString(
+                            ? `${weeklyPaceText} · Est. ${metrics.estimatedFinishDate.toLocaleDateString(
                                 undefined,
                                 { month: 'short', day: 'numeric', year: 'numeric' },
                               )}`
@@ -288,9 +368,9 @@ export function InsightsView() {
           )}
         </section>
 
-        {/* Chronological 20-Hour Milestone Ledger */}
+        {/* Chronological Milestone Ledger */}
         <section
-          aria-label="20-hour milestone ledger"
+          aria-label="Milestone ledger"
           className="lg:col-span-5 rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-4"
         >
           <div className="space-y-1">
@@ -306,7 +386,7 @@ export function InsightsView() {
             <div className="py-6 text-center space-y-1.5">
               <Award className="w-6 h-6 mx-auto text-[#8E897F]" />
               <p className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9]">
-                First 20h sprint ahead
+                First sprint milestone ahead
               </p>
               <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
                 Each completed sprint milestone is permanently etched here.

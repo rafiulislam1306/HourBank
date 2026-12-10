@@ -229,11 +229,11 @@ export function WelcomeTutorialModal() {
                   <Layers className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
                   <div className="space-y-0.5">
                     <div className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9]">
-                      Finite Hour Banks &amp; 20-Hour Sprints
+                      Finite Hour Banks &amp; Small Milestone Sprints
                     </div>
                     <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                      Set concrete targets (20h, 50h, or 100h) broken into achievable 20-hour
-                      milestones.
+                      Start with approachable 20h, 30h, or 50h banks broken into fast 5h, 10h, or
+                      20h checkpoints.
                     </p>
                   </div>
                 </li>
@@ -242,11 +242,11 @@ export function WelcomeTutorialModal() {
                   <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
                   <div className="space-y-0.5">
                     <div className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9]">
-                      Zero Streaks, Zero Missed-Day Guilt
+                      Built-In Buffer Days &amp; Zero Missed-Day Guilt
                     </div>
                     <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                      Missing days never erases your work—returning after a break is celebrated as a
-                      Bounce-Back.
+                      Aim for a flexible weekly rhythm (like 4 days/week) with guilt-free off days—
+                      and returning after a break is celebrated as a Bounce-Back.
                     </p>
                   </div>
                 </li>
