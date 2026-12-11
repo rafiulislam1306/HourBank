@@ -9,6 +9,7 @@ import {
   CornerDownRight,
   FolderPlus,
   RotateCw,
+  ChevronDown,
   X,
 } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
@@ -122,6 +123,7 @@ export function MasteryBanksView() {
   const [bankTargetHours, setBankTargetHours] = useState('20');
   const [bankSprintHours, setBankSprintHours] = useState('5');
   const [bankNextStep, setBankNextStep] = useState('');
+  const [showBankDetails, setShowBankDetails] = useState(false);
   const [bankError, setBankError] = useState<string | null>(null);
   const [bankSaving, setBankSaving] = useState(false);
 
@@ -192,6 +194,7 @@ export function MasteryBanksView() {
     setBankTargetHours('20');
     setBankSprintHours('5');
     setBankNextStep('');
+    setShowBankDetails(false);
     setBankError(null);
     setBankModalOpen(true);
   };
@@ -220,6 +223,7 @@ export function MasteryBanksView() {
     setBankTargetHours(String(Math.round((bank.targetTotalMinutes / 60) * 10) / 10));
     setBankSprintHours(String(Math.round((bank.sprintSizeMinutes / 60) * 10) / 10));
     setBankNextStep(bank.nextTinyStep);
+    setShowBankDetails(true);
     setBankError(null);
     setBankModalOpen(true);
   };
@@ -247,6 +251,9 @@ export function MasteryBanksView() {
     });
     if (err) {
       setBankError(err);
+      if (/sprint|category|color/i.test(err)) {
+        setShowBankDetails(true);
+      }
       return;
     }
 
@@ -615,24 +622,31 @@ export function MasteryBanksView() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
         >
           <div className="w-full max-w-lg rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <h2
-                id="bank-modal-title"
-                className="text-lg font-semibold text-[#191816] dark:text-[#F2EFE9]"
-              >
-                {editingBank ? 'Edit Mastery Bank' : 'Create Mastery Bank'}
-              </h2>
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-0.5">
+                <h2
+                  id="bank-modal-title"
+                  className="text-lg font-semibold text-[#191816] dark:text-[#F2EFE9]"
+                >
+                  {editingBank ? 'Edit Mastery Bank' : 'Create Mastery Bank'}
+                </h2>
+                {!editingBank ? (
+                  <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+                    Start finite and approachable — every minute banks permanently.
+                  </p>
+                ) : null}
+              </div>
               <button
                 type="button"
                 onClick={() => setBankModalOpen(false)}
                 aria-label="Close bank modal"
-                className="p-1.5 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E]"
+                className="p-1.5 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveBank} className="space-y-4">
+            <form onSubmit={handleSaveBank} className="space-y-5">
               {bankError ? (
                 <div
                   role="alert"
@@ -642,11 +656,11 @@ export function MasteryBanksView() {
                 </div>
               ) : null}
 
-              {/* One-Tap Goal Blueprints (New Bank Only) */}
+              {/* 1. One-Tap Goal Blueprints (New Bank Only) */}
               {!editingBank ? (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
-                    Recommended Goal Blueprints
+                    Start from a blueprint
                   </span>
                   <div className="grid grid-cols-2 gap-2">
                     {GOAL_BLUEPRINTS.map((bp) => {
@@ -659,15 +673,15 @@ export function MasteryBanksView() {
                           className={`text-left px-3 py-2.5 rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
                             active
                               ? 'border-[#1F5E4B] dark:border-[#34A07B] bg-[#1F5E4B]/[0.06] dark:bg-[#34A07B]/[0.12]'
-                              : 'border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] hover:border-[#C9C4B8] dark:hover:border-[#423F38]'
+                              : 'border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4]/70 dark:bg-[#141311]/70 hover:border-[#C9C4B8] dark:hover:border-[#423F38]'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-1.5">
+                          <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-[#191816] dark:text-[#F2EFE9] truncate">
                               {bp.title}
                             </span>
-                            <span className="text-[10px] font-mono tabular-nums text-[#1F5E4B] dark:text-[#34A07B] shrink-0">
-                              {bp.badge}
+                            <span className="text-[11px] font-mono tabular-nums text-[#1F5E4B] dark:text-[#34A07B] shrink-0">
+                              {bp.targetHours}h
                             </span>
                           </div>
                           <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93] mt-0.5 truncate">
@@ -680,6 +694,7 @@ export function MasteryBanksView() {
                 </div>
               ) : null}
 
+              {/* 2. Name */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="bank-name-input"
@@ -699,146 +714,61 @@ export function MasteryBanksView() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label
-                    id="bank-cat-label"
-                    htmlFor="bank-cat-select"
-                    className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
-                  >
-                    Category
-                  </label>
-                  <StudioSelect
-                    id="bank-cat-select"
-                    ariaLabelledBy="bank-cat-label"
-                    value={bankCategoryId}
-                    options={categorySelectOptions}
-                    onChange={setBankCategoryId}
-                    placeholder="Select a category"
-                    emptyMessage="No categories yet"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
-                    Kind
-                  </span>
-                  <div className="grid grid-cols-2 gap-1 p-1 min-h-[42px] items-stretch rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]">
+              {/* 3. Finite Hour Bank (Single Clean Row + Auto-Milestone Preview) */}
+              <div className="space-y-2">
+                <label
+                  htmlFor="bank-target-hours"
+                  className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                >
+                  Hour Target
+                </label>
+                <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_minmax(66px,1.2fr)] gap-1.5 sm:gap-2">
+                  {HOUR_PRESETS.map((h) => (
                     <button
+                      key={h}
                       type="button"
-                      onClick={() => setBankKind('skill')}
-                      className={`flex items-center justify-center text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors ${
-                        bankKind === 'skill'
-                          ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                          : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
+                      onClick={() => {
+                        setSelectedBlueprintId(null);
+                        setBankTargetHours(String(h));
+                        setBankSprintHours(String(getRecommendedSprintHours(h)));
+                      }}
+                      className={`py-2 text-xs font-mono tabular-nums font-medium rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
+                        Number(bankTargetHours) === h
+                          ? 'border-[#1F5E4B] bg-[#1F5E4B]/10 text-[#1F5E4B] dark:border-[#34A07B] dark:text-[#34A07B]'
+                          : 'border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:border-[#C9C4B8] dark:hover:border-[#423F38]'
                       }`}
                     >
-                      Skill
+                      {h}h
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setBankKind('project')}
-                      className={`flex items-center justify-center text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors ${
-                        bankKind === 'project'
-                          ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                          : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
-                      }`}
+                  ))}
+                  <div className="relative">
+                    <input
+                      id="bank-target-hours"
+                      type="number"
+                      min={1}
+                      max={10000}
+                      step="1"
+                      aria-label="Custom target hours"
+                      value={bankTargetHours}
+                      onChange={(e) => {
+                        setSelectedBlueprintId(null);
+                        const nextVal = e.target.value;
+                        setBankTargetHours(nextVal);
+                        const parsed = parseFloat(nextVal);
+                        if (Number.isFinite(parsed) && parsed > 0 && !showBankDetails) {
+                          setBankSprintHours(
+                            String(Math.min(parsed, getRecommendedSprintHours(parsed))),
+                          );
+                        }
+                      }}
+                      className="w-full pl-2 pr-5 py-2 text-xs font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-mono text-[#5F5B53] dark:text-[#A39E93]"
                     >
-                      Project
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Finite Hour Bank Presets + Smart Milestone Sprints */}
-              <div className="space-y-2.5">
-                <div className="grid grid-cols-1 sm:grid-cols-[1.28fr_1fr] gap-3">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="bank-target-hours"
-                      className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
-                    >
-                      Total Hour Bank
-                    </label>
-                    <div className="flex items-center gap-1 flex-nowrap">
-                      {HOUR_PRESETS.map((h) => (
-                        <button
-                          key={h}
-                          type="button"
-                          onClick={() => {
-                            setSelectedBlueprintId(null);
-                            setBankTargetHours(String(h));
-                            setBankSprintHours(String(getRecommendedSprintHours(h)));
-                          }}
-                          className={`px-2 py-2 text-xs font-mono tabular-nums rounded-lg border transition-colors shrink-0 ${
-                            Number(bankTargetHours) === h
-                              ? 'border-[#1F5E4B] bg-[#1F5E4B]/10 text-[#1F5E4B] dark:border-[#34A07B] dark:text-[#34A07B]'
-                              : 'border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93]'
-                          }`}
-                        >
-                          {h}h
-                        </button>
-                      ))}
-                      <input
-                        id="bank-target-hours"
-                        type="number"
-                        min={1}
-                        max={10000}
-                        step="1"
-                        value={bankTargetHours}
-                        onChange={(e) => {
-                          setSelectedBlueprintId(null);
-                          setBankTargetHours(e.target.value);
-                        }}
-                        className="w-14 min-w-0 flex-1 px-2 py-2 text-xs font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="bank-sprint-hours"
-                      className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
-                    >
-                      Milestone Sprint Size
-                    </label>
-                    <div className="flex items-center gap-1 flex-nowrap">
-                      {SPRINT_PRESETS.map((s) => {
-                        const targetNum = parseFloat(bankTargetHours) || 20;
-                        const disabled = s > targetNum;
-                        return (
-                          <button
-                            key={s}
-                            type="button"
-                            disabled={disabled}
-                            onClick={() => {
-                              setSelectedBlueprintId(null);
-                              setBankSprintHours(String(s));
-                            }}
-                            className={`px-2 py-2 text-xs font-mono tabular-nums rounded-lg border transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${
-                              Number(bankSprintHours) === s
-                                ? 'border-[#1F5E4B] bg-[#1F5E4B]/10 text-[#1F5E4B] dark:border-[#34A07B] dark:text-[#34A07B]'
-                                : 'border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93]'
-                            }`}
-                          >
-                            {s}h
-                          </button>
-                        );
-                      })}
-                      <input
-                        id="bank-sprint-hours"
-                        type="number"
-                        min={1}
-                        max={1000}
-                        step="1"
-                        value={bankSprintHours}
-                        onChange={(e) => {
-                          setSelectedBlueprintId(null);
-                          setBankSprintHours(e.target.value);
-                        }}
-                        className="w-14 min-w-0 flex-1 px-2 py-2 text-xs font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
-                      />
-                    </div>
+                      h
+                    </span>
                   </div>
                 </div>
 
@@ -852,46 +782,25 @@ export function MasteryBanksView() {
                   const weeklyHrs = Math.max(0.75, preferences.weeklyTargetDays * 0.75);
                   const approxWeeks = Math.max(1, Math.round(t / weeklyHrs));
                   return (
-                    <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93] font-mono tabular-nums">
-                      {sprintCount} milestone{sprintCount === 1 ? '' : 's'} × {s}h · ~{approxWeeks}{' '}
-                      wk{approxWeeks === 1 ? '' : 's'} at {preferences.weeklyTargetDays} days/wk
-                      (45m sessions, {7 - preferences.weeklyTargetDays} buffer days built in)
+                    <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+                      <span className="font-mono tabular-nums text-[#191816] dark:text-[#F2EFE9]">
+                        {sprintCount} × {s}h
+                      </span>{' '}
+                      milestone{sprintCount === 1 ? '' : 's'} · ~{approxWeeks} wk
+                      {approxWeeks === 1 ? '' : 's'} at your {preferences.weeklyTargetDays}
+                      -day rhythm
                     </p>
                   );
                 })()}
               </div>
 
-              {/* Studio Ink Swatch */}
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
-                  Studio Ink Swatch
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  {STUDIO_SWATCHES.map((swatch) => (
-                    <button
-                      key={swatch.hex}
-                      type="button"
-                      onClick={() => setBankColor(swatch.hex)}
-                      aria-label={swatch.name}
-                      title={swatch.name}
-                      className={`w-7 h-7 rounded-full transition-transform ${
-                        bankColor === swatch.hex
-                          ? 'ring-2 ring-offset-2 ring-[#191816] dark:ring-[#F2EFE9] dark:ring-offset-[#1C1B18] scale-105'
-                          : 'hover:scale-105'
-                      }`}
-                      style={{ backgroundColor: swatch.hex }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {/* Initial Next Tiny Step */}
+              {/* 4. First Tiny Step (Effortless Entry Point) */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="bank-next-step"
                   className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
                 >
-                  First Tiny Step (optional)
+                  First Tiny Step <span className="font-normal opacity-75">(optional)</span>
                 </label>
                 <input
                   id="bank-next-step"
@@ -900,11 +809,177 @@ export function MasteryBanksView() {
                   value={bankNextStep}
                   onChange={(e) => setBankNextStep(e.target.value)}
                   placeholder="A 2-minute entry point so starting feels effortless"
-                  className="w-full px-3.5 py-2 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              {/* 5. Collapsible Secondary Details (Category, Kind, Sprint Size, Color) */}
+              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4]/55 dark:bg-[#141311]/55">
+                <button
+                  type="button"
+                  onClick={() => setShowBankDetails((prev) => !prev)}
+                  aria-expanded={showBankDetails}
+                  className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left rounded-lg hover:bg-[#F2F0EB]/60 dark:hover:bg-[#24221E]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: bankColor }}
+                      aria-hidden="true"
+                    />
+                    <span className="text-xs font-medium text-[#191816] dark:text-[#F2EFE9] shrink-0">
+                      Customize details
+                    </span>
+                    <span className="text-xs text-[#5F5B53] dark:text-[#A39E93] truncate">
+                      {bankKind === 'skill' ? 'Skill' : 'Project'} ·{' '}
+                      {categoryMap.get(bankCategoryId)?.name ?? 'General'} · {bankSprintHours || '5'}h
+                      sprints
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#5F5B53] dark:text-[#A39E93] shrink-0 transition-transform ${
+                      showBankDetails ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {showBankDetails ? (
+                  <div className="px-3.5 pb-4 pt-3 border-t border-[#E6E3DC] dark:border-[#2D2B26] space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label
+                          id="bank-cat-label"
+                          htmlFor="bank-cat-select"
+                          className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                        >
+                          Category
+                        </label>
+                        <StudioSelect
+                          id="bank-cat-select"
+                          ariaLabelledBy="bank-cat-label"
+                          value={bankCategoryId}
+                          options={categorySelectOptions}
+                          onChange={setBankCategoryId}
+                          placeholder="Select a category"
+                          emptyMessage="No categories yet"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+                          Kind
+                        </span>
+                        <div className="grid grid-cols-2 gap-1 p-1 min-h-[42px] items-stretch rounded-lg bg-[#EAE7DF] dark:bg-[#24221E]">
+                          <button
+                            type="button"
+                            onClick={() => setBankKind('skill')}
+                            className={`flex items-center justify-center text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors ${
+                              bankKind === 'skill'
+                                ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
+                                : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
+                            }`}
+                          >
+                            Skill
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setBankKind('project')}
+                            className={`flex items-center justify-center text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors ${
+                              bankKind === 'project'
+                                ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
+                                : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
+                            }`}
+                          >
+                            Project
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Milestone Sprint Size */}
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="bank-sprint-hours"
+                        className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                      >
+                        Milestone Sprint Size
+                      </label>
+                      <div className="grid grid-cols-4 gap-2">
+                        {SPRINT_PRESETS.map((s) => {
+                          const targetNum = parseFloat(bankTargetHours) || 20;
+                          const disabled = s > targetNum;
+                          return (
+                            <button
+                              key={s}
+                              type="button"
+                              disabled={disabled}
+                              onClick={() => {
+                                setSelectedBlueprintId(null);
+                                setBankSprintHours(String(s));
+                              }}
+                              className={`py-2 text-xs font-mono tabular-nums font-medium rounded-lg border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                                Number(bankSprintHours) === s
+                                  ? 'border-[#1F5E4B] bg-[#1F5E4B]/10 text-[#1F5E4B] dark:border-[#34A07B] dark:text-[#34A07B]'
+                                  : 'border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#5F5B53] dark:text-[#A39E93]'
+                              }`}
+                            >
+                              {s}h
+                            </button>
+                          );
+                        })}
+                        <div className="relative">
+                          <input
+                            id="bank-sprint-hours"
+                            type="number"
+                            min={1}
+                            max={1000}
+                            step="1"
+                            aria-label="Custom milestone sprint hours"
+                            value={bankSprintHours}
+                            onChange={(e) => {
+                              setSelectedBlueprintId(null);
+                              setBankSprintHours(e.target.value);
+                            }}
+                            className="w-full pl-2.5 pr-6 py-2 text-xs font-mono tabular-nums rounded-lg bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] transition-colors"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-[#5F5B53] dark:text-[#A39E93]"
+                          >
+                            h
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Studio Ink Swatch */}
+                    <div className="space-y-1.5">
+                      <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+                        Studio Ink Swatch
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {STUDIO_SWATCHES.map((swatch) => (
+                          <button
+                            key={swatch.hex}
+                            type="button"
+                            onClick={() => setBankColor(swatch.hex)}
+                            aria-label={swatch.name}
+                            title={swatch.name}
+                            className={`w-6 h-6 rounded-full transition-transform ${
+                              bankColor === swatch.hex
+                                ? 'ring-2 ring-offset-2 ring-[#191816] dark:ring-[#F2EFE9] dark:ring-offset-[#141311] scale-105'
+                                : 'hover:scale-105'
+                            }`}
+                            style={{ backgroundColor: swatch.hex }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E6E3DC] dark:border-[#2D2B26]">
                 <button
                   type="button"
                   onClick={() => setBankModalOpen(false)}
