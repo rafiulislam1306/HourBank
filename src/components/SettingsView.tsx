@@ -4,7 +4,6 @@ import {
   Sun,
   Moon,
   Cloud,
-  Download,
   LogOut,
   LogIn,
   UploadCloud,
@@ -14,12 +13,13 @@ import {
 } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import { getNotificationPermissionState, playStudioChime } from '../lib/sound';
-import { downloadCsvFile, serializeSessionsToCsv } from '../lib/csvExport';
-import { toLocalDateKey } from '../lib/masteryEngine';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PWAInstallButton } from './PWAInstallButton';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import { Switch } from '@/components/liquid-glass/controls/Switch';
 
 type NumericPrefKey =
   | 'starterMinutes'
@@ -42,10 +42,6 @@ export function SettingsView() {
     signOutUser,
     importLocalToCloud,
     resetGuestSampleData,
-    sessions,
-    banks,
-    categories,
-    pushToast,
     openTutorial,
   } = useCadence();
 
@@ -98,16 +94,6 @@ export function SettingsView() {
     }
   };
 
-  const handleExportAll = () => {
-    if (sessions.length === 0) {
-      pushToast('No sessions logged yet to export.');
-      return;
-    }
-    const csv = serializeSessionsToCsv(sessions, banks, categories);
-    downloadCsvFile(csv, `hourbank-all-sessions-${toLocalDateKey(Date.now())}.csv`);
-    pushToast(`Exported all ${sessions.length} sessions.`, 'success');
-  };
-
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="space-y-1">
@@ -118,7 +104,7 @@ export function SettingsView() {
       </div>
 
       {/* Timer & Weekly Rhythm */}
-      <section className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 space-y-5">
+      <GlassCard blur={8} className="p-6 space-y-5">
         <div className="space-y-0.5">
           <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
             Timer &amp; Weekly Rhythm
@@ -130,7 +116,7 @@ export function SettingsView() {
         </div>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-starter"
@@ -138,17 +124,23 @@ export function SettingsView() {
               >
                 Starter Block (min)
               </label>
-              <input
+              <GlassInput
                 id="pref-starter"
+                size="md"
                 type="number"
                 min={1}
                 max={120}
+                clearable={false}
                 value={drafts.starterMinutes}
-                onChange={(e) => setDrafts((prev) => ({ ...prev, starterMinutes: e.target.value }))}
+                onValueChange={(val) => setDrafts((prev) => ({ ...prev, starterMinutes: val }))}
                 onBlur={() => commitDraft('starterMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('starterMinutes', e)}
-                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+                className="!w-full"
+                inputClassName="font-mono tabular-nums"
               />
+              <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93]">
+                Low-friction comeback floor
+              </p>
             </div>
 
             <div className="space-y-1.5">
@@ -158,18 +150,19 @@ export function SettingsView() {
               >
                 Weekly Rhythm (days/wk)
               </label>
-              <input
+              <GlassInput
                 id="pref-weekly-days"
+                size="md"
                 type="number"
                 min={1}
                 max={7}
+                clearable={false}
                 value={drafts.weeklyTargetDays}
-                onChange={(e) =>
-                  setDrafts((prev) => ({ ...prev, weeklyTargetDays: e.target.value }))
-                }
+                onValueChange={(val) => setDrafts((prev) => ({ ...prev, weeklyTargetDays: val }))}
                 onBlur={() => commitDraft('weeklyTargetDays')}
                 onKeyDown={(e) => handleDraftKeyDown('weeklyTargetDays', e)}
-                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+                className="!w-full"
+                inputClassName="font-mono tabular-nums"
               />
               <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93]">
                 {7 - preferences.weeklyTargetDays > 0
@@ -185,19 +178,25 @@ export function SettingsView() {
               >
                 Cycles Before Long Break
               </label>
-              <input
+              <GlassInput
                 id="pref-pomo-cycles"
+                size="md"
                 type="number"
                 min={2}
                 max={8}
+                clearable={false}
                 value={drafts.pomodoroCyclesBeforeLongBreak}
-                onChange={(e) =>
-                  setDrafts((prev) => ({ ...prev, pomodoroCyclesBeforeLongBreak: e.target.value }))
+                onValueChange={(val) =>
+                  setDrafts((prev) => ({ ...prev, pomodoroCyclesBeforeLongBreak: val }))
                 }
                 onBlur={() => commitDraft('pomodoroCyclesBeforeLongBreak')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroCyclesBeforeLongBreak', e)}
-                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+                className="!w-full"
+                inputClassName="font-mono tabular-nums"
               />
+              <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93]">
+                Focus blocks before long break
+              </p>
             </div>
           </div>
 
@@ -209,18 +208,21 @@ export function SettingsView() {
               >
                 Pomodoro Focus (min)
               </label>
-              <input
+              <GlassInput
                 id="pref-pomo-focus"
+                size="md"
                 type="number"
                 min={5}
                 max={120}
+                clearable={false}
                 value={drafts.pomodoroFocusMinutes}
-                onChange={(e) =>
-                  setDrafts((prev) => ({ ...prev, pomodoroFocusMinutes: e.target.value }))
+                onValueChange={(val) =>
+                  setDrafts((prev) => ({ ...prev, pomodoroFocusMinutes: val }))
                 }
                 onBlur={() => commitDraft('pomodoroFocusMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroFocusMinutes', e)}
-                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+                className="!w-full"
+                inputClassName="font-mono tabular-nums"
               />
             </div>
 
@@ -231,18 +233,21 @@ export function SettingsView() {
               >
                 Short Break (min)
               </label>
-              <input
+              <GlassInput
                 id="pref-pomo-short"
+                size="md"
                 type="number"
                 min={1}
                 max={30}
+                clearable={false}
                 value={drafts.pomodoroShortBreakMinutes}
-                onChange={(e) =>
-                  setDrafts((prev) => ({ ...prev, pomodoroShortBreakMinutes: e.target.value }))
+                onValueChange={(val) =>
+                  setDrafts((prev) => ({ ...prev, pomodoroShortBreakMinutes: val }))
                 }
                 onBlur={() => commitDraft('pomodoroShortBreakMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroShortBreakMinutes', e)}
-                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+                className="!w-full"
+                inputClassName="font-mono tabular-nums"
               />
             </div>
 
@@ -253,26 +258,29 @@ export function SettingsView() {
               >
                 Long Break (min)
               </label>
-              <input
+              <GlassInput
                 id="pref-pomo-long"
+                size="md"
                 type="number"
                 min={5}
                 max={60}
+                clearable={false}
                 value={drafts.pomodoroLongBreakMinutes}
-                onChange={(e) =>
-                  setDrafts((prev) => ({ ...prev, pomodoroLongBreakMinutes: e.target.value }))
+                onValueChange={(val) =>
+                  setDrafts((prev) => ({ ...prev, pomodoroLongBreakMinutes: val }))
                 }
                 onBlur={() => commitDraft('pomodoroLongBreakMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroLongBreakMinutes', e)}
-                className="w-full px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] focus:ring-2 focus:ring-[#1F5E4B]/15 dark:focus:ring-[#34A07B]/20 transition-colors"
+                className="!w-full"
+                inputClassName="font-mono tabular-nums"
               />
             </div>
           </div>
         </div>
-      </section>
+      </GlassCard>
 
       {/* Appearance & Audio */}
-      <section className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 divide-y divide-[#E6E3DC]/80 dark:divide-[#2D2B26]/80">
+      <GlassCard blur={8} className="p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
         <div className="pb-4 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-0.5">
             <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
@@ -295,17 +303,20 @@ export function SettingsView() {
           />
         </div>
 
-        <div className="py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-0.5">
-            <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
-              Completion Chime &amp; Vibration
-            </h2>
-            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-              Play a gentle chime (and subtle mobile vibration) when a starter or Pomodoro block
-              completes.
-            </p>
+        <div className="py-4 space-y-2.5">
+          <div className="w-full [&>div]:!flex [&>div]:w-full [&>div]:justify-between [&>div]:items-center [&>div]:gap-4 [&>div>label]:min-w-0 [&>div>label]:flex-1 [&>div>label]:gap-0.5 [&>div>label>span:first-child]:!text-sm [&>div>label>span:first-child]:!font-semibold [&>div>label>span:first-child]:!text-[#191816] dark:[&>div>label>span:first-child]:!text-[#F2EFE9] [&>div>label>span:last-child]:!text-xs [&>div>label>span:last-child]:!text-[#5F5B53] dark:[&>div>label>span:last-child]:!text-[#A39E93]">
+            <Switch
+              checked={preferences.soundEnabled}
+              onChange={(checked) => void updatePreferences({ soundEnabled: checked })}
+              label="Completion Chime & Vibration"
+              description="Play a gentle chime (and subtle mobile vibration) when a starter or Pomodoro block completes."
+              labelSide="left"
+              size="md"
+              theme={preferences.theme}
+              color={preferences.theme === 'dark' ? '#34A07B' : '#1F5E4B'}
+            />
           </div>
-          <div className="flex items-center gap-2.5">
+          <div>
             <GlassButton
               size="sm"
               material="clear"
@@ -313,112 +324,63 @@ export function SettingsView() {
               iconPosition="start"
               onClick={() => playStudioChime()}
             >
-              Preview
+              Preview Chime
             </GlassButton>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={preferences.soundEnabled}
-              aria-label="Toggle completion chime"
-              onClick={() => void updatePreferences({ soundEnabled: !preferences.soundEnabled })}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#1C1B18] transition-colors ${
-                preferences.soundEnabled
-                  ? 'bg-[#1F5E4B] dark:bg-[#1E6E56]'
-                  : 'bg-[#D6D2C9] dark:bg-[#38352F]'
-              }`}
-            >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                  preferences.soundEnabled ? 'translate-x-6' : 'translate-x-1'
-                }`}
-              />
-            </button>
           </div>
         </div>
 
-        <div className="py-4 flex items-center justify-between gap-4">
-          <div className="space-y-0.5">
-            <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
-              Keep Screen Awake
-            </h2>
-            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-              {wakeLockSupported
-                ? 'Prevent your phone screen from sleeping while a focus timer is running. Releases automatically when paused.'
-                : 'Your browser does not support Screen Wake Lock; timers still track real clock time accurately.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={wakeLockSupported && deviceAlerts.keepScreenAwake}
-            aria-label="Toggle keep screen awake"
-            disabled={!wakeLockSupported}
-            onClick={() =>
-              void updateDeviceAlerts({ keepScreenAwake: !deviceAlerts.keepScreenAwake })
-            }
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#1C1B18] transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
-              wakeLockSupported && deviceAlerts.keepScreenAwake
-                ? 'bg-[#1F5E4B] dark:bg-[#1E6E56]'
-                : 'bg-[#D6D2C9] dark:bg-[#38352F]'
-            }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                wakeLockSupported && deviceAlerts.keepScreenAwake
-                  ? 'translate-x-6'
-                  : 'translate-x-1'
-              }`}
+        <div className="py-4">
+          <div className="w-full [&>div]:!flex [&>div]:w-full [&>div]:justify-between [&>div]:items-center [&>div]:gap-4 [&>div>label]:min-w-0 [&>div>label]:flex-1 [&>div>label]:gap-0.5 [&>div>label>span:first-child]:!text-sm [&>div>label>span:first-child]:!font-semibold [&>div>label>span:first-child]:!text-[#191816] dark:[&>div>label>span:first-child]:!text-[#F2EFE9] [&>div>label>span:last-child]:!text-xs [&>div>label>span:last-child]:!text-[#5F5B53] dark:[&>div>label>span:last-child]:!text-[#A39E93]">
+            <Switch
+              checked={wakeLockSupported && deviceAlerts.keepScreenAwake}
+              onChange={(checked) => void updateDeviceAlerts({ keepScreenAwake: checked })}
+              disabled={!wakeLockSupported}
+              label="Keep Screen Awake"
+              description={
+                wakeLockSupported
+                  ? 'Prevent your phone screen from sleeping while a focus timer is running. Releases automatically when paused.'
+                  : 'Your browser does not support Screen Wake Lock; timers still track real clock time accurately.'
+              }
+              labelSide="left"
+              size="md"
+              theme={preferences.theme}
+              color={preferences.theme === 'dark' ? '#34A07B' : '#1F5E4B'}
             />
-          </button>
+          </div>
         </div>
 
-        <div className="pt-4 flex items-center justify-between gap-4">
-          <div className="space-y-0.5">
-            <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
-              Timer Notifications
-            </h2>
-            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-              {notificationPermission === 'unsupported'
-                ? 'Notifications are not supported in this browser.'
-                : notificationPermission === 'denied'
-                  ? 'Notifications are blocked in your browser site settings for HourBank.'
-                  : 'Show a device notification when a starter or Pomodoro countdown completes.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={
-              deviceAlerts.notificationsEnabled && notificationPermission === 'granted'
-            }
-            aria-label="Toggle timer notifications"
-            disabled={notificationPermission === 'unsupported'}
-            onClick={() =>
-              void updateDeviceAlerts({
-                notificationsEnabled: !(
-                  deviceAlerts.notificationsEnabled && notificationPermission === 'granted'
-                ),
-              })
-            }
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#1C1B18] transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
-              deviceAlerts.notificationsEnabled && notificationPermission === 'granted'
-                ? 'bg-[#1F5E4B] dark:bg-[#1E6E56]'
-                : 'bg-[#D6D2C9] dark:bg-[#38352F]'
-            }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                deviceAlerts.notificationsEnabled && notificationPermission === 'granted'
-                  ? 'translate-x-6'
-                  : 'translate-x-1'
-              }`}
+        <div className="pt-4 space-y-1.5">
+          <div className="w-full [&>div]:!flex [&>div]:w-full [&>div]:justify-between [&>div]:items-center [&>div]:gap-4 [&>div>label]:min-w-0 [&>div>label]:flex-1 [&>div>label]:gap-0.5 [&>div>label>span:first-child]:!text-sm [&>div>label>span:first-child]:!font-semibold [&>div>label>span:first-child]:!text-[#191816] dark:[&>div>label>span:first-child]:!text-[#F2EFE9] [&>div>label>span:last-child]:!text-xs [&>div>label>span:last-child]:!text-[#5F5B53] dark:[&>div>label>span:last-child]:!text-[#A39E93]">
+            <Switch
+              checked={deviceAlerts.notificationsEnabled && notificationPermission === 'granted'}
+              onChange={(checked) => void updateDeviceAlerts({ notificationsEnabled: checked })}
+              disabled={
+                notificationPermission === 'unsupported' || notificationPermission === 'denied'
+              }
+              label="Timer Notifications"
+              description={
+                notificationPermission === 'unsupported'
+                  ? 'Notifications are not supported in this browser.'
+                  : notificationPermission === 'denied'
+                    ? 'Blocked in browser site settings — allow notifications for HourBank in your browser address bar to enable.'
+                    : 'Show a device notification when a starter or Pomodoro countdown completes.'
+              }
+              labelSide="left"
+              size="md"
+              theme={preferences.theme}
+              color={preferences.theme === 'dark' ? '#34A07B' : '#1F5E4B'}
             />
-          </button>
+          </div>
+          {notificationPermission === 'denied' ? (
+            <p className="text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24]">
+              Blocked by browser permissions
+            </p>
+          ) : null}
         </div>
-      </section>
+      </GlassCard>
 
       {/* Cloud Sync & Data Management */}
-      <section className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 space-y-5">
+      <GlassCard blur={8} className="p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -476,42 +438,31 @@ export function SettingsView() {
           </div>
         ) : null}
 
-        <div className="pt-3 border-t border-[#E6E3DC]/80 dark:border-[#2D2B26]/80 flex flex-wrap items-center gap-2.5">
-          <GlassButton
-            size="md"
-            material="clear"
-            icon={<Download />}
-            iconPosition="start"
-            onClick={handleExportAll}
-          >
-            Export All Sessions (CSV)
-          </GlassButton>
-
-          {!isCloudMode ? (
-            <>
-              <GlassButton
-                size="md"
-                material="clear"
-                icon={<RotateCcw />}
-                iconPosition="start"
-                onClick={() => resetGuestSampleData(false)}
-              >
-                Restore Sample Data
-              </GlassButton>
-              <button
-                type="button"
-                onClick={() => setConfirmClearOpen(true)}
-                className="px-3.5 py-2 text-xs font-medium rounded-full text-[#B91C1C] dark:text-[#F87171] hover:bg-[#B91C1C]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/40 transition-colors whitespace-nowrap"
-              >
-                Clear Local Workspace
-              </button>
-            </>
-          ) : null}
-        </div>
-      </section>
+        {!isCloudMode ? (
+          <div className="pt-3 border-t border-black/[0.08] dark:border-white/[0.1] flex flex-wrap items-center gap-2.5">
+            <GlassButton
+              size="md"
+              material="clear"
+              icon={<RotateCcw />}
+              iconPosition="start"
+              onClick={() => resetGuestSampleData(false)}
+            >
+              Restore Sample Data
+            </GlassButton>
+            <GlassButton
+              size="md"
+              material="clear"
+              onClick={() => setConfirmClearOpen(true)}
+              className="text-[#B91C1C] dark:text-[#F87171]"
+            >
+              Clear Local Workspace
+            </GlassButton>
+          </div>
+        ) : null}
+      </GlassCard>
 
       {/* Install on Android / Mobile App & Walkthrough */}
-      <section className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 divide-y divide-[#E6E3DC]/80 dark:divide-[#2D2B26]/80">
+      <GlassCard blur={8} className="p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
         <div className="pb-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -551,7 +502,7 @@ export function SettingsView() {
             Replay Tutorial
           </GlassButton>
         </div>
-      </section>
+      </GlassCard>
 
       <ConfirmDialog
         open={confirmClearOpen}

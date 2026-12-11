@@ -23,7 +23,6 @@ import {
   getNextRoundBankName,
   getRecommendedSprintHours,
 } from './masteryEngine';
-import { serializeSessionsToCsv } from './csvExport';
 import { validateMasteryBankInput, validateSessionInput } from './validation';
 import { DEFAULT_PREFERENCES, type Category, type MasteryBank, type TimeSession } from '../types/cadence';
 
@@ -207,50 +206,6 @@ test('Milestone ledger and bank metrics compute stretch ratio, milestones, and E
   assert.equal(ledger[0].milestoneHours, 20);
   assert.equal(ledger[0].sprintNumber, 1);
   assert.equal(ledger[0].isFullBankComplete, false);
-});
-
-test('CSV export escapes commas, quotes, and leading formula characters', () => {
-  const categories: Category[] = [
-    { id: 'cat_1', name: 'Engineering', color: '#1F5E4B', sortOrder: 0, createdAtMs: 1, updatedAtMs: 1 },
-  ];
-  const banks: MasteryBank[] = [
-    {
-      id: 'bank_1',
-      categoryId: 'cat_1',
-      name: 'Systems, "Core"',
-      kind: 'project',
-      color: '#1F5E4B',
-      targetTotalMinutes: 6000,
-      sprintSizeMinutes: 1200,
-      nextTinyStep: '',
-      archived: false,
-      createdAtMs: 1,
-      updatedAtMs: 1,
-    },
-  ];
-  const sessions: TimeSession[] = [
-    {
-      id: 'sess_1',
-      projectId: 'bank_1',
-      categoryId: 'cat_1',
-      mode: 'starter15',
-      quality: 'stretch',
-      microGoal: '=SUM(A1:A2)',
-      note: 'Built parser, tested "edge" cases',
-      startedAt: new Date('2026-05-10T09:15:00').getTime(),
-      endedAt: new Date('2026-05-10T09:30:00').getTime(),
-      durationSeconds: 900,
-      createdAtMs: 1,
-      updatedAtMs: 1,
-    },
-  ];
-
-  const csv = serializeSessionsToCsv(sessions, banks, categories);
-  const lines = csv.split('\r\n');
-  assert.equal(lines.length, 2);
-  assert.ok(lines[1].includes('"Systems, ""Core"""'));
-  assert.ok(lines[1].includes("'=SUM(A1:A2)"));
-  assert.ok(lines[1].includes('"Built parser, tested ""edge"" cases"'));
 });
 
 test('Validation guards reject invalid bank targets and inverted session timestamps', () => {

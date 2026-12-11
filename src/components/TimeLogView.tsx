@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   Search,
-  Download,
   Play,
   Pencil,
   Trash2,
@@ -14,11 +13,17 @@ import {
   formatHours,
   formatTimeRange,
 } from '../lib/timerEngine';
-import { downloadCsvFile, serializeSessionsToCsv } from '../lib/csvExport';
 import { ConfirmDialog } from './ConfirmDialog';
-import { StudioSelect, type StudioSelectOption } from './StudioSelect';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+} from '@/components/liquid-glass/glass-button-group';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { GlassSelect, type GlassSelectOption } from '@/components/liquid-glass/glass-select';
 import type { SessionQuality, TimeSession, TrackingMode } from '../types/cadence';
 
 type DateRangeFilter = 'today' | '7d' | '30d' | 'all';
@@ -43,7 +48,6 @@ export function TimeLogView() {
     openManualModal,
     deleteSession,
     launchBankInFocus,
-    pushToast,
   } = useCadence();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -58,91 +62,61 @@ export function TimeLogView() {
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const todayKey = toLocalDateKey(Date.now());
 
-  const handleCategoryChange = (nextCategory: string) => {
-    setCategoryFilter(nextCategory);
-    if (nextCategory !== 'all' && bankFilter !== 'all') {
+  const handleCategoryChange = (nextCategory: string | null) => {
+    const val = nextCategory ?? 'all';
+    setCategoryFilter(val);
+    if (val !== 'all' && bankFilter !== 'all') {
       const selected = bankMap.get(bankFilter);
-      if (selected && selected.categoryId !== nextCategory) {
+      if (selected && selected.categoryId !== val) {
         setBankFilter('all');
       }
     }
   };
 
-  const categoryOptions = useMemo<StudioSelectOption[]>(
+  const categoryOptions = useMemo<GlassSelectOption[]>(
     () => [
       { value: 'all', label: 'All Categories' },
       ...categories.map((c) => ({
         value: c.id,
         label: c.name,
-        color: c.color,
       })),
     ],
     [categories],
   );
 
-  const bankOptions = useMemo<StudioSelectOption[]>(() => {
+  const bankOptions = useMemo<GlassSelectOption[]>(() => {
     const filteredBanks =
       categoryFilter === 'all'
         ? banks
         : banks.filter((b) => b.categoryId === categoryFilter);
 
-    const opts: StudioSelectOption[] = [
+    const opts: GlassSelectOption[] = [
       {
         value: 'all',
         label: categoryFilter === 'all' ? 'All Mastery Banks' : 'All Banks in Category',
       },
     ];
 
-    if (categoryFilter === 'all') {
-      const seen = new Set<string>();
-      for (const cat of categories) {
-        const catBanks = filteredBanks.filter((b) => b.categoryId === cat.id);
-        for (const b of catBanks) {
-          seen.add(b.id);
-          opts.push({
-            value: b.id,
-            label: b.name,
-            group: cat.name,
-            color: b.color,
-            meta: b.archived ? 'Archived' : undefined,
-          });
-        }
-      }
-      for (const b of filteredBanks) {
-        if (!seen.has(b.id)) {
-          opts.push({
-            value: b.id,
-            label: b.name,
-            group: 'Uncategorized',
-            color: b.color,
-            meta: b.archived ? 'Archived' : undefined,
-          });
-        }
-      }
-    } else {
-      for (const b of filteredBanks) {
-        opts.push({
-          value: b.id,
-          label: b.name,
-          color: b.color,
-          meta: b.archived ? 'Archived' : undefined,
-        });
-      }
+    for (const b of filteredBanks) {
+      opts.push({
+        value: b.id,
+        label: b.archived ? `${b.name} (Archived)` : b.name,
+      });
     }
 
     return opts;
-  }, [banks, categories, categoryFilter]);
+  }, [banks, categoryFilter]);
 
-  const qualityOptions = useMemo<StudioSelectOption[]>(
+  const qualityOptions = useMemo<GlassSelectOption[]>(
     () => [
       { value: 'all', label: 'All Quality Tags' },
-      { value: 'stretch', label: 'Stretch Work', color: '#15803D' },
-      { value: 'passive', label: 'Passive / Maintenance', color: '#B45309' },
+      { value: 'stretch', label: 'Stretch Work' },
+      { value: 'passive', label: 'Passive / Maintenance' },
     ],
     [],
   );
 
-  const modeOptions = useMemo<StudioSelectOption[]>(
+  const modeOptions = useMemo<GlassSelectOption[]>(
     () => [
       { value: 'all', label: 'All Modes' },
       { value: 'starter15', label: '15m Starter' },
@@ -213,71 +187,47 @@ export function TimeLogView() {
     return { totalMinutes: totalSec / 60, stretchPct };
   }, [filteredSessions]);
 
-  const handleExportCsv = () => {
-    if (filteredSessions.length === 0) {
-      pushToast('No sessions match the current filters to export.');
-      return;
-    }
-    const csv = serializeSessionsToCsv(filteredSessions, banks, categories);
-    downloadCsvFile(csv, `hourbank-time-log-${todayKey}.csv`);
-    pushToast(`Exported ${filteredSessions.length} sessions to CSV.`, 'success');
-  };
+  const hasActiveFilters = Boolean(
+    searchQuery ||
+      categoryFilter !== 'all' ||
+      bankFilter !== 'all' ||
+      qualityFilter !== 'all' ||
+      modeFilter !== 'all' ||
+      rangeFilter !== 'all',
+  );
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Header & Summary */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">Time Log</h1>
-          <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
-            <span>{filteredSessions.length} entries</span>
-            <span aria-hidden="true"> · </span>
-            <span className="font-mono font-medium text-[#191816] dark:text-[#F2EFE9]">
-              {formatHours(summary.totalMinutes)}
-            </span>
-            <span> total</span>
-            <span aria-hidden="true"> · </span>
-            <span className="text-[#15803D] dark:text-[#4ADE80] font-medium">
-              {summary.stretchPct}% stretch
-            </span>
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <GlassButton
-            size="md"
-            material="clear"
-            icon={<Download />}
-            iconPosition="start"
-            onClick={handleExportCsv}
-          >
-            Export CSV
-          </GlassButton>
-          <GlassButton
-            size="md"
-            material="tinted"
-            icon={<Plus />}
-            iconPosition="start"
-            onClick={() => openManualModal(null)}
-            className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
-          >
-            Log Time
-          </GlassButton>
-        </div>
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">Time Log</h1>
+        <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
+          <span>{filteredSessions.length} entries</span>
+          <span aria-hidden="true"> · </span>
+          <span className="font-mono font-medium text-[#191816] dark:text-[#F2EFE9]">
+            {formatHours(summary.totalMinutes)}
+          </span>
+          <span> total</span>
+          <span aria-hidden="true"> · </span>
+          <span className="text-[#15803D] dark:text-[#4ADE80] font-medium">
+            {summary.stretchPct}% stretch
+          </span>
+        </p>
       </div>
 
-      {/* Filter Bar */}
-      <div className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-4 space-y-3">
+      {/* Liquid Glass Filter Bar */}
+      <GlassCard blur={10} className="p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8E897F] pointer-events-none" />
-            <input
-              type="search"
+          <div className="flex-1 min-w-[220px]">
+            <GlassInput
+              size="md"
+              start={<Search />}
               aria-label="Search time log"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onValueChange={setSearchQuery}
               placeholder="Search banks, micro-goals, or notes..."
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg bg-[#F8F7F4]/90 dark:bg-[#141311]/90 border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] placeholder:text-[#8E897F] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B]"
+              clearLabel="Clear search"
+              className="!w-full"
             />
           </div>
 
@@ -296,55 +246,45 @@ export function TimeLogView() {
           />
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
-          <StudioSelect
-            ariaLabel="Filter by category"
-            size="sm"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-center">
+          <GlassSelect
+            label={<span className="sr-only">Filter by category</span>}
             value={categoryFilter}
             options={categoryOptions}
-            onChange={handleCategoryChange}
-            activeHighlight={categoryFilter !== 'all'}
-            className="w-full sm:w-auto sm:min-w-[148px]"
+            onValueChange={handleCategoryChange}
+            className="!w-full !gap-0"
           />
 
-          <StudioSelect
-            ariaLabel="Filter by Mastery Bank"
-            size="sm"
+          <GlassSelect
+            label={<span className="sr-only">Filter by Mastery Bank</span>}
             value={bankFilter}
             options={bankOptions}
-            onChange={setBankFilter}
-            activeHighlight={bankFilter !== 'all'}
-            className="w-full sm:w-auto sm:min-w-[168px]"
+            onValueChange={(val) => setBankFilter(val ?? 'all')}
+            className="!w-full !gap-0"
           />
 
-          <StudioSelect
-            ariaLabel="Filter by practice quality"
-            size="sm"
+          <GlassSelect
+            label={<span className="sr-only">Filter by practice quality</span>}
             value={qualityFilter}
             options={qualityOptions}
-            onChange={(val) => setQualityFilter(val as 'all' | SessionQuality)}
-            activeHighlight={qualityFilter !== 'all'}
-            className="w-full sm:w-auto sm:min-w-[148px]"
+            onValueChange={(val) => setQualityFilter((val ?? 'all') as 'all' | SessionQuality)}
+            className="!w-full !gap-0"
           />
 
-          <StudioSelect
-            ariaLabel="Filter by tracking mode"
-            size="sm"
+          <GlassSelect
+            label={<span className="sr-only">Filter by tracking mode</span>}
             value={modeFilter}
             options={modeOptions}
-            onChange={(val) => setModeFilter(val as 'all' | TrackingMode)}
-            activeHighlight={modeFilter !== 'all'}
-            className="w-full sm:w-auto sm:min-w-[132px]"
+            onValueChange={(val) => setModeFilter((val ?? 'all') as 'all' | TrackingMode)}
+            className="!w-full !gap-0"
           />
+        </div>
 
-          {(searchQuery ||
-            categoryFilter !== 'all' ||
-            bankFilter !== 'all' ||
-            qualityFilter !== 'all' ||
-            modeFilter !== 'all' ||
-            rangeFilter !== 'all') && (
-            <button
-              type="button"
+        {hasActiveFilters ? (
+          <div className="flex justify-end pt-0.5">
+            <GlassButton
+              size="sm"
+              material="clear"
               onClick={() => {
                 setSearchQuery('');
                 setCategoryFilter('all');
@@ -353,17 +293,16 @@ export function TimeLogView() {
                 setModeFilter('all');
                 setRangeFilter('all');
               }}
-              className="col-span-2 sm:col-span-1 justify-self-start text-xs font-medium text-[#1F5E4B] dark:text-[#34A07B] hover:underline rounded px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40"
             >
               Clear filters
-            </button>
-          )}
-        </div>
-      </div>
+            </GlassButton>
+          </div>
+        ) : null}
+      </GlassCard>
 
       {/* Grouped Ledger */}
       {groupedByDate.length === 0 ? (
-        <div className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 px-6 py-12 text-center space-y-3">
+        <GlassCard blur={8} className="px-6 py-12 text-center space-y-3">
           <p className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9]">
             No matching sessions found
           </p>
@@ -382,7 +321,7 @@ export function TimeLogView() {
               Log First Entry
             </GlassButton>
           </div>
-        </div>
+        </GlassCard>
       ) : (
         <div className="space-y-5">
           {groupedByDate.map(([dateKey, daySessions]) => {
@@ -402,112 +341,119 @@ export function TimeLogView() {
                   </span>
                 </div>
 
-                <ul className="rounded-2xl overflow-hidden bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 divide-y divide-[#E6E3DC]/80 dark:divide-[#2D2B26]/80">
-                  {daySessions.map((sess) => {
-                    const bank = bankMap.get(sess.projectId);
-                    const cat = categoryMap.get(bank?.categoryId ?? sess.categoryId);
-                    const modeLabel =
-                      sess.mode === 'starter15'
-                        ? '15m Starter'
-                        : sess.mode === 'pomodoro'
-                          ? 'Pomodoro'
-                          : sess.mode === 'stopwatch'
-                            ? 'Stopwatch'
-                            : 'Manual';
+                <GlassCard blur={8} className="p-1.5">
+                  <ul className="rounded-[22px] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                    {daySessions.map((sess) => {
+                      const bank = bankMap.get(sess.projectId);
+                      const cat = categoryMap.get(bank?.categoryId ?? sess.categoryId);
+                      const modeLabel =
+                        sess.mode === 'starter15'
+                          ? '15m Starter'
+                          : sess.mode === 'pomodoro'
+                            ? 'Pomodoro'
+                            : sess.mode === 'stopwatch'
+                              ? 'Stopwatch'
+                              : 'Manual';
 
-                    return (
-                      <li
-                        key={sess.id}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3.5 sm:py-3 hover:bg-[#F8F7F4]/70 dark:hover:bg-[#24221E]/60 transition-colors"
-                      >
-                        <div className="min-w-0 flex-1 space-y-1 sm:space-y-0.5">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span
-                              aria-hidden="true"
-                              className="w-2 h-2 rounded-full shrink-0"
-                              style={{ backgroundColor: bank?.color ?? '#1F5E4B' }}
-                            />
-                            <span className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9] truncate">
-                              {bank?.name ?? 'Mastery Bank'}
-                            </span>
-                            {sess.microGoal ? (
-                              <span className="text-xs text-[#5F5B53] dark:text-[#A39E93] truncate hidden sm:inline">
-                                — {sess.microGoal}
+                      return (
+                        <li
+                          key={sess.id}
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3.5 sm:py-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.04] transition-colors"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1 sm:space-y-0.5">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                aria-hidden="true"
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: bank?.color ?? '#1F5E4B' }}
+                              />
+                              <span className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9] truncate">
+                                {bank?.name ?? 'Mastery Bank'}
                               </span>
+                              {sess.microGoal ? (
+                                <span className="text-xs text-[#5F5B53] dark:text-[#A39E93] truncate hidden sm:inline">
+                                  — {sess.microGoal}
+                                </span>
+                              ) : null}
+                            </div>
+
+                            {sess.microGoal ? (
+                              <p className="text-xs text-[#191816]/85 dark:text-[#F2EFE9]/85 pl-4 sm:hidden line-clamp-1">
+                                {sess.microGoal}
+                              </p>
+                            ) : null}
+
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4">
+                              <span>{cat?.name ?? 'Uncategorized'}</span>
+                              <span aria-hidden="true">·</span>
+                              <span
+                                className={
+                                  sess.quality === 'stretch'
+                                    ? 'text-[#15803D] dark:text-[#4ADE80] font-medium'
+                                    : 'text-[#B45309] dark:text-[#FBBF24] font-medium'
+                                }
+                              >
+                                {sess.quality === 'stretch' ? 'Stretch' : 'Passive'}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span>{modeLabel}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono tabular-nums">
+                                {formatTimeRange(sess.startedAt, sess.endedAt)}
+                              </span>
+                            </div>
+
+                            {sess.note ? (
+                              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4 pt-0.5 line-clamp-2 sm:line-clamp-1">
+                                {sess.note}
+                              </p>
                             ) : null}
                           </div>
 
-                          {sess.microGoal ? (
-                            <p className="text-xs text-[#191816]/85 dark:text-[#F2EFE9]/85 pl-4 sm:hidden line-clamp-1">
-                              {sess.microGoal}
-                            </p>
-                          ) : null}
-
-                          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4">
-                            <span>{cat?.name ?? 'Uncategorized'}</span>
-                            <span aria-hidden="true">·</span>
-                            <span
-                              className={
-                                sess.quality === 'stretch'
-                                  ? 'text-[#15803D] dark:text-[#4ADE80] font-medium'
-                                  : 'text-[#B45309] dark:text-[#FBBF24] font-medium'
-                              }
-                            >
-                              {sess.quality === 'stretch' ? 'Stretch' : 'Passive'}
+                          <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-4 sm:pl-0 pt-0.5 sm:pt-0">
+                            <span className="font-mono tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] sm:mr-1">
+                              {formatDurationHuman(sess.durationSeconds)}
                             </span>
-                            <span aria-hidden="true">·</span>
-                            <span>{modeLabel}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono tabular-nums">
-                              {formatTimeRange(sess.startedAt, sess.endedAt)}
-                            </span>
+                            <GlassButtonGroup
+                              size="sm"
+                              material="clear"
+                              aria-label={`Actions for ${bank?.name ?? 'session'}`}
+                            >
+                              <GlassButtonGroupItem
+                                onClick={() =>
+                                  launchBankInFocus(sess.projectId, undefined, sess.microGoal)
+                                }
+                                aria-label={`Continue ${bank?.name ?? 'session'}`}
+                                title="Continue in Focus Studio"
+                                className="!px-0 w-7"
+                              >
+                                <Play />
+                              </GlassButtonGroupItem>
+                              <GlassButtonGroupSeparator />
+                              <GlassButtonGroupItem
+                                onClick={() => openManualModal(sess)}
+                                aria-label={`Edit entry for ${bank?.name ?? 'bank'}`}
+                                title="Edit entry"
+                                className="!px-0 w-7"
+                              >
+                                <Pencil />
+                              </GlassButtonGroupItem>
+                              <GlassButtonGroupSeparator />
+                              <GlassButtonGroupItem
+                                onClick={() => setSessionToDelete(sess)}
+                                aria-label={`Delete entry for ${bank?.name ?? 'bank'}`}
+                                title="Delete entry"
+                                className="!px-0 w-7 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                              >
+                                <Trash2 />
+                              </GlassButtonGroupItem>
+                            </GlassButtonGroup>
                           </div>
-
-                          {sess.note ? (
-                            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4 pt-0.5 line-clamp-2 sm:line-clamp-1">
-                              {sess.note}
-                            </p>
-                          ) : null}
-                        </div>
-
-                        <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0 pl-4 sm:pl-0 pt-0.5 sm:pt-0">
-                          <span className="font-mono tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] sm:mr-2">
-                            {formatDurationHuman(sess.durationSeconds)}
-                          </span>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                launchBankInFocus(sess.projectId, undefined, sess.microGoal)
-                              }
-                              aria-label={`Continue ${bank?.name ?? 'session'}`}
-                              title="Continue in Focus Studio"
-                              className="p-2 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#1F5E4B] dark:hover:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
-                            >
-                              <Play className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openManualModal(sess)}
-                              aria-label={`Edit entry for ${bank?.name ?? 'bank'}`}
-                              className="p-2 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setSessionToDelete(sess)}
-                              aria-label={`Delete entry for ${bank?.name ?? 'bank'}`}
-                              className="p-2 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </GlassCard>
               </section>
             );
           })}

@@ -13,6 +13,9 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import type { AppView } from '../types/cadence';
 
 interface GuideDrawerProps {
@@ -54,19 +57,22 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="guide-drawer-title"
-      className="fixed inset-0 z-50 flex justify-end"
+      className="fixed inset-0 z-50 flex justify-end p-2.5 sm:p-3"
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/40"
+        className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Slide-over Panel */}
-      <div className="relative z-10 w-full max-w-md bg-white dark:bg-[#1C1B18] border-l border-[#E6E3DC] dark:border-[#2D2B26] h-full flex flex-col">
+      {/* Liquid Glass Slide-over Panel */}
+      <GlassCard
+        blur={18}
+        className="relative z-10 w-full max-w-md h-full !rounded-[30px] flex flex-col"
+      >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#E6E3DC] dark:border-[#2D2B26] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <BookOpen className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
             <h2
@@ -76,53 +82,38 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
               HourBank Guide &amp; Quick Help
             </h2>
           </div>
-          <button
-            type="button"
+          <GlassButton
+            size="sm"
+            material="clear"
+            icon={<X />}
             onClick={onClose}
             aria-label="Close guide"
-            className="p-1.5 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
+            className="w-8 !px-0 shrink-0"
+          />
         </div>
 
-        {/* Section Tabs */}
-        <div className="px-5 pt-3.5 pb-3 border-b border-[#E6E3DC] dark:border-[#2D2B26] shrink-0">
-          <div
-            role="tablist"
+        {/* Liquid Glass Section Tabs */}
+        <div className="px-5 pt-3.5 pb-3 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+          <GlassTabs
             aria-label="Guide topics"
-            className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]"
-          >
-            {(
-              [
-                { id: 'start', label: 'Start Here' },
-                { id: 'concepts', label: 'How It Works' },
-                { id: 'tips', label: 'Tips & Phone' },
-              ] as const
-            ).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === item.id}
-                onClick={() => setTab(item.id)}
-                className={`py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                  tab === item.id
-                    ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                    : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+            size="sm"
+            value={tab}
+            onValueChange={(next) => setTab(next as GuideTab)}
+            highlightClassName="bg-white dark:bg-[#2C2A24]"
+            className="w-full"
+            options={[
+              { value: 'start', label: 'Start Here' },
+              { value: 'concepts', label: 'How It Works' },
+              { value: 'tips', label: 'Tips & Phone' },
+            ]}
+          />
         </div>
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
           {tab === 'start' ? (
             <>
-              <div className="rounded-lg border border-[#1F5E4B]/25 dark:border-[#34A07B]/30 bg-[#1F5E4B]/[0.04] dark:bg-[#34A07B]/[0.08] p-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-2xl border border-[#1F5E4B]/25 dark:border-[#34A07B]/30 bg-[#1F5E4B]/[0.05] dark:bg-[#34A07B]/[0.09] p-3.5 flex items-center justify-between gap-3">
                 <div className="min-w-0 space-y-0.5">
                   <div className="text-xs font-semibold text-[#191816] dark:text-[#F2EFE9]">
                     New to HourBank?
@@ -131,17 +122,19 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                     Take the 5-step interactive walkthrough anytime.
                   </p>
                 </div>
-                <button
-                  type="button"
+                <GlassButton
+                  size="sm"
+                  material="tinted"
+                  icon={<Sparkles />}
+                  iconPosition="start"
                   onClick={() => {
                     onClose();
                     openTutorial();
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0"
+                  className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56] shrink-0"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Replay Tutorial</span>
-                </button>
+                  Replay Tutorial
+                </GlassButton>
               </div>
 
               <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
@@ -150,17 +143,16 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
               </p>
 
               {/* Step 1 */}
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] p-4 space-y-2.5">
+              <div className="rounded-2xl border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 bg-[#F8F7F4]/80 dark:bg-[#141311]/75 p-4 space-y-2.5">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   <Layers className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
-                  <span>1. Create a Mastery Bank</span>
+                  <span>1. Pick a Blueprint Mastery Bank</span>
                 </div>
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                  Group your projects or learning skills into categories and choose a finite hour
-                  target (<strong className="text-[#191816] dark:text-[#F2EFE9]">20h</strong> for a
-                  quick skill sprint, <strong className="text-[#191816] dark:text-[#F2EFE9]">50h</strong>{' '}
-                  for a project, or <strong className="text-[#191816] dark:text-[#F2EFE9]">100h</strong>{' '}
-                  for deep craft).
+                  Choose a guided timing blueprint (<strong className="text-[#191816] dark:text-[#F2EFE9]">20h</strong>{' '}
+                  for a New Skill or Client Outreach, <strong className="text-[#191816] dark:text-[#F2EFE9]">30h</strong>{' '}
+                  for a Project / MVP, or <strong className="text-[#191816] dark:text-[#F2EFE9]">50h</strong>{' '}
+                  for Deep Craft) with approachable 5h or 10h milestone sprints.
                 </p>
                 <button
                   type="button"
@@ -173,7 +165,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
               </div>
 
               {/* Step 2 */}
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] p-4 space-y-2.5">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-2.5">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   <Timer className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
                   <span>2. Start with 15m Starter, Stopwatch, or Pomodoro</span>
@@ -195,7 +187,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
               </div>
 
               {/* Step 3 */}
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] p-4 space-y-2.5">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-2.5">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   <Flame className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
                   <span>3. Finish with the 5-Second Wrap-Up</span>
@@ -209,13 +201,13 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
               </div>
 
               {/* Step 4 */}
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] p-4 space-y-2.5">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-2.5">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   <BarChart3 className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
                   <span>4. Track Logs &amp; Guilt-Free Insights</span>
                 </div>
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                  Inspect, edit, or export your history in <strong className="text-[#191816] dark:text-[#F2EFE9]">Time Log</strong>,
+                  Inspect, filter, or edit your history in <strong className="text-[#191816] dark:text-[#F2EFE9]">Time Log</strong>,
                   and watch your milestone sprints, Weekly Rhythm, Stretch Ratio, Bounce-Backs, and
                   estimated finish dates in <strong className="text-[#191816] dark:text-[#F2EFE9]">Insights</strong>.
                 </p>
@@ -243,7 +235,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
 
           {tab === 'concepts' ? (
             <div className="space-y-3.5">
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-1.5">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-1.5">
                 <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   Small-Area Progress Framing
                 </h3>
@@ -256,7 +248,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 </p>
               </div>
 
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-1.5">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-1.5">
                 <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   Small Milestone Sprints (5h, 10h, 20h)
                 </h3>
@@ -269,7 +261,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 </p>
               </div>
 
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-1.5">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-1.5">
                 <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   Purposeful Practice: Stretch vs. Passive
                 </h3>
@@ -284,7 +276,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 </p>
               </div>
 
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-1.5">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-1.5">
                 <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   Bounce-Backs &amp; Recovery Speed
                 </h3>
@@ -300,7 +292,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 </p>
               </div>
 
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-1.5">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-1.5">
                 <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   Next Tiny Step (Hemingway Bridge)
                 </h3>
@@ -315,7 +307,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
 
           {tab === 'tips' ? (
             <div className="space-y-3.5">
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] p-4 space-y-2">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   <ListChecks className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
                   <span>Logging Offline or Late-Night Blocks</span>
@@ -335,7 +327,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 </button>
               </div>
 
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] p-4 space-y-2">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   <Smartphone className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
                   <span>Using HourBank on Android &amp; Offline</span>
@@ -350,15 +342,14 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 </p>
               </div>
 
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] p-4 space-y-2">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   <Settings className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
-                  <span>Custom Intervals, Cloud Sync &amp; CSV</span>
+                  <span>Custom Intervals &amp; Cloud Sync</span>
                 </div>
                 <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
                   Customize Starter and Pomodoro durations, toggle dark mode, audio chimes, screen
-                  wake lock, or notifications, sign in with Google to sync across devices, or export
-                  all sessions to CSV anytime.
+                  wake lock, or notifications, and sign in with Google to sync across devices.
                 </p>
                 <button
                   type="button"
@@ -370,7 +361,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 </button>
               </div>
 
-              <div className="rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-2">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-black/[0.025] dark:bg-white/[0.04] p-4 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
                   <Sparkles className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
                   <span>Quick Keyboard Shortcuts (Desktop)</span>
@@ -405,7 +396,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
             </div>
           ) : null}
         </div>
-      </div>
+      </GlassCard>
     </div>
   );
 }

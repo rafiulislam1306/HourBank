@@ -56,21 +56,34 @@
 }
 
 .hb-studio-canvas {
+  position: relative;
+  isolation: isolate;
+  background-color: #F6F4EE;
+}
+
+.hb-studio-canvas::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-color: #F6F4EE;
   background-image:
     radial-gradient(64% 48% at 12% 6%, rgba(31, 94, 75, 0.11) 0%, rgba(31, 94, 75, 0) 70%),
     radial-gradient(52% 46% at 88% 10%, rgba(196, 152, 92, 0.12) 0%, rgba(196, 152, 92, 0) 68%),
     radial-gradient(58% 52% at 54% 94%, rgba(45, 118, 96, 0.08) 0%, rgba(45, 118, 96, 0) 72%);
-  background-attachment: fixed;
 }
 
 .dark .hb-studio-canvas {
+  background-color: #12110F;
+}
+
+.dark .hb-studio-canvas::before {
   background-color: #12110F;
   background-image:
     radial-gradient(62% 48% at 14% 8%, rgba(52, 160, 123, 0.16) 0%, rgba(52, 160, 123, 0) 68%),
     radial-gradient(50% 44% at 88% 12%, rgba(180, 128, 64, 0.12) 0%, rgba(180, 128, 64, 0) 66%),
     radial-gradient(58% 52% at 50% 96%, rgba(30, 110, 86, 0.13) 0%, rgba(30, 110, 86, 0) 70%);
-  background-attachment: fixed;
 }
 
 .no-scrollbar {

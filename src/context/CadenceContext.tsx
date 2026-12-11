@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -128,11 +129,8 @@ interface CadenceContextValue {
   sessions: TimeSession[];
   preferences: UserPreferences;
 
-  // Active Timer
+  // Active Timer (high-frequency ticking clock is isolated in useTimerClock())
   timerDraft: ActiveTimerDraft;
-  nowMs: number;
-  elapsedMs: number;
-  remainingMs: number | null;
   pendingWrapUp: PendingWrapUp | null;
   setTimerMode: (mode: TimerMode) => void;
   setTimerProject: (projectId: string) => void;
@@ -156,15 +154,18 @@ interface CadenceContextValue {
   updateCategory: (id: string, input: { name: string; color: string }) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
 
-  createBank: (input: {
-    name: string;
-    categoryId: string;
-    kind: BankKind;
-    color: string;
-    targetHours: number;
-    sprintHours: number;
-    nextTinyStep: string;
-  }) => Promise<MasteryBank>;
+  createBank: (
+    input: {
+      name: string;
+      categoryId: string;
+      kind: BankKind;
+      color: string;
+      targetHours: number;
+      sprintHours: number;
+      nextTinyStep: string;
+    },
+    options?: { silent?: boolean },
+  ) => Promise<MasteryBank>;
   updateBank: (
     id: string,
     input: {
@@ -222,12 +223,106 @@ interface CadenceContextValue {
   isTutorialOpen: boolean;
   openTutorial: () => void;
   closeTutorial: () => void;
-  toasts: ToastMessage[];
   pushToast: (text: string, tone?: ToastMessage['tone'], action?: ToastAction) => void;
-  dismissToast: (id: string) => void;
+  dismissToast: (id?: string) => void;
+}
+
+export interface TimerClockContextValue {
+  nowMs: number;
+  elapsedMs: number;
+  remainingMs: number | null;
 }
 
 const CadenceContext = createContext<CadenceContextValue | null>(null);
+const TimerClockContext = createContext<TimerClockContextValue | null>(null);
+
+interface TimerClockBridgeProps {
+  timerDraft: ActiveTimerDraft;
+  activeBankName: string | undefined;
+  onCountdownComplete: (completedAtMs: number) => void;
+  children: React.ReactNode;
+}
+
+function TimerClockBridge({
+  timerDraft,
+  activeBankName,
+  onCountdownComplete,
+  children,
+}: TimerClockBridgeProps) {
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const completionGuardRef = useRef<string | null>(null);
+
+  // Sync instantly whenever timerDraft transitions (start/pause/reset/cross-tab update)
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, [
+    timerDraft.status,
+    timerDraft.mode,
+    timerDraft.phase,
+    timerDraft.segmentStartedAt,
+    timerDraft.accumulatedMs,
+    timerDraft.targetDurationMs,
+  ]);
+
+  // Lightweight 250ms clock display tick + instant catch-up on phone wake / tab focus
+  useEffect(() => {
+    if (timerDraft.status !== 'running') return;
+    const syncClock = () => setNowMs(Date.now());
+    syncClock();
+    const id = window.setInterval(syncClock, 250);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncClock();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', syncClock);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', syncClock);
+    };
+  }, [timerDraft.status]);
+
+  const elapsedMs = useMemo(() => getElapsedMs(timerDraft, nowMs), [timerDraft, nowMs]);
+  const remainingMs = useMemo(() => getRemainingMs(timerDraft, nowMs), [timerDraft, nowMs]);
+
+  // Mirror active timer in browser tab title
+  useEffect(() => {
+    if (timerDraft.status === 'idle') {
+      document.title = 'HourBank — Mastery Bank & Deliberate Practice Studio';
+      return;
+    }
+    const displayMs = remainingMs !== null ? remainingMs : elapsedMs;
+    const clock = formatClock(displayMs, timerDraft.mode === 'stopwatch');
+    const label =
+      timerDraft.phase !== 'focus'
+        ? timerDraft.phase === 'long_break'
+          ? 'Long Break'
+          : 'Short Break'
+        : activeBankName ?? 'Focus';
+    document.title = `${clock} · ${label} — HourBank`;
+  }, [timerDraft.status, timerDraft.mode, timerDraft.phase, remainingMs, elapsedMs, activeBankName]);
+
+  // Detect countdown completion (15m Starter & Pomodoro)
+  useEffect(() => {
+    if (!isCountdownComplete(timerDraft, nowMs)) {
+      completionGuardRef.current = null;
+      return;
+    }
+    const guardKey = `${timerDraft.sessionOriginStartedAt}_${timerDraft.phase}_${timerDraft.cycleCount}`;
+    if (completionGuardRef.current === guardKey) return;
+    completionGuardRef.current = guardKey;
+    onCountdownComplete(nowMs);
+  }, [timerDraft, nowMs, onCountdownComplete]);
+
+  const clockValue = useMemo<TimerClockContextValue>(
+    () => ({ nowMs, elapsedMs, remainingMs }),
+    [nowMs, elapsedMs, remainingMs],
+  );
+
+  return <TimerClockContext.Provider value={clockValue}>{children}</TimerClockContext.Provider>;
+}
 
 function tsToMs(value: unknown, fallback: number): number {
   if (typeof value === 'number') return value;
@@ -257,7 +352,6 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   const [deviceAlerts, setDeviceAlerts] = useState<DeviceAlertSettings>(() =>
     loadDeviceAlertSettings(),
   );
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   // Manual modal & First-visit tutorial
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
@@ -287,7 +381,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     cloudSessions.length === 0 &&
     (guestData.banks.length > 0 || guestData.sessions.length > 0);
 
-  // Toast helpers (bridged to Liquid Glass GlassToaster)
+  // Toast helpers (bridged directly to Liquid Glass GlassToaster without redundant React state)
   const pushToast = useCallback(
     (text: string, tone: ToastMessage['tone'] = 'default', action?: ToastAction) => {
       const duration = tone === 'error' ? 6500 : action ? 6000 : 3800;
@@ -311,22 +405,16 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       } else {
         glassToast(text, options);
       }
-      const id = createEntityId('toast');
-      setToasts((prev) => [...prev.slice(-3), { id, text, tone, action }]);
-      window.setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, duration);
     },
     [],
   );
 
-  const dismissToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+  const dismissToast = useCallback((_id?: string) => {
     glassToast.dismiss();
   }, []);
 
-  // Apply theme class to <html> and sync Android/mobile status bar theme-color
-  useEffect(() => {
+  // Apply theme class to <html> before paint & child useEffects (so GlassLens/GlassLayer sample the new palette immediately)
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const isDark = preferences.theme === 'dark';
     if (isDark) {
@@ -520,16 +608,14 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     saveGuestWorkspace(guestData);
   }, [guestData]);
 
-  // Active Timer State (wall-clock persisted)
+  // Active Timer State (wall-clock persisted; 250ms tick isolated in TimerClockBridge)
   const [timerDraft, setTimerDraft] = useState<ActiveTimerDraft>(() => {
     const saved = loadActiveTimerDraft();
     if (saved) return saved;
     const firstActive = guestData.banks.find((b) => !b.archived)?.id ?? '';
     return createIdleTimerDraft('starter15', firstActive, loadLocalPreferences());
   });
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [pendingWrapUp, setPendingWrapUp] = useState<PendingWrapUp | null>(null);
-  const completionGuardRef = useRef<string | null>(null);
 
   // Keep timer projectId valid when banks change (e.g., switching to cloud or deleting bank)
   useEffect(() => {
@@ -556,7 +642,6 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           const parsed = JSON.parse(event.newValue) as ActiveTimerDraft;
           if (parsed && typeof parsed.mode === 'string' && typeof parsed.status === 'string') {
             setTimerDraft(parsed);
-            setNowMs(Date.now());
           }
         } else if (event.key === STORAGE_KEYS.PREFERENCES) {
           const parsed = sanitizePreferences(JSON.parse(event.newValue) as UserPreferences);
@@ -592,26 +677,6 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     saveDeviceAlertSettings(deviceAlerts);
   }, [deviceAlerts]);
-
-  // Lightweight 250ms clock display tick + instant catch-up on phone wake / tab focus
-  useEffect(() => {
-    if (timerDraft.status !== 'running') return;
-    const syncClock = () => setNowMs(Date.now());
-    syncClock();
-    const id = window.setInterval(syncClock, 250);
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        syncClock();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('focus', syncClock);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('focus', syncClock);
-    };
-  }, [timerDraft.status]);
 
   // Keep phone screen awake while timer is actively running (releases automatically on pause/stop/hide)
   useEffect(() => {
@@ -661,102 +726,86 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     };
   }, [timerDraft.status, deviceAlerts.keepScreenAwake]);
 
-  const elapsedMs = useMemo(() => getElapsedMs(timerDraft, nowMs), [timerDraft, nowMs]);
-  const remainingMs = useMemo(() => getRemainingMs(timerDraft, nowMs), [timerDraft, nowMs]);
-
-  // Mirror active timer in browser tab title
-  useEffect(() => {
-    if (timerDraft.status === 'idle') {
-      document.title = 'HourBank — Mastery Bank & Deliberate Practice Studio';
-      return;
-    }
-    const displayMs = remainingMs !== null ? remainingMs : elapsedMs;
-    const clock = formatClock(displayMs, timerDraft.mode === 'stopwatch');
-    const activeBank = banks.find((b) => b.id === timerDraft.projectId);
-    const label =
-      timerDraft.phase !== 'focus'
-        ? timerDraft.phase === 'long_break'
-          ? 'Long Break'
-          : 'Short Break'
-        : activeBank?.name ?? 'Focus';
-    document.title = `${clock} · ${label} — HourBank`;
-  }, [timerDraft.status, timerDraft.mode, timerDraft.phase, timerDraft.projectId, remainingMs, elapsedMs, banks]);
-
-  // Detect countdown completion (15m Starter & Pomodoro)
-  useEffect(() => {
-    if (!isCountdownComplete(timerDraft, nowMs)) {
-      completionGuardRef.current = null;
-      return;
-    }
-    const guardKey = `${timerDraft.sessionOriginStartedAt}_${timerDraft.phase}_${timerDraft.cycleCount}`;
-    if (completionGuardRef.current === guardKey) return;
-    completionGuardRef.current = guardKey;
-
-    if (preferences.soundEnabled) {
-      playStudioChime();
-      triggerCompletionVibration();
-    }
-
-    const activeBank = banks.find((b) => b.id === timerDraft.projectId);
-
-    // Break finished -> transition cleanly to next focus cycle
-    if (timerDraft.mode === 'pomodoro' && timerDraft.phase !== 'focus') {
-      const next = getNextPomodoroState(timerDraft.phase, timerDraft.cycleCount, preferences);
-      setTimerDraft(
-        createIdleTimerDraft('pomodoro', timerDraft.projectId, preferences, next.phase, next.cycleCount),
-      );
-      pushToast('Break complete. Ready for your next focus block.', 'success');
-      if (deviceAlerts.notificationsEnabled) {
-        void sendTimerNotification(
-          'Break Complete — HourBank',
-          `Ready for your next focus block${activeBank ? ` on ${activeBank.name}` : ''}.`,
-        );
+  // Handle countdown completion triggered from TimerClockBridge
+  const handleCountdownComplete = useCallback(
+    (completedAtMs: number) => {
+      if (preferences.soundEnabled) {
+        playStudioChime();
+        triggerCompletionVibration();
       }
-      return;
-    }
 
-    // Focus block finished -> open 5-second wrap-up prompt
-    const bank = activeBank;
-    const durationSeconds = Math.max(
-      1,
-      Math.round((timerDraft.targetDurationMs ?? elapsedMs) / 1000),
-    );
-    const endedAt = Date.now();
-    const startedAt = Math.min(endedAt - durationSeconds * 1000, timerDraft.sessionOriginStartedAt ?? endedAt - durationSeconds * 1000);
+      const activeBank = banks.find((b) => b.id === timerDraft.projectId);
 
-    let nextPomodoroPhase: ActiveTimerDraft['phase'] | undefined;
-    let nextCycleCount: number | undefined;
-    if (timerDraft.mode === 'pomodoro') {
-      const next = getNextPomodoroState('focus', timerDraft.cycleCount, preferences);
-      nextPomodoroPhase = next.phase;
-      nextCycleCount = next.cycleCount;
-    }
+      // Break finished -> transition cleanly to next focus cycle
+      if (timerDraft.mode === 'pomodoro' && timerDraft.phase !== 'focus') {
+        const next = getNextPomodoroState(timerDraft.phase, timerDraft.cycleCount, preferences);
+        setTimerDraft(
+          createIdleTimerDraft(
+            'pomodoro',
+            timerDraft.projectId,
+            preferences,
+            next.phase,
+            next.cycleCount,
+          ),
+        );
+        pushToast('Break complete. Ready for your next focus block.', 'success');
+        if (deviceAlerts.notificationsEnabled) {
+          void sendTimerNotification(
+            'Break Complete — HourBank',
+            `Ready for your next focus block${activeBank ? ` on ${activeBank.name}` : ''}.`,
+          );
+        }
+        return;
+      }
 
-    if (deviceAlerts.notificationsEnabled) {
-      const title =
-        timerDraft.mode === 'starter15'
-          ? `${preferences.starterMinutes}m Starter Complete — HourBank`
-          : 'Focus Block Complete — HourBank';
-      const body = bank
-        ? `${bank.name} is ready to bank—or tap Keep Going to stay in flow.`
-        : 'Your focus block is ready to bank.';
-      void sendTimerNotification(title, body);
-    }
+      // Focus block finished -> open 5-second wrap-up prompt
+      const bank = activeBank;
+      const elapsedAtFinish = getElapsedMs(timerDraft, completedAtMs);
+      const durationSeconds = Math.max(
+        1,
+        Math.round((timerDraft.targetDurationMs ?? elapsedAtFinish) / 1000),
+      );
+      const endedAt = Date.now();
+      const startedAt = Math.min(
+        endedAt - durationSeconds * 1000,
+        timerDraft.sessionOriginStartedAt ?? endedAt - durationSeconds * 1000,
+      );
 
-    setTimerDraft((prev) => pauseTimer(prev, endedAt));
-    setPendingWrapUp({
-      projectId: timerDraft.projectId,
-      categoryId: bank?.categoryId ?? categories[0]?.id ?? 'cat_default',
-      mode: timerDraft.mode,
-      microGoal: timerDraft.microGoal,
-      startedAt,
-      endedAt,
-      durationSeconds,
-      fromCompletion: true,
-      nextPomodoroPhase,
-      nextCycleCount,
-    });
-  }, [timerDraft, nowMs, preferences, deviceAlerts.notificationsEnabled, banks, categories, elapsedMs, pushToast]);
+      let nextPomodoroPhase: ActiveTimerDraft['phase'] | undefined;
+      let nextCycleCount: number | undefined;
+      if (timerDraft.mode === 'pomodoro') {
+        const next = getNextPomodoroState('focus', timerDraft.cycleCount, preferences);
+        nextPomodoroPhase = next.phase;
+        nextCycleCount = next.cycleCount;
+      }
+
+      if (deviceAlerts.notificationsEnabled) {
+        const title =
+          timerDraft.mode === 'starter15'
+            ? `${preferences.starterMinutes}m Starter Complete — HourBank`
+            : 'Focus Block Complete — HourBank';
+        const body = bank
+          ? `${bank.name} is ready to bank—or tap Keep Going to stay in flow.`
+          : 'Your focus block is ready to bank.';
+        void sendTimerNotification(title, body);
+      }
+
+      setTimerDraft((prev) => pauseTimer(prev, endedAt));
+      setPendingWrapUp({
+        projectId: timerDraft.projectId,
+        categoryId: bank?.categoryId ?? categories[0]?.id ?? 'cat_default',
+        mode: timerDraft.mode,
+        microGoal: timerDraft.microGoal,
+        startedAt,
+        endedAt,
+        durationSeconds,
+        fromCompletion: true,
+        nextPomodoroPhase,
+        nextCycleCount,
+      });
+    },
+    [timerDraft, preferences, deviceAlerts.notificationsEnabled, banks, categories, pushToast],
+  );
 
   // Timer actions
   const setTimerMode = useCallback(
@@ -793,13 +842,11 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       unlockStudioAudio();
     }
     const now = Date.now();
-    setNowMs(now);
     setTimerDraft((prev) => startTimer(prev, preferences, now));
   }, [timerDraft.projectId, timerDraft.phase, preferences, pushToast]);
 
   const pauseActiveTimer = useCallback(() => {
     const now = Date.now();
-    setNowMs(now);
     setTimerDraft((prev) => pauseTimer(prev, now));
   }, []);
 
@@ -970,15 +1017,18 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createBank = useCallback(
-    async (input: {
-      name: string;
-      categoryId: string;
-      kind: BankKind;
-      color: string;
-      targetHours: number;
-      sprintHours: number;
-      nextTinyStep: string;
-    }): Promise<MasteryBank> => {
+    async (
+      input: {
+        name: string;
+        categoryId: string;
+        kind: BankKind;
+        color: string;
+        targetHours: number;
+        sprintHours: number;
+        nextTinyStep: string;
+      },
+      options?: { silent?: boolean },
+    ): Promise<MasteryBank> => {
       const now = Date.now();
       const id = createEntityId('bank');
       const name = sanitizeText(input.name, LIMITS.BANK_NAME_MAX);
@@ -1023,7 +1073,9 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       } else {
         setGuestData((prev) => ({ ...prev, banks: [newBank, ...prev.banks] }));
       }
-      pushToast(`Created ${input.targetHours}h Mastery Bank "${name}".`, 'success');
+      if (!options?.silent) {
+        pushToast(`Created ${input.targetHours}h Mastery Bank "${name}".`, 'success');
+      }
       return newBank;
     },
     [uid, pushToast],
@@ -1093,7 +1145,13 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   );
 
   const setBankArchivedState = useCallback(
-    async (id: string, archived: boolean, bankName: string, showUndo: boolean) => {
+    async (
+      id: string,
+      archived: boolean,
+      bankName: string,
+      showUndo: boolean,
+      silent = false,
+    ) => {
       const now = Date.now();
       if (uid) {
         const path = `users/${uid}/projects/${id}`;
@@ -1113,18 +1171,20 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           ),
         }));
       }
-      pushToast(
-        archived ? `Archived "${bankName}".` : `Restored "${bankName}".`,
-        'default',
-        showUndo
-          ? {
-              label: 'Undo',
-              onClick: () => {
-                void setBankArchivedState(id, !archived, bankName, false);
-              },
-            }
-          : undefined,
-      );
+      if (!silent) {
+        pushToast(
+          archived ? `Archived "${bankName}".` : `Restored "${bankName}".`,
+          'default',
+          showUndo
+            ? {
+                label: 'Undo',
+                onClick: () => {
+                  void setBankArchivedState(id, !archived, bankName, false);
+                },
+              }
+            : undefined,
+        );
+      }
     },
     [uid, pushToast],
   );
@@ -1147,18 +1207,21 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       const sprintHours = Math.max(1, Math.round((source.sprintSizeMinutes / 60) * 10) / 10);
       const nextName = getNextRoundBankName(source.name, LIMITS.BANK_NAME_MAX);
 
-      const created = await createBank({
-        name: nextName,
-        categoryId: source.categoryId,
-        kind: source.kind,
-        color: source.color,
-        targetHours,
-        sprintHours,
-        nextTinyStep: source.nextTinyStep,
-      });
+      const created = await createBank(
+        {
+          name: nextName,
+          categoryId: source.categoryId,
+          kind: source.kind,
+          color: source.color,
+          targetHours,
+          sprintHours,
+          nextTinyStep: source.nextTinyStep,
+        },
+        { silent: true },
+      );
 
       if (!source.archived) {
-        await setBankArchivedState(source.id, true, source.name, false);
+        await setBankArchivedState(source.id, true, source.name, false, true);
       }
 
       if (timerDraft.status === 'idle') {
@@ -1435,12 +1498,10 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     [sessions, uid, pushToast, restoreDeletedSession],
   );
 
-  // Wrap-Up completion (saves session + updates project's Next Tiny Step + resets/advances timer)
+  // Wrap-Up completion (saves session + updates project's Next Tiny Step in one write + resets/advances timer)
   const completeWrapUp = useCallback(
     async (payload: { quality: SessionQuality; note: string; nextTinyStep: string }) => {
       if (!pendingWrapUp) return;
-      const bank = banks.find((b) => b.id === pendingWrapUp.projectId);
-      const nextStepClean = sanitizeText(payload.nextTinyStep, LIMITS.NEXT_TINY_STEP_MAX);
 
       await createManualSession({
         projectId: pendingWrapUp.projectId,
@@ -1451,30 +1512,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         startedAt: pendingWrapUp.startedAt,
         endedAt: pendingWrapUp.endedAt,
         durationSeconds: pendingWrapUp.durationSeconds,
+        nextTinyStep: payload.nextTinyStep,
       });
-
-      // Update the bank's Next Tiny Step if changed
-      if (bank && nextStepClean !== bank.nextTinyStep) {
-        const now = Date.now();
-        if (uid) {
-          const path = `users/${uid}/projects/${bank.id}`;
-          try {
-            await updateDoc(doc(db, path), {
-              nextTinyStep: nextStepClean,
-              updatedAt: serverTimestamp(),
-            });
-          } catch (error) {
-            handleFirestoreError(error, OperationType.UPDATE, path);
-          }
-        } else {
-          setGuestData((prev) => ({
-            ...prev,
-            banks: prev.banks.map((b) =>
-              b.id === bank.id ? { ...b, nextTinyStep: nextStepClean, updatedAtMs: now } : b,
-            ),
-          }));
-        }
-      }
 
       // Advance Pomodoro into break if completed naturally, otherwise reset to idle
       if (pendingWrapUp.nextPomodoroPhase && pendingWrapUp.nextCycleCount) {
@@ -1493,13 +1532,12 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
 
       setPendingWrapUp(null);
     },
-    [pendingWrapUp, banks, createManualSession, uid, preferences],
+    [pendingWrapUp, createManualSession, preferences],
   );
 
   const keepGoingFromWrapUp = useCallback(() => {
     if (!pendingWrapUp) return;
     const now = Date.now();
-    setNowMs(now);
     setTimerDraft((prev) => continueStarterAsStopwatch(prev, now));
     setPendingWrapUp(null);
     pushToast('Momentum unlocked — continuing in Stopwatch.', 'success');
@@ -1743,72 +1781,146 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     setIsTutorialOpen(false);
   }, []);
 
-  const value: CadenceContextValue = {
-    activeView,
-    setActiveView,
-    authReady,
-    user,
-    isCloudMode,
-    isLoadingData,
-    hasLocalDataToImport,
-    signInWithGoogle,
-    signOutUser,
-    importLocalToCloud,
-    dismissImportPrompt,
-    categories,
-    banks,
-    sessions,
-    preferences,
-    timerDraft,
-    nowMs,
-    elapsedMs,
-    remainingMs,
-    pendingWrapUp,
-    setTimerMode,
-    setTimerProject,
-    setTimerMicroGoal,
-    startOrResumeTimer,
-    pauseActiveTimer,
-    resetActiveTimer,
-    finishActiveTimer,
-    skipBreakPhase,
-    launchBankInFocus,
-    completeWrapUp,
-    keepGoingFromWrapUp,
-    discardWrapUp,
-    createCategory,
-    updateCategory,
-    deleteCategory,
-    createBank,
-    updateBank,
-    toggleArchiveBank,
-    startNextRoundBank,
-    deleteBank,
-    createManualSession,
-    updateSession,
-    deleteSession,
-    updatePreferences,
-    deviceAlerts,
-    updateDeviceAlerts,
-    toggleTheme,
-    resetGuestSampleData,
-    manualModalSession,
-    isManualModalOpen,
-    openManualModal,
-    closeManualModal,
-    isTutorialOpen,
-    openTutorial,
-    closeTutorial,
-    toasts,
-    pushToast,
-    dismissToast,
-  };
+  const activeBankName = useMemo(
+    () => banks.find((b) => b.id === timerDraft.projectId)?.name,
+    [banks, timerDraft.projectId],
+  );
 
-  return <CadenceContext.Provider value={value}>{children}</CadenceContext.Provider>;
+  const value = useMemo<CadenceContextValue>(
+    () => ({
+      activeView,
+      setActiveView,
+      authReady,
+      user,
+      isCloudMode,
+      isLoadingData,
+      hasLocalDataToImport,
+      signInWithGoogle,
+      signOutUser,
+      importLocalToCloud,
+      dismissImportPrompt,
+      categories,
+      banks,
+      sessions,
+      preferences,
+      timerDraft,
+      pendingWrapUp,
+      setTimerMode,
+      setTimerProject,
+      setTimerMicroGoal,
+      startOrResumeTimer,
+      pauseActiveTimer,
+      resetActiveTimer,
+      finishActiveTimer,
+      skipBreakPhase,
+      launchBankInFocus,
+      completeWrapUp,
+      keepGoingFromWrapUp,
+      discardWrapUp,
+      createCategory,
+      updateCategory,
+      deleteCategory,
+      createBank,
+      updateBank,
+      toggleArchiveBank,
+      startNextRoundBank,
+      deleteBank,
+      createManualSession,
+      updateSession,
+      deleteSession,
+      updatePreferences,
+      deviceAlerts,
+      updateDeviceAlerts,
+      toggleTheme,
+      resetGuestSampleData,
+      manualModalSession,
+      isManualModalOpen,
+      openManualModal,
+      closeManualModal,
+      isTutorialOpen,
+      openTutorial,
+      closeTutorial,
+      pushToast,
+      dismissToast,
+    }),
+    [
+      activeView,
+      authReady,
+      user,
+      isCloudMode,
+      isLoadingData,
+      hasLocalDataToImport,
+      signInWithGoogle,
+      signOutUser,
+      importLocalToCloud,
+      dismissImportPrompt,
+      categories,
+      banks,
+      sessions,
+      preferences,
+      timerDraft,
+      pendingWrapUp,
+      setTimerMode,
+      setTimerProject,
+      setTimerMicroGoal,
+      startOrResumeTimer,
+      pauseActiveTimer,
+      resetActiveTimer,
+      finishActiveTimer,
+      skipBreakPhase,
+      launchBankInFocus,
+      completeWrapUp,
+      keepGoingFromWrapUp,
+      discardWrapUp,
+      createCategory,
+      updateCategory,
+      deleteCategory,
+      createBank,
+      updateBank,
+      toggleArchiveBank,
+      startNextRoundBank,
+      deleteBank,
+      createManualSession,
+      updateSession,
+      deleteSession,
+      updatePreferences,
+      deviceAlerts,
+      updateDeviceAlerts,
+      toggleTheme,
+      resetGuestSampleData,
+      manualModalSession,
+      isManualModalOpen,
+      openManualModal,
+      closeManualModal,
+      isTutorialOpen,
+      openTutorial,
+      closeTutorial,
+      pushToast,
+      dismissToast,
+    ],
+  );
+
+  return (
+    <CadenceContext.Provider value={value}>
+      <TimerClockBridge
+        timerDraft={timerDraft}
+        activeBankName={activeBankName}
+        onCountdownComplete={handleCountdownComplete}
+      >
+        {children}
+      </TimerClockBridge>
+    </CadenceContext.Provider>
+  );
 }
 
 export function useCadence(): CadenceContextValue {
   const ctx = useContext(CadenceContext);
   if (!ctx) throw new Error('useCadence must be used inside CadenceProvider');
+  return ctx;
+}
+
+export function useTimerClock(): TimerClockContextValue {
+  const ctx = useContext(TimerClockContext);
+  if (!ctx) throw new Error('useTimerClock must be used inside CadenceProvider');
   return ctx;
 }

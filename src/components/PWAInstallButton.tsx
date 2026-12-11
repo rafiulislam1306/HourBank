@@ -1,6 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Download, Smartphone, X, Check } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
 
 interface PWAInstallButtonProps {
   variant?: 'sidebar' | 'settings';
@@ -9,15 +17,6 @@ interface PWAInstallButtonProps {
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'sidebar' }) => {
   const { isInstallable, isInstalled, isIOS, isAndroid, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
-
-  useEffect(() => {
-    if (!showGuide) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowGuide(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showGuide]);
 
   // Suppress ambient install button when already running in standalone app mode
   if (isInstalled) {
@@ -36,30 +35,34 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
   if (isInstallable) {
     if (variant === 'settings') {
       return (
-        <button
-          type="button"
+        <GlassButton
+          size="md"
+          material="tinted"
+          icon={<Download />}
+          iconPosition="start"
           onClick={() => void install()}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors whitespace-nowrap"
+          className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
         >
-          <Download className="w-3.5 h-3.5" />
-          <span>Install HourBank App</span>
-        </button>
+          Install HourBank App
+        </GlassButton>
       );
     }
 
     return (
-      <button
-        type="button"
+      <GlassButton
+        size="sm"
+        material="tinted"
+        icon={<Download />}
+        iconPosition="start"
         onClick={() => void install()}
-        className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors whitespace-nowrap"
+        className="w-full bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
       >
-        <Download className="w-3.5 h-3.5" />
-        <span>Install App</span>
-      </button>
+        Install App
+      </GlassButton>
     );
   }
 
-  // iOS Safari flow (beforeinstallprompt is not supported by WebKit)
+  // iOS Safari & Settings manual install guide flow
   if (isIOS || variant === 'settings') {
     const label = isIOS
       ? 'Install on iOS'
@@ -69,81 +72,81 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
 
     return (
       <>
-        <button
-          type="button"
+        <GlassButton
+          size={variant === 'settings' ? 'md' : 'sm'}
+          material="clear"
+          icon={<Smartphone className="text-[#1F5E4B] dark:text-[#34A07B]" />}
+          iconPosition="start"
           onClick={() => setShowGuide(true)}
-          className={
-            variant === 'settings'
-              ? 'inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap'
-              : 'w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#EBE8E1] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap'
-          }
+          className={variant === 'sidebar' ? 'w-full' : undefined}
         >
-          <Smartphone className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
-          <span>{label}</span>
-        </button>
+          {label}
+        </GlassButton>
 
-        {showGuide ? (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="pwa-guide-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+        <GlassDialog
+          open={showGuide}
+          onOpenChange={(next) => {
+            if (!next) setShowGuide(false);
+          }}
+        >
+          <GlassDialogContent
+            tint={0.86}
+            blur={20}
+            className="!w-[min(24rem,calc(100%-2rem))] !rounded-[32px] !p-6"
           >
-            <div className="w-full max-w-sm rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <h3
-                  id="pwa-guide-title"
-                  className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]"
-                >
-                  {isIOS ? 'Install HourBank on iPhone / iPad' : 'Install HourBank on Android'}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowGuide(false)}
-                  aria-label="Close install instructions"
-                  className="p-1.5 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E]"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {isIOS ? (
-                <ol className="list-decimal list-inside space-y-2 text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                  <li>
-                    Open HourBank in <strong className="text-[#191816] dark:text-[#F2EFE9]">Safari</strong>.
-                  </li>
-                  <li>
-                    Tap the <strong className="text-[#191816] dark:text-[#F2EFE9]">Share</strong> icon in the bottom toolbar.
-                  </li>
-                  <li>
-                    Scroll down and tap <strong className="text-[#191816] dark:text-[#F2EFE9]">Add to Home Screen</strong>.
-                  </li>
-                </ol>
-              ) : (
-                <ol className="list-decimal list-inside space-y-2 text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
-                  <li>
-                    Open HourBank in <strong className="text-[#191816] dark:text-[#F2EFE9]">Chrome on Android</strong>.
-                  </li>
-                  <li>
-                    Tap the <strong className="text-[#191816] dark:text-[#F2EFE9]">three-dot menu</strong> in the top right corner.
-                  </li>
-                  <li>
-                    Tap <strong className="text-[#191816] dark:text-[#F2EFE9]">Install app</strong> or{' '}
-                    <strong className="text-[#191816] dark:text-[#F2EFE9]">Add to Home screen</strong>.
-                  </li>
-                </ol>
-              )}
-
+            <div className="flex items-center justify-between gap-3">
+              <GlassDialogTitle className="!text-base">
+                {isIOS ? 'Install HourBank on iPhone / iPad' : 'Install HourBank on Android'}
+              </GlassDialogTitle>
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="w-full py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors"
+                aria-label="Close install instructions"
+                className="p-1.5 rounded-full text-current/60 hover:text-current hover:bg-current/10 transition-colors"
               >
-                Got it
+                <X className="w-4 h-4" />
               </button>
             </div>
-          </div>
-        ) : null}
+
+            {isIOS ? (
+              <ol className="list-decimal list-inside space-y-2 text-xs opacity-80 leading-relaxed">
+                <li>
+                  Open HourBank in <strong className="font-semibold">Safari</strong>.
+                </li>
+                <li>
+                  Tap the <strong className="font-semibold">Share</strong> icon in the bottom
+                  toolbar.
+                </li>
+                <li>
+                  Scroll down and tap <strong className="font-semibold">Add to Home Screen</strong>.
+                </li>
+              </ol>
+            ) : (
+              <ol className="list-decimal list-inside space-y-2 text-xs opacity-80 leading-relaxed">
+                <li>
+                  Open HourBank in <strong className="font-semibold">Chrome on Android</strong>.
+                </li>
+                <li>
+                  Tap the <strong className="font-semibold">three-dot menu</strong> in the top right
+                  corner.
+                </li>
+                <li>
+                  Tap <strong className="font-semibold">Install app</strong> or{' '}
+                  <strong className="font-semibold">Add to Home screen</strong>.
+                </li>
+              </ol>
+            )}
+
+            <GlassDialogFooter>
+              <GlassDialogClose
+                variant="solid"
+                className="!bg-[#1F5E4B] hover:!bg-[#184B3C] dark:!bg-[#1E6E56] dark:hover:!bg-[#248064] !text-white"
+              >
+                Got it
+              </GlassDialogClose>
+            </GlassDialogFooter>
+          </GlassDialogContent>
+        </GlassDialog>
       </>
     );
   }

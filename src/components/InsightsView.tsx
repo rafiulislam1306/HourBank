@@ -9,6 +9,7 @@ import {
 } from '../lib/masteryEngine';
 import { formatDurationHuman, formatHours } from '../lib/timerEngine';
 import { SprintBar } from './SprintBar';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 export function InsightsView() {
@@ -57,32 +58,34 @@ export function InsightsView() {
 
   if (sessions.length === 0) {
     return (
-      <div className="max-w-3xl mx-auto py-14 text-center space-y-4">
-        <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">
-          Guilt-Free Insights
-        </h1>
-        <p className="text-sm text-[#5F5B53] dark:text-[#A39E93] max-w-md mx-auto leading-relaxed">
-          Log your first session to unlock deliberate practice stretch ratios, recovery speed,
-          weekly rhythm, and your sprint milestone ledger.
-        </p>
-        <div className="flex justify-center">
-          <GlassButton
-            size="md"
-            material="tinted"
-            icon={<ArrowUpRight />}
-            iconPosition="end"
-            onClick={() => setActiveView('focus')}
-            className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
-          >
-            Open Focus Studio
-          </GlassButton>
-        </div>
+      <div className="max-w-3xl mx-auto py-12">
+        <GlassCard blur={10} className="px-6 py-12 text-center space-y-4">
+          <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">
+            Guilt-Free Insights
+          </h1>
+          <p className="text-sm text-[#5F5B53] dark:text-[#A39E93] max-w-md mx-auto leading-relaxed">
+            Log your first session to unlock deliberate practice stretch ratios, recovery speed,
+            weekly rhythm, and your sprint milestone ledger.
+          </p>
+          <div className="flex justify-center">
+            <GlassButton
+              size="md"
+              material="tinted"
+              icon={<ArrowUpRight />}
+              iconPosition="end"
+              onClick={() => setActiveView('focus')}
+              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+            >
+              Open Focus Studio
+            </GlassButton>
+          </div>
+        </GlassCard>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
+    <div className="max-w-5xl mx-auto space-y-7">
       {/* Header */}
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">
@@ -94,12 +97,14 @@ export function InsightsView() {
         </p>
       </div>
 
-      {/* 4-Column Monotonic & Recovery KPI Strip (Crisp 2x2 on Mobile/Tablet, 4-col on Desktop) */}
-      <section
+      {/* 4-Column Monotonic & Recovery Liquid Glass KPI Strip */}
+      <GlassCard
+        blur={8}
+        role="region"
         aria-label="Key insights summary"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#E6E3DC]/85 dark:bg-[#2D2B26]/85 rounded-2xl overflow-hidden border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 backdrop-blur-sm"
+        className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-black/[0.06] dark:divide-white/[0.08]"
       >
-        <div className="bg-white/90 dark:bg-[#1C1B18]/90 p-4 sm:p-5 space-y-1">
+        <div className="p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             Total Banked
           </div>
@@ -111,7 +116,7 @@ export function InsightsView() {
           </div>
         </div>
 
-        <div className="bg-white/90 dark:bg-[#1C1B18]/90 p-4 sm:p-5 space-y-1">
+        <div className="p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             Stretch Ratio
           </div>
@@ -123,7 +128,7 @@ export function InsightsView() {
           </div>
         </div>
 
-        <div className="bg-white/90 dark:bg-[#1C1B18]/90 p-4 sm:p-5 space-y-1">
+        <div className="p-4 sm:p-5 space-y-1">
           <div className="flex items-center gap-1.5 text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             <RefreshCw className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
             <span>Bounce-Backs</span>
@@ -136,7 +141,7 @@ export function InsightsView() {
           </div>
         </div>
 
-        <div className="bg-white/90 dark:bg-[#1C1B18]/90 p-4 sm:p-5 space-y-1">
+        <div className="p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             Recovery Speed
           </div>
@@ -155,12 +160,14 @@ export function InsightsView() {
                 : 'Building your rhythm'}
           </div>
         </div>
-      </section>
+      </GlassCard>
 
-      {/* Weekly Rhythm with Built-In Buffer Days (Emergency Reserves) */}
-      <section
+      {/* Weekly Rhythm with Built-In Buffer Days */}
+      <GlassCard
+        blur={8}
+        role="region"
         aria-label="Weekly rhythm and buffer days"
-        className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-4 sm:p-6 space-y-4"
+        className="p-5 sm:p-6 space-y-4"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="space-y-0.5">
@@ -187,7 +194,7 @@ export function InsightsView() {
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 sm:gap-2">
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
           {weeklyRhythm.days.map((d) => {
             const compactDuration =
               d.minutes >= 60
@@ -203,12 +210,12 @@ export function InsightsView() {
                       ? `${d.label}: Upcoming`
                       : `${d.label}: Buffer / rest day`
                 }
-                className={`min-w-0 rounded-lg px-1 sm:px-2 py-2 sm:py-2.5 text-center border transition-colors ${
+                className={`min-w-0 rounded-2xl px-1 sm:px-2 py-2 sm:py-2.5 text-center border transition-colors ${
                   d.hasSession
-                    ? 'border-[#1F5E4B]/30 dark:border-[#34A07B]/35 bg-[#1F5E4B]/[0.08] dark:bg-[#34A07B]/[0.14]'
+                    ? 'border-[#1F5E4B]/28 dark:border-[#34A07B]/35 bg-[#1F5E4B]/[0.09] dark:bg-[#34A07B]/[0.16]'
                     : d.isToday
-                      ? 'border-[#1F5E4B]/50 dark:border-[#34A07B]/50 bg-[#F8F7F4] dark:bg-[#141311]'
-                      : 'border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4]/60 dark:bg-[#141311]/60'
+                      ? 'border-[#1F5E4B]/45 dark:border-[#34A07B]/50 bg-black/[0.03] dark:bg-white/[0.06]'
+                      : 'border-black/[0.06] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03]'
                 }`}
               >
                 <div
@@ -227,12 +234,14 @@ export function InsightsView() {
             );
           })}
         </div>
-      </section>
+      </GlassCard>
 
       {/* Stretch vs. Passive Breakdown */}
-      <section
+      <GlassCard
+        blur={8}
+        role="region"
         aria-label="Stretch versus passive breakdown"
-        className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 space-y-4"
+        className="p-6 space-y-4"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
@@ -253,7 +262,7 @@ export function InsightsView() {
         <div
           role="img"
           aria-label={`${totals.stretchPct}% stretch work, ${totals.passivePct}% passive maintenance`}
-          className="h-3.5 w-full rounded-md overflow-hidden flex bg-[#EBE8E1] dark:bg-[#2A2823]"
+          className="h-3.5 w-full rounded-full overflow-hidden flex bg-black/[0.07] dark:bg-white/[0.09]"
         >
           <div
             className="h-full bg-[#15803D] dark:bg-[#34A07B] transition-all duration-300"
@@ -265,7 +274,7 @@ export function InsightsView() {
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-0 sm:divide-x divide-[#E6E3DC] dark:divide-[#2D2B26] pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-0 sm:divide-x divide-black/[0.06] dark:divide-white/[0.08] pt-1">
           <div className="flex items-center justify-between gap-3 text-sm sm:pr-6">
             <div className="flex items-center gap-2">
               <Flame className="w-4 h-4 text-[#15803D] dark:text-[#4ADE80] shrink-0" />
@@ -294,13 +303,15 @@ export function InsightsView() {
             </span>
           </div>
         </div>
-      </section>
+      </GlassCard>
 
       {/* Active Banks Progress & Rolling 30-Day Finish Projections */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section
+        <GlassCard
+          blur={8}
+          role="region"
           aria-label="Active banks pace and projections"
-          className="lg:col-span-7 rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 space-y-5"
+          className="lg:col-span-7 p-6 space-y-5"
         >
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
@@ -316,7 +327,7 @@ export function InsightsView() {
               No active Mastery Banks yet.
             </p>
           ) : (
-            <ul className="divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
+            <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
               {activeBankMetrics.map(({ bank, metrics }) => {
                 const weeklyPaceText =
                   metrics.rollingWeeklyHours > 0
@@ -369,12 +380,14 @@ export function InsightsView() {
               })}
             </ul>
           )}
-        </section>
+        </GlassCard>
 
         {/* Chronological Milestone Ledger */}
-        <section
+        <GlassCard
+          blur={8}
+          role="region"
           aria-label="Milestone ledger"
-          className="lg:col-span-5 rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 space-y-4"
+          className="lg:col-span-5 p-6 space-y-4"
         >
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
@@ -396,7 +409,7 @@ export function InsightsView() {
               </p>
             </div>
           ) : (
-            <ol className="divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
+            <ol className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
               {milestones.map((ev) => (
                 <li key={ev.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -432,7 +445,7 @@ export function InsightsView() {
               ))}
             </ol>
           )}
-        </section>
+        </GlassCard>
       </div>
     </div>
   );
