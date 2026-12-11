@@ -18,6 +18,8 @@ import { downloadCsvFile, serializeSessionsToCsv } from '../lib/csvExport';
 import { toLocalDateKey } from '../lib/masteryEngine';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PWAInstallButton } from './PWAInstallButton';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 
 type NumericPrefKey =
   | 'starterMinutes'
@@ -116,7 +118,7 @@ export function SettingsView() {
       </div>
 
       {/* Timer & Weekly Rhythm */}
-      <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5">
+      <section className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 space-y-5">
         <div className="space-y-0.5">
           <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
             Timer &amp; Weekly Rhythm
@@ -270,7 +272,7 @@ export function SettingsView() {
       </section>
 
       {/* Appearance & Audio */}
-      <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
+      <section className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 divide-y divide-[#E6E3DC]/80 dark:divide-[#2D2B26]/80">
         <div className="pb-4 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-0.5">
             <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
@@ -280,32 +282,17 @@ export function SettingsView() {
               Warm alabaster light mode or focused matte dark mode.
             </p>
           </div>
-          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]">
-            <button
-              type="button"
-              onClick={() => void updatePreferences({ theme: 'light' })}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors ${
-                preferences.theme === 'light'
-                  ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                  : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
-              }`}
-            >
-              <Sun className="w-3.5 h-3.5" />
-              <span>Light</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void updatePreferences({ theme: 'dark' })}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors ${
-                preferences.theme === 'dark'
-                  ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                  : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
-              }`}
-            >
-              <Moon className="w-3.5 h-3.5" />
-              <span>Dark</span>
-            </button>
-          </div>
+          <GlassTabs
+            size="md"
+            aria-label="Studio appearance"
+            value={preferences.theme}
+            onValueChange={(theme) => void updatePreferences({ theme: theme as 'light' | 'dark' })}
+            highlightClassName="bg-white dark:bg-[#2C2A24]"
+            options={[
+              { value: 'light', label: 'Light', icon: <Sun /> },
+              { value: 'dark', label: 'Dark', icon: <Moon /> },
+            ]}
+          />
         </div>
 
         <div className="py-4 flex flex-wrap items-center justify-between gap-4">
@@ -319,14 +306,15 @@ export function SettingsView() {
             </p>
           </div>
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
+            <GlassButton
+              size="sm"
+              material="clear"
+              icon={<Volume2 />}
+              iconPosition="start"
               onClick={() => playStudioChime()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
             >
-              <Volume2 className="w-3.5 h-3.5" />
-              <span>Preview</span>
-            </button>
+              Preview
+            </GlassButton>
             <button
               type="button"
               role="switch"
@@ -430,7 +418,7 @@ export function SettingsView() {
       </section>
 
       {/* Cloud Sync & Data Management */}
-      <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5">
+      <section className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -447,66 +435,73 @@ export function SettingsView() {
           </div>
 
           {isCloudMode ? (
-            <button
-              type="button"
+            <GlassButton
+              size="md"
+              material="clear"
+              icon={<LogOut />}
+              iconPosition="start"
               onClick={() => void signOutUser()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] transition-colors whitespace-nowrap"
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
-            </button>
+              Sign Out
+            </GlassButton>
           ) : (
-            <button
-              type="button"
+            <GlassButton
+              size="md"
+              material="tinted"
+              icon={<LogIn />}
+              iconPosition="start"
               onClick={() => void signInWithGoogle()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors whitespace-nowrap"
+              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
             >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>Sign in with Google</span>
-            </button>
+              Sign in with Google
+            </GlassButton>
           )}
         </div>
 
         {hasLocalDataToImport ? (
-          <div className="p-4 rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-xl bg-[#F8F7F4]/90 dark:bg-[#141311]/90 border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[#191816] dark:text-[#F2EFE9]">
               Your cloud account is empty, and you have local Mastery Banks saved in this browser.
             </p>
-            <button
-              type="button"
+            <GlassButton
+              size="sm"
+              material="tinted"
+              icon={<UploadCloud />}
+              iconPosition="start"
               onClick={() => void importLocalToCloud()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white whitespace-nowrap"
+              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
             >
-              <UploadCloud className="w-3.5 h-3.5" />
-              <span>Import Local Data</span>
-            </button>
+              Import Local Data
+            </GlassButton>
           </div>
         ) : null}
 
-        <div className="pt-3 border-t border-[#E6E3DC] dark:border-[#2D2B26] flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
+        <div className="pt-3 border-t border-[#E6E3DC]/80 dark:border-[#2D2B26]/80 flex flex-wrap items-center gap-2.5">
+          <GlassButton
+            size="md"
+            material="clear"
+            icon={<Download />}
+            iconPosition="start"
             onClick={handleExportAll}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export All Sessions (CSV)</span>
-          </button>
+            Export All Sessions (CSV)
+          </GlassButton>
 
           {!isCloudMode ? (
             <>
-              <button
-                type="button"
+              <GlassButton
+                size="md"
+                material="clear"
+                icon={<RotateCcw />}
+                iconPosition="start"
                 onClick={() => resetGuestSampleData(false)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Restore Sample Data</span>
-              </button>
+                Restore Sample Data
+              </GlassButton>
               <button
                 type="button"
                 onClick={() => setConfirmClearOpen(true)}
-                className="px-3.5 py-2 text-xs font-medium rounded-lg text-[#B91C1C] dark:text-[#F87171] hover:bg-[#B91C1C]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/40 transition-colors whitespace-nowrap"
+                className="px-3.5 py-2 text-xs font-medium rounded-full text-[#B91C1C] dark:text-[#F87171] hover:bg-[#B91C1C]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]/40 transition-colors whitespace-nowrap"
               >
                 Clear Local Workspace
               </button>
@@ -516,7 +511,7 @@ export function SettingsView() {
       </section>
 
       {/* Install on Android / Mobile App & Walkthrough */}
-      <section className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
+      <section className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 divide-y divide-[#E6E3DC]/80 dark:divide-[#2D2B26]/80">
         <div className="pb-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -546,14 +541,15 @@ export function SettingsView() {
               Insights.
             </p>
           </div>
-          <button
-            type="button"
+          <GlassButton
+            size="md"
+            material="clear"
+            icon={<BookOpen />}
+            iconPosition="start"
             onClick={openTutorial}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0"
           >
-            <BookOpen className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
-            <span>Replay Tutorial</span>
-          </button>
+            Replay Tutorial
+          </GlassButton>
         </div>
       </section>
 

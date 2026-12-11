@@ -17,6 +17,8 @@ import {
 import { downloadCsvFile, serializeSessionsToCsv } from '../lib/csvExport';
 import { ConfirmDialog } from './ConfirmDialog';
 import { StudioSelect, type StudioSelectOption } from './StudioSelect';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import type { SessionQuality, TimeSession, TrackingMode } from '../types/cadence';
 
 type DateRangeFilter = 'today' | '7d' | '30d' | 'all';
@@ -242,27 +244,30 @@ export function TimeLogView() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
+          <GlassButton
+            size="md"
+            material="clear"
+            icon={<Download />}
+            iconPosition="start"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
-          </button>
-          <button
-            type="button"
+            Export CSV
+          </GlassButton>
+          <GlassButton
+            size="md"
+            material="tinted"
+            icon={<Plus />}
+            iconPosition="start"
             onClick={() => openManualModal(null)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 transition-colors whitespace-nowrap shrink-0"
+            className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Log Time</span>
-          </button>
+            Log Time
+          </GlassButton>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-4 space-y-3">
+      <div className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8E897F] pointer-events-none" />
@@ -272,37 +277,23 @@ export function TimeLogView() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search banks, micro-goals, or notes..."
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] placeholder:text-[#8E897F] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B]"
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg bg-[#F8F7F4]/90 dark:bg-[#141311]/90 border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] placeholder:text-[#8E897F] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B]"
             />
           </div>
 
-          <div
-            role="group"
+          <GlassTabs
+            size="sm"
             aria-label="Date range filter"
-            className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]"
-          >
-            {(
-              [
-                ['today', 'Today'],
-                ['7d', '7d'],
-                ['30d', '30d'],
-                ['all', 'All'],
-              ] as [DateRangeFilter, string][]
-            ).map(([val, label]) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => setRangeFilter(val)}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap ${
-                  rangeFilter === val
-                    ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                    : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+            value={rangeFilter}
+            onValueChange={(val) => setRangeFilter(val as DateRangeFilter)}
+            highlightClassName="bg-white dark:bg-[#2C2A24]"
+            options={[
+              { value: 'today', label: 'Today' },
+              { value: '7d', label: '7d' },
+              { value: '30d', label: '30d' },
+              { value: 'all', label: 'All' },
+            ]}
+          />
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
@@ -372,22 +363,24 @@ export function TimeLogView() {
 
       {/* Grouped Ledger */}
       {groupedByDate.length === 0 ? (
-        <div className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] px-6 py-12 text-center space-y-3">
+        <div className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 px-6 py-12 text-center space-y-3">
           <p className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9]">
             No matching sessions found
           </p>
           <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
             Adjust your filters above or log a new session into one of your Mastery Banks.
           </p>
-          <div>
-            <button
-              type="button"
+          <div className="flex justify-center">
+            <GlassButton
+              size="md"
+              material="tinted"
+              icon={<Plus />}
+              iconPosition="start"
               onClick={() => openManualModal(null)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors"
+              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Log First Entry</span>
-            </button>
+              Log First Entry
+            </GlassButton>
           </div>
         </div>
       ) : (
@@ -409,7 +402,7 @@ export function TimeLogView() {
                   </span>
                 </div>
 
-                <ul className="rounded-xl overflow-hidden bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
+                <ul className="rounded-2xl overflow-hidden bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 divide-y divide-[#E6E3DC]/80 dark:divide-[#2D2B26]/80">
                   {daySessions.map((sess) => {
                     const bank = bankMap.get(sess.projectId);
                     const cat = categoryMap.get(bank?.categoryId ?? sess.categoryId);

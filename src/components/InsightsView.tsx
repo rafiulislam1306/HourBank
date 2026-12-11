@@ -9,6 +9,7 @@ import {
 } from '../lib/masteryEngine';
 import { formatDurationHuman, formatHours } from '../lib/timerEngine';
 import { SprintBar } from './SprintBar';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 export function InsightsView() {
   const { banks, sessions, preferences, setActiveView } = useCadence();
@@ -64,15 +65,17 @@ export function InsightsView() {
           Log your first session to unlock deliberate practice stretch ratios, recovery speed,
           weekly rhythm, and your sprint milestone ledger.
         </p>
-        <div>
-          <button
-            type="button"
+        <div className="flex justify-center">
+          <GlassButton
+            size="md"
+            material="tinted"
+            icon={<ArrowUpRight />}
+            iconPosition="end"
             onClick={() => setActiveView('focus')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors"
+            className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
           >
-            <span>Open Focus Studio</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </button>
+            Open Focus Studio
+          </GlassButton>
         </div>
       </div>
     );
@@ -94,9 +97,9 @@ export function InsightsView() {
       {/* 4-Column Monotonic & Recovery KPI Strip (Crisp 2x2 on Mobile/Tablet, 4-col on Desktop) */}
       <section
         aria-label="Key insights summary"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#E6E3DC] dark:bg-[#2D2B26] rounded-xl overflow-hidden border border-[#E6E3DC] dark:border-[#2D2B26]"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#E6E3DC]/85 dark:bg-[#2D2B26]/85 rounded-2xl overflow-hidden border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 backdrop-blur-sm"
       >
-        <div className="bg-white dark:bg-[#1C1B18] p-4 sm:p-5 space-y-1">
+        <div className="bg-white/90 dark:bg-[#1C1B18]/90 p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             Total Banked
           </div>
@@ -108,7 +111,7 @@ export function InsightsView() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#1C1B18] p-4 sm:p-5 space-y-1">
+        <div className="bg-white/90 dark:bg-[#1C1B18]/90 p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             Stretch Ratio
           </div>
@@ -120,7 +123,7 @@ export function InsightsView() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#1C1B18] p-4 sm:p-5 space-y-1">
+        <div className="bg-white/90 dark:bg-[#1C1B18]/90 p-4 sm:p-5 space-y-1">
           <div className="flex items-center gap-1.5 text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             <RefreshCw className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
             <span>Bounce-Backs</span>
@@ -133,7 +136,7 @@ export function InsightsView() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#1C1B18] p-4 sm:p-5 space-y-1">
+        <div className="bg-white/90 dark:bg-[#1C1B18]/90 p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             Recovery Speed
           </div>
@@ -157,7 +160,7 @@ export function InsightsView() {
       {/* Weekly Rhythm with Built-In Buffer Days (Emergency Reserves) */}
       <section
         aria-label="Weekly rhythm and buffer days"
-        className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-4 sm:p-6 space-y-4"
+        className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-4 sm:p-6 space-y-4"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="space-y-0.5">
@@ -229,7 +232,7 @@ export function InsightsView() {
       {/* Stretch vs. Passive Breakdown */}
       <section
         aria-label="Stretch versus passive breakdown"
-        className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-4"
+        className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 space-y-4"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
@@ -297,7 +300,7 @@ export function InsightsView() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section
           aria-label="Active banks pace and projections"
-          className="lg:col-span-7 rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-5"
+          className="lg:col-span-7 rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 space-y-5"
         >
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
@@ -371,7 +374,7 @@ export function InsightsView() {
         {/* Chronological Milestone Ledger */}
         <section
           aria-label="Milestone ledger"
-          className="lg:col-span-5 rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 space-y-4"
+          className="lg:col-span-5 rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 space-y-4"
         >
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">

@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { toast as glassToast } from '@/components/liquid-glass/glass-toast';
 import {
   getRedirectResult,
   onAuthStateChanged,
@@ -286,21 +287,42 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     cloudSessions.length === 0 &&
     (guestData.banks.length > 0 || guestData.sessions.length > 0);
 
-  // Toast helpers
+  // Toast helpers (bridged to Liquid Glass GlassToaster)
   const pushToast = useCallback(
     (text: string, tone: ToastMessage['tone'] = 'default', action?: ToastAction) => {
+      const duration = tone === 'error' ? 6500 : action ? 6000 : 3800;
+      const options = {
+        duration,
+        ...(action
+          ? {
+              action: {
+                label: action.label,
+                onAction: () => {
+                  action.onClick();
+                },
+              },
+            }
+          : {}),
+      };
+      if (tone === 'success') {
+        glassToast.success(text, options);
+      } else if (tone === 'error') {
+        glassToast.error(text, options);
+      } else {
+        glassToast(text, options);
+      }
       const id = createEntityId('toast');
       setToasts((prev) => [...prev.slice(-3), { id, text, tone, action }]);
-      const durationMs = tone === 'error' ? 6500 : action ? 6000 : 3600;
       window.setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, durationMs);
+      }, duration);
     },
     [],
   );
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
+    glassToast.dismiss();
   }, []);
 
   // Apply theme class to <html> and sync Android/mobile status bar theme-color

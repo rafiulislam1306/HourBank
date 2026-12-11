@@ -28,7 +28,9 @@ import {
 import { LIMITS } from '../lib/validation';
 import { SprintBar } from './SprintBar';
 import { ConfirmDialog } from './ConfirmDialog';
-import { StudioSelect, type StudioSelectOption } from './StudioSelect';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import { GlassSelect, type GlassSelectOption } from '@/components/liquid-glass/glass-select';
 import type { TimerMode, TimeSession } from '../types/cadence';
 
 export function FocusStudioView() {
@@ -97,19 +99,17 @@ export function FocusStudioView() {
   const bankMap = useMemo(() => new Map(banks.map((b) => [b.id, b])), [banks]);
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
-  const bankSelectOptions = useMemo<StudioSelectOption[]>(() => {
-    const opts: StudioSelectOption[] = [];
+  const bankSelectOptions = useMemo<GlassSelectOption[]>(() => {
+    const opts: GlassSelectOption[] = [];
     const seen = new Set<string>();
+    const makeLabel = (name: string, hours: number) => `${name} · ${hours}h`;
     for (const cat of categories) {
       const catBanks = activeBanks.filter((b) => b.categoryId === cat.id);
       for (const b of catBanks) {
         seen.add(b.id);
         opts.push({
           value: b.id,
-          label: b.name,
-          group: cat.name,
-          color: b.color,
-          meta: `${Math.round(b.targetTotalMinutes / 60)}h bank`,
+          label: makeLabel(b.name, Math.round(b.targetTotalMinutes / 60)),
         });
       }
     }
@@ -117,10 +117,7 @@ export function FocusStudioView() {
       if (!seen.has(b.id)) {
         opts.push({
           value: b.id,
-          label: b.name,
-          group: 'Uncategorized',
-          color: b.color,
-          meta: `${Math.round(b.targetTotalMinutes / 60)}h bank`,
+          label: makeLabel(b.name, Math.round(b.targetTotalMinutes / 60)),
         });
       }
     }
@@ -154,7 +151,7 @@ export function FocusStudioView() {
       ) {
         return;
       }
-      if (document.querySelector('[role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
 
       const target = e.target as HTMLElement | null;
       if (target) {
@@ -166,7 +163,7 @@ export function FocusStudioView() {
           tag === 'BUTTON' ||
           tag === 'A' ||
           target.isContentEditable ||
-          Boolean(target.closest('[role="combobox"], [role="listbox"], [role="tab"], button, a'))
+          Boolean(target.closest('[role="combobox"], [role="listbox"], [role="tab"], [role="radio"], button, a'))
         ) {
           return;
         }
@@ -201,10 +198,10 @@ export function FocusStudioView() {
 
   const clockText = formatClock(displayMs, timerDraft.mode === 'stopwatch');
 
-  const modeTabs: { id: TimerMode; label: string }[] = [
-    { id: 'starter15', label: `${preferences.starterMinutes}m Starter` },
-    { id: 'stopwatch', label: 'Stopwatch' },
-    { id: 'pomodoro', label: 'Pomodoro' },
+  const modeTabOptions: { value: TimerMode; label: string }[] = [
+    { value: 'starter15', label: `${preferences.starterMinutes}m Starter` },
+    { value: 'stopwatch', label: 'Stopwatch' },
+    { value: 'pomodoro', label: 'Pomodoro' },
   ];
 
   const primaryStartLabel = isPaused
@@ -227,15 +224,17 @@ export function FocusStudioView() {
           Start with an approachable 20h, 30h, or 50h bank broken into small milestone sprints
           (5h, 10h, or 20h). Zero streaks, zero missed-day guilt.
         </p>
-        <div className="pt-2">
-          <button
-            type="button"
+        <div className="pt-2 flex justify-center">
+          <GlassButton
+            size="lg"
+            material="tinted"
+            icon={<Plus />}
+            iconPosition="start"
             onClick={() => setActiveView('banks')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white transition-colors"
+            className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
           >
-            <Plus className="w-4 h-4" />
-            <span>Create Mastery Bank</span>
-          </button>
+            Create Mastery Bank
+          </GlassButton>
         </div>
       </div>
     );
@@ -266,7 +265,7 @@ export function FocusStudioView() {
         <div
           role="region"
           aria-label="Welcome back message"
-          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#1F5E4B]/[0.06] dark:bg-[#34A07B]/[0.1] border border-[#1F5E4B]/20 dark:border-[#34A07B]/25"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#1F5E4B]/[0.07] dark:bg-[#34A07B]/[0.12] backdrop-blur-sm border border-[#1F5E4B]/20 dark:border-[#34A07B]/25"
         >
           <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
             <Sparkles className="w-4 h-4 mt-0.5 sm:mt-0 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
@@ -289,21 +288,22 @@ export function FocusStudioView() {
               )}
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center justify-end gap-2 shrink-0">
             {timerDraft.mode !== 'starter15' ? (
-              <button
-                type="button"
+              <GlassButton
+                size="sm"
+                material="tinted"
                 onClick={() => setTimerMode('starter15')}
-                className="px-2.5 py-1 text-xs font-medium rounded-md bg-white dark:bg-[#1C1B18] border border-[#1F5E4B]/30 dark:border-[#34A07B]/35 text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
+                className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
               >
                 Use {preferences.starterMinutes}m Starter
-              </button>
+              </GlassButton>
             ) : null}
             <button
               type="button"
               onClick={() => setComebackDismissedForBank(comebackKey)}
               aria-label="Dismiss welcome back note"
-              className="p-1 rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              className="p-1.5 rounded-full text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -314,35 +314,19 @@ export function FocusStudioView() {
       {/* Primary Focal Anchor: Precision Timer Instrument */}
       <section
         aria-label="Focus timer instrument"
-        className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] p-6 sm:p-8 space-y-6"
+        className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 p-6 sm:p-8 space-y-6 shadow-[0_1px_2px_rgba(25,24,22,0.03)]"
       >
-        {/* Top Row: Segmented Mode Switch + Pomodoro/Phase Context */}
+        {/* Top Row: Liquid Glass Mode Switch + Pomodoro/Phase Context */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            role="tablist"
+          <GlassTabs
             aria-label="Timer mode"
-            className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto items-center gap-1 p-1 rounded-lg bg-[#F2F0EB] dark:bg-[#24221E]"
-          >
-            {modeTabs.map((tab) => {
-              const active = timerDraft.mode === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  role="tab"
-                  type="button"
-                  aria-selected={active}
-                  onClick={() => setTimerMode(tab.id)}
-                  className={`px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0 text-center ${
-                    active
-                      ? 'bg-white dark:bg-[#1C1B18] text-[#191816] dark:text-[#F2EFE9] shadow-xs'
-                      : 'text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+            size="md"
+            value={timerDraft.mode}
+            onValueChange={setTimerMode}
+            highlightClassName="bg-white dark:bg-[#2C2A24]"
+            options={modeTabOptions}
+            className="max-w-full"
+          />
 
           <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] font-mono tabular-nums">
             {timerDraft.mode === 'pomodoro' ? (
@@ -364,27 +348,24 @@ export function FocusStudioView() {
         {/* Selector + Next Tiny Step + Micro-Goal */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <div className="lg:col-span-7 space-y-4">
-            <div className="space-y-1.5">
-              <label
-                id="focus-bank-label"
-                htmlFor="focus-bank-select"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
-              >
-                Mastery Bank
-              </label>
-              <StudioSelect
-                id="focus-bank-select"
-                ariaLabelledBy="focus-bank-label"
-                value={selectedBank?.id ?? ''}
-                options={bankSelectOptions}
-                onChange={(nextId) => setTimerProject(nextId)}
-                placeholder="Select a Mastery Bank"
-              />
-            </div>
+            <GlassSelect
+              label={
+                <span className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+                  Mastery Bank
+                </span>
+              }
+              value={selectedBank?.id ?? ''}
+              onValueChange={(nextId) => {
+                if (nextId) setTimerProject(nextId);
+              }}
+              placeholder="Select a Mastery Bank"
+              options={bankSelectOptions}
+              className="!w-full"
+            />
 
             {/* Zero-Friction Re-Entry: Surfaced Next Tiny Step */}
             {selectedBank?.nextTinyStep ? (
-              <div className="flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26]">
+              <div className="flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#F8F7F4]/85 dark:bg-[#141311]/85 border border-[#E6E3DC] dark:border-[#2D2B26]">
                 <div className="flex items-start gap-2.5 min-w-0">
                   <CornerDownRight className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
                   <div className="min-w-0">
@@ -400,7 +381,7 @@ export function FocusStudioView() {
                   type="button"
                   onClick={() => setTimerMicroGoal(selectedBank.nextTinyStep)}
                   disabled={timerDraft.microGoal.trim() === selectedBank.nextTinyStep.trim()}
-                  className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] disabled:opacity-55 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0 self-center"
+                  className="px-2.5 py-1 text-[11px] font-medium rounded-full border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] disabled:opacity-55 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0 self-center"
                 >
                   {timerDraft.microGoal.trim() === selectedBank.nextTinyStep.trim()
                     ? 'In goal'
@@ -424,13 +405,13 @@ export function FocusStudioView() {
                 value={timerDraft.microGoal}
                 onChange={(e) => setTimerMicroGoal(e.target.value)}
                 placeholder="What obstacle will you tackle right now?"
-                className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] placeholder:text-[#8E897F] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B]"
+                className="w-full px-4 py-2.5 text-sm rounded-xl bg-[#F8F7F4]/85 dark:bg-[#141311]/85 border border-[#E6E3DC] dark:border-[#2D2B26] text-[#191816] dark:text-[#F2EFE9] placeholder:text-[#8E897F] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B]"
               />
             </div>
           </div>
 
-          {/* Right Column: Precision Clock Display & Tactile Controls */}
-          <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center lg:pl-6 lg:border-l border-[#E6E3DC] dark:border-[#2D2B26] space-y-5 py-2">
+          {/* Right Column: Precision Clock Display & Tactile Liquid Glass Controls */}
+          <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center lg:pl-6 lg:border-l border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 space-y-5 py-2">
             <div className="text-center lg:text-right">
               <div
                 data-testid="focus-clock-readout"
@@ -460,65 +441,69 @@ export function FocusStudioView() {
               ) : null}
             </div>
 
-            <div className="w-full sm:w-auto flex flex-wrap items-center justify-center lg:justify-end gap-2.5">
+            <div className="w-full sm:w-auto flex flex-wrap items-center justify-center lg:justify-end gap-3">
               {!isRunning ? (
-                <button
-                  type="button"
+                <GlassButton
+                  size="lg"
+                  material="tinted"
+                  icon={<Play className="fill-current" />}
+                  iconPosition="start"
                   onClick={startOrResumeTimer}
-                  className={`inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-medium rounded-lg text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#1C1B18] transition-colors whitespace-nowrap shrink-0 ${
-                    isIdle ? 'w-full sm:w-auto' : ''
-                  } ${
+                  className={`${isIdle ? 'w-full sm:w-auto' : ''} ${
                     isBreak
-                      ? 'bg-[#B45309] hover:bg-[#92400E]'
-                      : 'bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064]'
+                      ? 'bg-[#B45309] text-white'
+                      : 'bg-[#1F5E4B] text-white dark:bg-[#1E6E56]'
                   }`}
                 >
-                  <Play className="w-4 h-4 fill-current" />
-                  <span>{primaryStartLabel}</span>
-                </button>
+                  {primaryStartLabel}
+                </GlassButton>
               ) : (
-                <button
-                  type="button"
+                <GlassButton
+                  size="lg"
+                  material="tinted"
+                  icon={<Pause />}
+                  iconPosition="start"
                   onClick={pauseActiveTimer}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-medium rounded-lg bg-[#191816] hover:bg-[#2F2D29] dark:bg-[#F2EFE9] dark:hover:bg-[#DFDBD2] text-white dark:text-[#141311] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 transition-colors whitespace-nowrap shrink-0"
+                  className="bg-[#191816] text-white dark:bg-[#F2EFE9] dark:text-[#141311]"
                 >
-                  <Pause className="w-4 h-4" />
-                  <span>Pause</span>
-                </button>
+                  Pause
+                </GlassButton>
               )}
 
               {!isIdle && !isBreak ? (
-                <button
-                  type="button"
+                <GlassButton
+                  size="lg"
+                  material="clear"
+                  icon={<Check />}
+                  iconPosition="start"
                   onClick={finishActiveTimer}
-                  className="inline-flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-lg border border-[#1F5E4B] dark:border-[#34A07B] text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#1F5E4B]/8 dark:hover:bg-[#34A07B]/12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0"
                 >
-                  <Check className="w-4 h-4" />
-                  <span>Finish &amp; Save</span>
-                </button>
+                  Finish &amp; Save
+                </GlassButton>
               ) : null}
 
               {isBreak ? (
-                <button
-                  type="button"
+                <GlassButton
+                  size="lg"
+                  material="clear"
+                  icon={<SkipForward />}
+                  iconPosition="start"
                   onClick={skipBreakPhase}
-                  className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0"
                 >
-                  <SkipForward className="w-4 h-4" />
-                  <span>Skip Break</span>
-                </button>
+                  Skip Break
+                </GlassButton>
               ) : null}
 
               {!isIdle ? (
-                <button
-                  type="button"
+                <GlassButton
+                  size="lg"
+                  material="clear"
+                  icon={<RotateCcw />}
                   onClick={handleRequestReset}
                   aria-label="Reset timer"
                   title="Discard and reset timer"
-                  className="p-3 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171] hover:border-[#B91C1C]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
+                  className="w-12 !px-0"
+                />
               ) : null}
             </div>
           </div>
@@ -528,7 +513,7 @@ export function FocusStudioView() {
       {/* Calm 3-Metric Studio Strip (Single Hairline Surface, No Nested Card Sandwiches) */}
       <section
         aria-label="Today summary"
-        className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E6E3DC] dark:divide-[#2D2B26] rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26]"
+        className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E6E3DC]/90 dark:divide-[#2D2B26]/90 rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90"
       >
         <div className="p-5 space-y-1">
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
@@ -627,7 +612,7 @@ export function FocusStudioView() {
         </div>
 
         {todaySessions.length === 0 ? (
-          <div className="rounded-xl bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] px-6 py-10 text-center space-y-2">
+          <div className="rounded-2xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 px-6 py-10 text-center space-y-2">
             <p className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9]">
               A clean page for today
             </p>
@@ -637,7 +622,7 @@ export function FocusStudioView() {
             </p>
           </div>
         ) : (
-          <ul className="rounded-xl overflow-hidden bg-white dark:bg-[#1C1B18] border border-[#E6E3DC] dark:border-[#2D2B26] divide-y divide-[#E6E3DC] dark:divide-[#2D2B26]">
+          <ul className="rounded-2xl overflow-hidden bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 divide-y divide-[#E6E3DC]/90 dark:divide-[#2D2B26]/90">
             {todaySessions.map((sess) => {
               const bank = bankMap.get(sess.projectId);
               const cat = categoryMap.get(bank?.categoryId ?? sess.categoryId);

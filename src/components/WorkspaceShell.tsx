@@ -27,6 +27,12 @@ import { SettingsView } from './SettingsView';
 import { PWAInstallButton } from './PWAInstallButton';
 import { GuideDrawer } from './GuideDrawer';
 import { HourBankLogo, HourBankMark } from './HourBankLogo';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+} from '@/components/liquid-glass/glass-button-group';
 import type { AppView } from '../types/cadence';
 
 const NAV_ITEMS: {
@@ -134,10 +140,10 @@ export function WorkspaceShell() {
                 type="button"
                 onClick={() => handleSelectNav(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#EBE8E1] dark:bg-[#26241F] text-[#191816] dark:text-[#F2EFE9]'
-                    : 'text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#F2F0EB] dark:hover:bg-[#201E1A] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
+                    ? 'bg-[#1F5E4B]/[0.09] dark:bg-[#34A07B]/[0.14] text-[#191816] dark:text-[#F2EFE9]'
+                    : 'text-[#5F5B53] dark:text-[#A39E93] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-[#191816] dark:hover:text-[#F2EFE9]'
                 }`}
               >
                 <Icon
@@ -153,7 +159,7 @@ export function WorkspaceShell() {
 
         {/* Quiet Persistent Mini Active Timer when navigating away from Focus Studio */}
         {showMiniTimer ? (
-          <div className="mx-3 p-3.5 rounded-lg bg-[#F8F7F4] dark:bg-[#141311] border border-[#E6E3DC] dark:border-[#2D2B26] space-y-2">
+          <div className="mx-3 p-3.5 rounded-xl bg-[#F8F7F4]/90 dark:bg-[#141311]/90 border border-[#E6E3DC] dark:border-[#2D2B26] space-y-2">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
@@ -190,14 +196,14 @@ export function WorkspaceShell() {
       </div>
 
       {/* Sidebar Help, Install & Account / Cloud Sync Footer */}
-      <div className="p-3 border-t border-[#E6E3DC] dark:border-[#2D2B26] space-y-2">
+      <div className="p-3 border-t border-[#E6E3DC]/80 dark:border-[#2D2B26]/80 space-y-2">
         <button
           type="button"
           onClick={() => {
             setMobileNavOpen(false);
             setGuideOpen(true);
           }}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-xl text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
         >
           <HelpCircle className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
           <span>Guide &amp; Quick Help</span>
@@ -218,29 +224,31 @@ export function WorkspaceShell() {
               onClick={() => void signOutUser()}
               aria-label="Sign out"
               title="Sign out"
-              className="p-1.5 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 shrink-0"
+              className="p-1.5 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-black/[0.04] dark:hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 shrink-0"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
         ) : (
-          <button
-            type="button"
+          <GlassButton
+            size="sm"
+            material="clear"
+            icon={<LogIn className="text-[#1F5E4B] dark:text-[#34A07B]" />}
+            iconPosition="start"
             onClick={() => void signInWithGoogle()}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-[#F8F7F4] dark:bg-[#141311] text-[#191816] dark:text-[#F2EFE9] hover:bg-[#EBE8E1] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap"
+            className="w-full"
           >
-            <LogIn className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
-            <span>Sign in for Cloud Sync</span>
-          </button>
+            Sign in for Cloud Sync
+          </GlassButton>
         )}
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F8F7F4] dark:bg-[#141311] text-[#191816] dark:text-[#F2EFE9]">
+    <div className="min-h-screen flex hb-studio-canvas text-[#191816] dark:text-[#F2EFE9]">
       {/* Fixed Desktop Sidebar (256px) */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white dark:bg-[#1C1B18] border-r border-[#E6E3DC] dark:border-[#2D2B26]">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white/80 dark:bg-[#1A1916]/82 backdrop-blur-md border-r border-[#E6E3DC]/90 dark:border-[#2D2B26]/90">
         {sidebarContent}
       </aside>
 
@@ -248,11 +256,11 @@ export function WorkspaceShell() {
       {mobileNavOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/40"
+            className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-64 max-w-[80vw] bg-white dark:bg-[#1C1B18] border-r border-[#E6E3DC] dark:border-[#2D2B26] h-full">
+          <aside className="relative z-10 w-64 max-w-[80vw] bg-white/92 dark:bg-[#1A1916]/94 backdrop-blur-md border-r border-[#E6E3DC] dark:border-[#2D2B26] h-full">
             {sidebarContent}
           </aside>
         </div>
@@ -260,14 +268,14 @@ export function WorkspaceShell() {
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
-        {/* Top Bar Contract: Breadcrumb on Left, 2 concise single-line actions on Right */}
-        <header className="sticky top-0 z-30 h-14 flex items-center justify-between gap-2 sm:gap-4 px-4 sm:px-8 bg-[#F8F7F4]/95 dark:bg-[#141311]/95 backdrop-blur-xs border-b border-[#E6E3DC] dark:border-[#2D2B26]">
+        {/* Top Bar: Breadcrumb on Left, Liquid Glass CTA + Grouped Utility Tools on Right */}
+        <header className="sticky top-0 z-30 h-16 flex items-center justify-between gap-2 sm:gap-4 px-4 sm:px-8 bg-[#F8F7F4]/78 dark:bg-[#141311]/78 backdrop-blur-md border-b border-[#E6E3DC]/80 dark:border-[#2D2B26]/80">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden p-2 -ml-2 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#EBE8E1] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40"
+              className="lg:hidden p-2 -ml-2 rounded-lg text-[#5F5B53] dark:text-[#A39E93] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -282,79 +290,85 @@ export function WorkspaceShell() {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             {showMiniTimer ? (
-              <button
-                type="button"
+              <GlassButton
+                size="md"
+                material="clear"
+                icon={<Timer className="text-[#1F5E4B] dark:text-[#34A07B]" />}
+                iconPosition="start"
                 onClick={() => handleSelectNav('focus')}
                 aria-label={`Return to active timer (${miniClock})`}
                 title={`Active timer on ${activeTimerBank?.name ?? 'Focus Studio'}`}
-                className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono tabular-nums font-semibold rounded-lg border border-[#1F5E4B]/35 dark:border-[#34A07B]/40 bg-[#1F5E4B]/[0.07] dark:bg-[#34A07B]/[0.12] text-[#1F5E4B] dark:text-[#34A07B] hover:bg-[#1F5E4B]/[0.12] dark:hover:bg-[#34A07B]/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors whitespace-nowrap shrink-0"
+                className="lg:hidden font-mono tabular-nums !px-3"
               >
-                <Timer className="w-3.5 h-3.5 shrink-0" />
-                <span>{miniClock}</span>
-              </button>
+                {miniClock}
+              </GlassButton>
             ) : null}
 
-            <button
-              type="button"
+            <GlassButton
+              size="md"
+              material="tinted"
+              icon={<Plus />}
+              iconPosition="start"
               onClick={() => openManualModal(null)}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 dark:focus-visible:ring-[#34A07B]/50 transition-colors whitespace-nowrap shrink-0"
+              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56] !px-4"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Log Time</span>
-            </button>
+              Log Time
+            </GlassButton>
 
-            <button
-              type="button"
-              onClick={() => setGuideOpen(true)}
-              aria-label="Open guide and help"
-              title="Guide & Quick Help"
-              className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors shrink-0"
+            <GlassButtonGroup
+              size="md"
+              material="clear"
+              aria-label="Workspace tools"
             >
-              <HelpCircle className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={preferences.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={preferences.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="p-2 rounded-lg border border-[#E6E3DC] dark:border-[#2D2B26] bg-white dark:bg-[#1C1B18] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#191816] dark:hover:text-[#F2EFE9] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors shrink-0"
-            >
-              {preferences.theme === 'dark' ? (
-                <Sun className="w-4 h-4" />
-              ) : (
-                <Moon className="w-4 h-4" />
-              )}
-            </button>
+              <GlassButtonGroupItem
+                onClick={() => setGuideOpen(true)}
+                aria-label="Open guide and help"
+                title="Guide & Quick Help"
+                className="!px-0 w-8"
+              >
+                <HelpCircle />
+              </GlassButtonGroupItem>
+              <GlassButtonGroupSeparator />
+              <GlassButtonGroupItem
+                onClick={toggleTheme}
+                aria-label={preferences.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={preferences.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="!px-0 w-8"
+              >
+                {preferences.theme === 'dark' ? <Sun /> : <Moon />}
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
           </div>
         </header>
 
         {/* Optional Local-to-Cloud Migration Prompt when signing into a fresh cloud account */}
         {hasLocalDataToImport ? (
           <div className="px-4 sm:px-8 pt-4">
-            <div className="max-w-5xl mx-auto px-4 py-3 rounded-lg bg-white dark:bg-[#1C1B18] border border-[#1F5E4B]/30 dark:border-[#34A07B]/35 flex flex-wrap items-center justify-between gap-3">
+            <div className="max-w-5xl mx-auto px-4 py-3 rounded-xl bg-white/86 dark:bg-[#1C1B18]/86 backdrop-blur-sm border border-[#1F5E4B]/30 dark:border-[#34A07B]/35 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-[#191816] dark:text-[#F2EFE9]">
                 Your cloud workspace is fresh. Would you like to import your local Mastery Banks and
                 sessions into your Google account?
               </p>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
+              <div className="flex items-center gap-2.5 shrink-0">
+                <GlassButton
+                  size="sm"
+                  material="clear"
                   onClick={dismissImportPrompt}
-                  className="px-3 py-1.5 text-xs font-medium rounded-md text-[#5F5B53] dark:text-[#A39E93] hover:bg-[#F2F0EB] dark:hover:bg-[#24221E] whitespace-nowrap"
                 >
                   Start Empty
-                </button>
-                <button
-                  type="button"
+                </GlassButton>
+                <GlassButton
+                  size="sm"
+                  material="tinted"
+                  icon={<UploadCloud />}
+                  iconPosition="start"
                   onClick={() => void importLocalToCloud()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white whitespace-nowrap"
+                  className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
                 >
-                  <UploadCloud className="w-3.5 h-3.5" />
-                  <span>Import Local Data</span>
-                </button>
+                  Import Local Data
+                </GlassButton>
               </div>
             </div>
           </div>
@@ -397,7 +411,7 @@ export function WorkspaceShell() {
         {/* Android / Mobile Bottom Navigation Bar */}
         <nav
           aria-label="Mobile workspace navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C1B18]/95 backdrop-blur-xs border-t border-[#E6E3DC] dark:border-[#2D2B26] pb-[env(safe-area-inset-bottom)]"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/88 dark:bg-[#1A1916]/90 backdrop-blur-md border-t border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 pb-[env(safe-area-inset-bottom)]"
         >
           <div className="grid grid-cols-5 h-16">
             {NAV_ITEMS.map((item) => {
