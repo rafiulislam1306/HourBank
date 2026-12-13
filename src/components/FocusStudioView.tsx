@@ -330,49 +330,51 @@ export function FocusStudioView() {
         <StudioCard
           role="region"
           aria-label="Welcome back message"
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 !rounded-2xl"
+          className="flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3 !rounded-2xl"
         >
-          <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
-            <Sparkles className="w-4 h-4 mt-0.5 sm:mt-0 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
-            <p className="text-xs text-[#191816] dark:text-[#F2EFE9] leading-relaxed">
-              {overallMissedDays !== null ? (
-                <>
-                  <span className="font-semibold">Back after {overallMissedDays} days</span> — zero
-                  catch-up owed. Just{' '}
-                  <span className="font-mono font-semibold">{preferences.starterMinutes}m</span>{' '}
-                  counts as a full Bounce-Back.
-                </>
-              ) : (
-                <>
-                  <span className="font-semibold">
-                    Returning to {selectedBank?.name ?? 'this bank'} after {bankPausedDays} days
-                  </span>{' '}
-                  — zero catch-up owed. Start with just{' '}
-                  <span className="font-mono font-semibold">{preferences.starterMinutes}m</span>.
-                </>
-              )}
-            </p>
-          </div>
-          <div className="flex items-center justify-end gap-2 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 min-w-0 flex-1">
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+              <Sparkles className="w-4 h-4 mt-0.5 sm:mt-0 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
+              <p className="text-xs text-[#191816] dark:text-[#F2EFE9] leading-relaxed">
+                {overallMissedDays !== null ? (
+                  <>
+                    <span className="font-semibold">Back after {overallMissedDays} days</span> —
+                    zero catch-up owed. Just{' '}
+                    <span className="font-mono font-semibold">{preferences.starterMinutes}m</span>{' '}
+                    counts as a full Bounce-Back.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-semibold">
+                      Returning to {selectedBank?.name ?? 'this bank'} after {bankPausedDays} days
+                    </span>{' '}
+                    — zero catch-up owed. Start with just{' '}
+                    <span className="font-mono font-semibold">{preferences.starterMinutes}m</span>.
+                  </>
+                )}
+              </p>
+            </div>
             {timerDraft.mode !== 'starter15' ? (
-              <GlassButton
-                size="sm"
-                material="tinted"
-                onClick={() => setTimerMode('starter15')}
-                className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
-              >
-                Use {preferences.starterMinutes}m Starter
-              </GlassButton>
+              <div className="pl-6 sm:pl-0 shrink-0">
+                <GlassButton
+                  size="sm"
+                  material="tinted"
+                  onClick={() => setTimerMode('starter15')}
+                  className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+                >
+                  Use {preferences.starterMinutes}m Starter
+                </GlassButton>
+              </div>
             ) : null}
-            <GlassButton
-              size="sm"
-              material="tinted"
-              icon={<X />}
-              onClick={() => setComebackDismissedForBank(comebackKey)}
-              aria-label="Dismiss welcome back note"
-              className={`w-7 !h-7 !px-0 ${SECONDARY_GLASS_BTN}`}
-            />
           </div>
+          <GlassButton
+            size="sm"
+            material="tinted"
+            icon={<X />}
+            onClick={() => setComebackDismissedForBank(comebackKey)}
+            aria-label="Dismiss welcome back note"
+            className={`shrink-0 w-7 !h-7 !px-0 ${SECONDARY_GLASS_BTN}`}
+          />
         </StudioCard>
       ) : null}
 
@@ -504,7 +506,11 @@ export function FocusStudioView() {
               ) : null}
             </div>
 
-            <div className="w-full sm:w-auto flex flex-wrap items-center justify-center lg:justify-end gap-3">
+            <div
+              className={`w-full sm:w-auto flex items-center justify-center lg:justify-end ${
+                isIdle ? 'flex-wrap gap-3' : 'flex-nowrap gap-2 sm:gap-2.5'
+              }`}
+            >
               {!isRunning ? (
                 <GlassButton
                   size="lg"
@@ -512,7 +518,9 @@ export function FocusStudioView() {
                   icon={<Play className="fill-current" />}
                   iconPosition="start"
                   onClick={startOrResumeTimer}
-                  className={`whitespace-nowrap ${isIdle ? 'w-full sm:w-auto' : ''} ${
+                  className={`whitespace-nowrap ${
+                    isIdle ? 'w-full sm:w-auto' : '!px-3.5 sm:!px-5 !text-[14px] sm:!text-[15px]'
+                  } ${
                     isBreak
                       ? 'bg-[#B45309] text-white'
                       : 'bg-[#1F5E4B] text-white dark:bg-[#1E6E56]'
@@ -527,7 +535,7 @@ export function FocusStudioView() {
                   icon={<Pause />}
                   iconPosition="start"
                   onClick={pauseActiveTimer}
-                  className="whitespace-nowrap bg-[#191816] text-white dark:bg-[#F2EFE9] dark:text-[#141311]"
+                  className="whitespace-nowrap !px-3.5 sm:!px-5 !text-[14px] sm:!text-[15px] bg-[#191816] text-white dark:bg-[#F2EFE9] dark:text-[#141311]"
                 >
                   Pause
                 </GlassButton>
@@ -540,7 +548,7 @@ export function FocusStudioView() {
                   icon={<Check />}
                   iconPosition="start"
                   onClick={finishActiveTimer}
-                  className={`whitespace-nowrap ${SECONDARY_GLASS_BTN}`}
+                  className={`whitespace-nowrap !px-3.5 sm:!px-5 !text-[14px] sm:!text-[15px] ${SECONDARY_GLASS_BTN}`}
                 >
                   Finish &amp; Save
                 </GlassButton>
@@ -553,7 +561,7 @@ export function FocusStudioView() {
                   icon={<SkipForward />}
                   iconPosition="start"
                   onClick={skipBreakPhase}
-                  className={`whitespace-nowrap ${SECONDARY_GLASS_BTN}`}
+                  className={`whitespace-nowrap !px-3.5 sm:!px-5 !text-[14px] sm:!text-[15px] ${SECONDARY_GLASS_BTN}`}
                 >
                   Skip Break
                 </GlassButton>
@@ -567,7 +575,7 @@ export function FocusStudioView() {
                   onClick={handleRequestReset}
                   aria-label="Reset timer"
                   title="Discard and reset timer"
-                  className={`w-12 !px-0 shrink-0 ${SECONDARY_GLASS_BTN}`}
+                  className={`w-11 sm:w-12 !px-0 shrink-0 ${SECONDARY_GLASS_BTN}`}
                 />
               ) : null}
             </div>
@@ -742,8 +750,10 @@ export function FocusStudioView() {
                         </span>
                         <span aria-hidden="true">·</span>
                         <span className="whitespace-nowrap">{modeLabel}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums whitespace-nowrap">
+                        <span aria-hidden="true" className="hidden sm:inline">
+                          ·
+                        </span>
+                        <span className="w-full sm:w-auto font-mono tabular-nums whitespace-nowrap text-[#78736A] dark:text-[#8E897F]">
                           {formatTimeRange(sess.startedAt, sess.endedAt)}
                         </span>
                       </div>

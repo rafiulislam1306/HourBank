@@ -64,14 +64,15 @@ export function ManualSessionModal() {
     const opts: GlassSelectOption[] = [];
     const seen = new Set<string>();
     const renderBankOption = (b: (typeof availableBanks)[number], groupName: string) => (
-      <span className="inline-flex items-center gap-2 min-w-0">
+      <span className="inline-flex items-center min-w-0">
         <span
           aria-hidden="true"
-          className="w-2 h-2 rounded-full shrink-0"
+          className="w-2 h-2 rounded-full shrink-0 mr-2"
           style={{ backgroundColor: b.color }}
         />
         <span className="truncate">{b.name}</span>
-        <span className="text-[11px] opacity-55 shrink-0 font-mono">
+        <span className="text-[11px] opacity-55 shrink-0 font-mono whitespace-pre">
+          {' · '}
           {groupName} · {Math.round(b.targetTotalMinutes / 60)}h
         </span>
       </span>
@@ -261,8 +262,8 @@ export function ManualSessionModal() {
           />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
-          <form id="manual-session-form" noValidate onSubmit={handleSubmit} className="space-y-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5 pb-1">
+          <form id="manual-session-form" noValidate onSubmit={handleSubmit} className="space-y-3.5">
             {error ? (
               <div
                 role="alert"

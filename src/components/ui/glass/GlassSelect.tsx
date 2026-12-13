@@ -69,7 +69,7 @@ export function GlassSelect({
 
       <SelectContent
         sideOffset={8}
-        className="z-50 min-w-[var(--trigger-width)] overflow-hidden rounded-[24px] border border-black/[0.1] bg-white/[0.9] p-1.5 text-sm text-[#191816] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_18px_42px_rgba(0,0,0,0.14)] backdrop-blur-2xl backdrop-saturate-[180%] outline-none transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 dark:border-white/[0.14] dark:bg-[#1B1A18]/[0.92] dark:text-[#F2EFE9] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_20px_48px_rgba(0,0,0,0.52)]"
+        className="z-50 w-[var(--anchor-width)] min-w-[var(--anchor-width)] overflow-hidden rounded-[24px] border border-black/[0.1] bg-white/[0.9] p-1.5 text-sm text-[#191816] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_18px_42px_rgba(0,0,0,0.14)] backdrop-blur-2xl backdrop-saturate-[180%] outline-none transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 dark:border-white/[0.14] dark:bg-[#1B1A18]/[0.92] dark:text-[#F2EFE9] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_20px_48px_rgba(0,0,0,0.52)]"
       >
         <SelectList className="max-h-72 overflow-y-auto overscroll-contain rounded-[18px] outline-none space-y-0.5">
           {options.map((o) => (

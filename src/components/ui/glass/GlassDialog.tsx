@@ -75,7 +75,7 @@ export function GlassDialogContent({
     <>
       <Backdrop className="fixed inset-0 m-0 size-auto border-0 bg-black/35 dark:bg-black/55 backdrop-blur-[4px] p-0 transition-opacity duration-200 ease-out data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150" />
       <Content
-        className={`fixed inset-0 m-auto flex max-h-[min(calc(100dvh-2rem),46rem)] flex-col gap-4 overflow-hidden rounded-[32px] border border-black/[0.1] bg-white/[0.92] px-6 py-5 text-[#191816] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_24px_64px_rgba(0,0,0,0.18)] backdrop-blur-2xl backdrop-saturate-[180%] outline-none dark:border-white/[0.14] dark:bg-[#1B1A18]/[0.94] dark:text-[#F2EFE9] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_28px_72px_rgba(0,0,0,0.6)] ${defaultWidth} ${MOTION} ${className}`}
+        className={`fixed inset-0 m-auto flex h-fit max-h-[min(calc(100dvh-2rem),46rem)] flex-col gap-4 overflow-hidden rounded-[32px] border border-black/[0.1] bg-white/[0.92] px-6 py-5 text-[#191816] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_24px_64px_rgba(0,0,0,0.18)] backdrop-blur-2xl backdrop-saturate-[180%] outline-none dark:border-white/[0.14] dark:bg-[#1B1A18]/[0.94] dark:text-[#F2EFE9] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_28px_72px_rgba(0,0,0,0.6)] ${defaultWidth} ${MOTION} ${className}`}
         {...rest}
       >
         {children}

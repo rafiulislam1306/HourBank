@@ -93,37 +93,7 @@ export function WrapUpModal() {
               />
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-5 pr-0.5">
-              {confirmDiscard ? (
-                <div
-                  role="alert"
-                  className="p-3.5 rounded-2xl bg-[#B91C1C]/10 border border-[#B91C1C]/25 flex flex-wrap items-center justify-between gap-3"
-                >
-                  <p className="text-xs font-medium text-[#B91C1C] dark:text-[#F87171]">
-                    Discard this {formatDurationHuman(pendingWrapUp.durationSeconds)} session
-                    without banking it?
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <GlassButton
-                      size="sm"
-                      material="tinted"
-                      onClick={() => setConfirmDiscard(false)}
-                      className="bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
-                    >
-                      Keep Editing
-                    </GlassButton>
-                    <GlassButton
-                      size="sm"
-                      material="tinted"
-                      onClick={discardWrapUp}
-                      className="bg-[#B91C1C] text-white"
-                    >
-                      Yes, Discard
-                    </GlassButton>
-                  </div>
-                </div>
-              ) : null}
-
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5 pb-1">
               <form id="wrapup-form" onSubmit={handleSubmit} className="space-y-4">
                 {/* Purposeful Practice Quality Tag */}
                 <fieldset className="space-y-2">
@@ -218,39 +188,70 @@ export function WrapUpModal() {
               </form>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-current/10">
-              <GlassButton
-                size="md"
-                material="tinted"
-                onClick={() => setConfirmDiscard(true)}
-                className="whitespace-nowrap bg-[#ECEAE3] dark:bg-[#2A2823] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171]"
-              >
-                Discard
-              </GlassButton>
-              <div className="flex flex-wrap items-center gap-2.5">
-                {pendingWrapUp.fromCompletion && pendingWrapUp.mode === 'starter15' ? (
+            <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.09]">
+              {confirmDiscard ? (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#B91C1C]/10 dark:bg-[#F87171]/12 border border-[#B91C1C]/20 dark:border-[#F87171]/25 px-3.5 py-2.5"
+                >
+                  <p className="text-xs font-medium text-[#B91C1C] dark:text-[#F87171]">
+                    Discard this {formatDurationHuman(pendingWrapUp.durationSeconds)} session?
+                  </p>
+                  <div className="flex items-center gap-2 ml-auto">
+                    <GlassButton
+                      size="sm"
+                      material="tinted"
+                      onClick={() => setConfirmDiscard(false)}
+                      className="bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
+                    >
+                      Keep Editing
+                    </GlassButton>
+                    <GlassButton
+                      size="sm"
+                      material="tinted"
+                      onClick={discardWrapUp}
+                      className="bg-[#B91C1C] text-white dark:bg-[#DC2626]"
+                    >
+                      Yes, Discard
+                    </GlassButton>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
                   <GlassButton
                     size="md"
                     material="tinted"
-                    icon={<Play className="fill-current" />}
-                    iconPosition="start"
-                    onClick={keepGoingFromWrapUp}
-                    className="whitespace-nowrap bg-[#E3EDE8] dark:bg-[#1E3A30] text-[#1F5E4B] dark:text-[#6EE7B7]"
+                    onClick={() => setConfirmDiscard(true)}
+                    className="whitespace-nowrap bg-[#ECEAE3] dark:bg-[#2A2823] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171]"
                   >
-                    Keep Going
+                    Discard
                   </GlassButton>
-                ) : null}
-                <button
-                  type="submit"
-                  form="wrapup-form"
-                  data-glass-pick=""
-                  disabled={saving}
-                  className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5E4B] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white"
-                >
-                  <span>{saving ? 'Banking...' : 'Bank Session'}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {pendingWrapUp.fromCompletion && pendingWrapUp.mode === 'starter15' ? (
+                      <GlassButton
+                        size="md"
+                        material="tinted"
+                        icon={<Play className="fill-current" />}
+                        iconPosition="start"
+                        onClick={keepGoingFromWrapUp}
+                        className="whitespace-nowrap bg-[#E3EDE8] dark:bg-[#1E3A30] text-[#1F5E4B] dark:text-[#6EE7B7]"
+                      >
+                        Keep Going
+                      </GlassButton>
+                    ) : null}
+                    <button
+                      type="submit"
+                      form="wrapup-form"
+                      data-glass-pick=""
+                      disabled={saving}
+                      className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5E4B] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white"
+                    >
+                      <span>{saving ? 'Banking...' : 'Bank Session'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </>
         ) : null}

@@ -227,7 +227,7 @@ export function TimeLogView() {
               aria-label="Search time log"
               value={searchQuery}
               onValueChange={setSearchQuery}
-              placeholder="Search banks, micro-goals, or notes..."
+              placeholder="Search banks, goals, or notes..."
               clearLabel="Clear search"
               className={`!w-full ${TINTED_GLASS_INPUT}`}
             />
@@ -397,8 +397,10 @@ export function TimeLogView() {
                               </span>
                               <span aria-hidden="true">·</span>
                               <span className="whitespace-nowrap">{modeLabel}</span>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-mono tabular-nums whitespace-nowrap">
+                              <span aria-hidden="true" className="hidden sm:inline">
+                                ·
+                              </span>
+                              <span className="w-full sm:w-auto font-mono tabular-nums whitespace-nowrap text-[#78736A] dark:text-[#8E897F]">
                                 {formatTimeRange(sess.startedAt, sess.endedAt)}
                               </span>
                             </div>
