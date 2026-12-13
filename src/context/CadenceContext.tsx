@@ -8,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { toast as glassToast } from '@/components/liquid-glass/glass-toast';
+import { toast as glassToast } from '@/components/ui/glass/GlassToast';
 import {
   getRedirectResult,
   onAuthStateChanged,

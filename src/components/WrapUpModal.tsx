@@ -3,14 +3,14 @@ import { Flame, BookOpen, ArrowRight, Play, X } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import { formatDurationHuman } from '../lib/timerEngine';
 import { LIMITS } from '../lib/validation';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { GlassButton } from '@/components/ui/glass/GlassButton';
+import { GlassInput } from '@/components/ui/glass/GlassInput';
 import {
   GlassDialog,
   GlassDialogContent,
   GlassDialogDescription,
   GlassDialogTitle,
-} from '@/components/liquid-glass/glass-dialog';
+} from '@/components/ui/glass/GlassDialog';
 import type { SessionQuality } from '../types/cadence';
 
 export function WrapUpModal() {
@@ -93,7 +93,7 @@ export function WrapUpModal() {
               />
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto space-y-5 pr-0.5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-5 pr-0.5">
               {confirmDiscard ? (
                 <div
                   role="alert"
@@ -223,7 +223,7 @@ export function WrapUpModal() {
                 size="md"
                 material="tinted"
                 onClick={() => setConfirmDiscard(true)}
-                className="bg-[#ECEAE3] dark:bg-[#2A2823] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                className="whitespace-nowrap bg-[#ECEAE3] dark:bg-[#2A2823] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171]"
               >
                 Discard
               </GlassButton>
@@ -235,7 +235,7 @@ export function WrapUpModal() {
                     icon={<Play className="fill-current" />}
                     iconPosition="start"
                     onClick={keepGoingFromWrapUp}
-                    className="bg-[#E3EDE8] dark:bg-[#1E3A30] text-[#1F5E4B] dark:text-[#6EE7B7]"
+                    className="whitespace-nowrap bg-[#E3EDE8] dark:bg-[#1E3A30] text-[#1F5E4B] dark:text-[#6EE7B7]"
                   >
                     Keep Going
                   </GlassButton>

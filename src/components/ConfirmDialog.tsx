@@ -5,7 +5,7 @@ import {
   GlassDialogDescription,
   GlassDialogFooter,
   GlassDialogTitle,
-} from '@/components/liquid-glass/glass-dialog';
+} from '@/components/ui/glass/GlassDialog';
 
 interface ConfirmDialogProps {
   open: boolean;

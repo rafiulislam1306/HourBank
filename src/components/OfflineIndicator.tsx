@@ -1,7 +1,6 @@
 import React from 'react';
 import { WifiOff } from 'lucide-react';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
 
 export const OfflineIndicator: React.FC = () => {
   const isOnline = useOnlineStatus();
@@ -9,14 +8,13 @@ export const OfflineIndicator: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <GlassCard
+    <div
       role="status"
       aria-live="polite"
-      material="tinted"
-      className="fixed bottom-24 lg:bottom-5 left-4 z-50 flex items-center gap-2 !rounded-full bg-[#B45309] dark:bg-[#92400E] px-4 py-2 text-xs font-medium text-white"
+      className="fixed bottom-24 lg:bottom-5 left-4 z-50 flex items-center gap-2 rounded-full border border-white/15 bg-[#B45309]/95 dark:bg-[#92400E]/95 backdrop-blur-xl px-4 py-2 text-xs font-medium text-white shadow-lg"
     >
       <WifiOff className="w-3.5 h-3.5 shrink-0" />
       <span>Offline mode — tracking locally until connection returns.</span>
-    </GlassCard>
+    </div>
   );
 };

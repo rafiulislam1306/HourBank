@@ -28,16 +28,16 @@ import {
 } from '../types/cadence';
 import { SprintBar } from './SprintBar';
 import { ConfirmDialog } from './ConfirmDialog';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassButton } from '@/components/ui/glass/GlassButton';
 import {
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
-} from '@/components/liquid-glass/glass-button-group';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { GlassSelect, type GlassSelectOption } from '@/components/liquid-glass/glass-select';
-import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+} from '@/components/ui/glass/GlassButtonGroup';
+import { StudioCard, SECONDARY_GLASS_BTN } from './StudioCard';
+import { GlassInput } from '@/components/ui/glass/GlassInput';
+import { GlassSelect, type GlassSelectOption } from '@/components/ui/glass/GlassSelect';
+import { GlassTabs } from '@/components/ui/glass/GlassTabs';
 import {
   GlassDialog,
   GlassDialogClose,
@@ -45,7 +45,7 @@ import {
   GlassDialogDescription,
   GlassDialogFooter,
   GlassDialogTitle,
-} from '@/components/liquid-glass/glass-dialog';
+} from '@/components/ui/glass/GlassDialog';
 
 const HOUR_PRESETS = [20, 30, 50, 100];
 const SPRINT_PRESETS = [5, 10, 20];
@@ -193,6 +193,26 @@ export function MasteryBanksView() {
           </span>
         ),
       })),
+    [categories],
+  );
+
+  const categoryFilterSelectOptions = useMemo<GlassSelectOption[]>(
+    () => [
+      { value: 'all', label: 'All Categories' },
+      ...categories.map((cat) => ({
+        value: cat.id,
+        label: (
+          <span className="inline-flex items-center gap-2 min-w-0">
+            <span
+              aria-hidden="true"
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: cat.color }}
+            />
+            <span>{cat.name}</span>
+          </span>
+        ),
+      })),
+    ],
     [categories],
   );
 
@@ -393,10 +413,11 @@ export function MasteryBanksView() {
         <div className="flex items-center gap-2.5">
           <GlassButton
             size="md"
-            material="clear"
+            material="tinted"
             icon={<FolderPlus />}
             iconPosition="start"
             onClick={() => openCategoryManager()}
+            className={SECONDARY_GLASS_BTN}
           >
             Categories
           </GlassButton>
@@ -414,9 +435,22 @@ export function MasteryBanksView() {
       </div>
 
       {/* Category Filter Bar + Active/Archived Switch */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="max-w-full overflow-x-auto no-scrollbar py-0.5">
+      <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+        {/* Compact GlassSelect on mobile so category pills never clip off-screen */}
+        <div className="flex-1 min-w-0 sm:hidden">
+          <GlassSelect
+            label={<span className="sr-only">Filter by category</span>}
+            value={selectedCategory}
+            options={categoryFilterSelectOptions}
+            onValueChange={(val) => setSelectedCategory(val ?? 'all')}
+            className="!w-full !gap-0"
+          />
+        </div>
+
+        {/* Full sliding Liquid Glass category tabs on desktop */}
+        <div className="hidden sm:block max-w-full overflow-x-auto no-scrollbar py-0.5">
           <GlassTabs
+            key={preferences.theme}
             aria-label="Filter by category"
             size="sm"
             value={selectedCategory}
@@ -427,11 +461,13 @@ export function MasteryBanksView() {
         </div>
 
         <GlassTabs
+          key={`${preferences.theme}-status`}
           aria-label="Bank status filter"
           size="sm"
           value={showArchived ? 'archived' : 'active'}
           onValueChange={(val) => setShowArchived(val === 'archived')}
           highlightClassName="bg-white dark:bg-[#2C2A24]"
+          className="shrink-0"
           options={[
             { value: 'active', label: 'Active' },
             { value: 'archived', label: 'Archived' },
@@ -441,7 +477,7 @@ export function MasteryBanksView() {
 
       {/* Mastery Bank List */}
       {visibleBanks.length === 0 ? (
-        <GlassCard blur={8} className="px-6 py-12 text-center space-y-3">
+        <StudioCard className="px-6 py-12 text-center space-y-3">
           <p className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9]">
             {showArchived ? 'No archived Mastery Banks' : 'No Mastery Banks in this view'}
           </p>
@@ -464,7 +500,7 @@ export function MasteryBanksView() {
               </GlassButton>
             </div>
           ) : null}
-        </GlassCard>
+        </StudioCard>
       ) : (
         <ul className="grid grid-cols-1 gap-4">
           {visibleBanks.map(({ bank, metrics }) => {
@@ -474,44 +510,39 @@ export function MasteryBanksView() {
 
             return (
               <li key={bank.id}>
-                <GlassCard blur={8} className="p-5 sm:p-6">
+                <StudioCard className="p-5 sm:p-6">
                   <article className="space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex items-start gap-2.5">
                         <span
                           aria-hidden="true"
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          className="w-2.5 h-2.5 mt-1.5 rounded-full shrink-0"
                           style={{ backgroundColor: bank.color }}
                         />
-                        <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9] truncate">
+                        <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9] leading-snug">
                           {bank.name}
                         </h2>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-5">
-                        <span>{cat?.name ?? 'Uncategorized'}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="capitalize">{bank.kind}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums">{targetH}h bank</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums">{sprintH}h sprints</span>
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-5">
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                          <span>{cat?.name ?? 'Uncategorized'}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums">{targetH}h</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums">{sprintH}h sprints</span>
+                        </span>
                         {metrics.sessionCount > 0 ? (
-                          <>
-                            <span aria-hidden="true" className="hidden sm:inline">
-                              ·
-                            </span>
-                            <span className="w-full sm:w-auto text-[#15803D] dark:text-[#4ADE80] font-medium font-mono tabular-nums">
-                              {metrics.stretchRatioPercent}% stretch
-                            </span>
-                          </>
+                          <span className="text-[#15803D] dark:text-[#4ADE80] font-medium font-mono tabular-nums whitespace-nowrap">
+                            {metrics.stretchRatioPercent}% stretch
+                          </span>
                         ) : null}
                       </div>
                     </div>
 
                     {/* Dynamic Small-Area Hero Metric */}
-                    <div className="text-left sm:text-right shrink-0">
-                      <div className="flex items-baseline sm:justify-end gap-1.5">
+                    <div className="text-left sm:text-right shrink-0 pl-5 sm:pl-0">
+                      <div className="flex items-baseline sm:justify-end gap-1.5 whitespace-nowrap">
                         <span className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
                           {metrics.smallArea.heroValue}
                         </span>
@@ -519,36 +550,35 @@ export function MasteryBanksView() {
                           {metrics.smallArea.heroLabel}
                         </span>
                       </div>
-                      <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] font-mono tabular-nums">
-                        {metrics.smallArea.progressPercent}%
+                      <div className="flex flex-wrap items-center sm:justify-end gap-x-1.5 gap-y-0.5 text-xs text-[#5F5B53] dark:text-[#A39E93] font-mono tabular-nums">
+                        <span className="whitespace-nowrap">{metrics.smallArea.progressPercent}%</span>
+                        <span aria-hidden="true">·</span>
                         {metrics.smallArea.mode === 'completed' ? (
-                          <span className="text-[#15803D] dark:text-[#4ADE80] font-medium">
-                            {' '}
-                            · All {metrics.sprints.length} sprints complete
+                          <span className="text-[#15803D] dark:text-[#4ADE80] font-medium whitespace-nowrap">
+                            All {metrics.sprints.length} sprints complete
                           </span>
                         ) : metrics.nextSprintIndex !== null && metrics.minutesToNextSprint > 0 ? (
-                          <>
-                            {' '}
-                            · {formatHours(metrics.minutesToNextSprint)} to Sprint{' '}
+                          <span className="whitespace-nowrap">
+                            {formatHours(metrics.minutesToNextSprint)} to Sprint{' '}
                             {metrics.nextSprintIndex}
-                          </>
+                          </span>
                         ) : (
-                          <>
-                            {' '}
-                            · Sprint{' '}
-                            {Math.min(metrics.completedSprints + 1, metrics.sprints.length)} of{' '}
+                          <span className="whitespace-nowrap">
+                            Sprint {Math.min(metrics.completedSprints + 1, metrics.sprints.length)} of{' '}
                             {metrics.sprints.length}
-                          </>
+                          </span>
                         )}
                         {metrics.estimatedFinishDate ? (
-                          <span>
-                            {' '}
-                            · Est.{' '}
-                            {metrics.estimatedFinishDate.toLocaleDateString(undefined, {
-                              month: 'short',
-                              day: 'numeric',
-                            })}
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="whitespace-nowrap">
+                              Est.{' '}
+                              {metrics.estimatedFinishDate.toLocaleDateString(undefined, {
+                                month: 'short',
+                                day: 'numeric',
+                              })}
+                            </span>
+                          </>
                         ) : null}
                       </div>
                     </div>
@@ -559,11 +589,11 @@ export function MasteryBanksView() {
 
                   {/* Bottom Row: Next Tiny Step + Quick Actions */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                    <div className="flex items-start sm:items-center gap-2 text-xs text-[#5F5B53] dark:text-[#A39E93] min-w-0 flex-1">
+                    <div className="flex items-start gap-2 text-xs text-[#5F5B53] dark:text-[#A39E93] min-w-0 flex-1">
                       {bank.nextTinyStep ? (
                         <>
-                          <CornerDownRight className="w-3.5 h-3.5 mt-0.5 sm:mt-0 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
-                          <span className="line-clamp-2 sm:line-clamp-1 text-[#191816] dark:text-[#F2EFE9]">
+                          <CornerDownRight className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
+                          <span className="leading-snug text-[#191816] dark:text-[#F2EFE9]">
                             {bank.nextTinyStep}
                           </span>
                         </>
@@ -581,7 +611,7 @@ export function MasteryBanksView() {
                             icon={<RotateCw />}
                             iconPosition="start"
                             onClick={() => void startNextRoundBank(bank.id)}
-                            className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+                            className="whitespace-nowrap bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
                           >
                             Start Next Round
                           </GlassButton>
@@ -592,7 +622,7 @@ export function MasteryBanksView() {
                             icon={<Play className="fill-current" />}
                             iconPosition="start"
                             onClick={() => launchBankInFocus(bank.id, 'starter15')}
-                            className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+                            className="whitespace-nowrap bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
                           >
                             Just {preferences.starterMinutes}m
                           </GlassButton>
@@ -603,8 +633,9 @@ export function MasteryBanksView() {
 
                       <GlassButtonGroup
                         size="sm"
-                        material="clear"
+                        material="tinted"
                         aria-label={`Actions for ${bank.name}`}
+                        className="bg-[#EFECE5] dark:bg-[#262521] text-[#191816] dark:text-[#F2EFE9]"
                       >
                         <GlassButtonGroupItem
                           onClick={() => openEditBankModal(bank)}
@@ -636,7 +667,7 @@ export function MasteryBanksView() {
                     </div>
                   </div>
                   </article>
-                </GlassCard>
+                </StudioCard>
               </li>
             );
           })}
@@ -677,7 +708,7 @@ export function MasteryBanksView() {
             />
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
             <form id="bank-modal-form" noValidate onSubmit={handleSaveBank} className="space-y-4">
               {bankError ? (
                 <div
@@ -703,19 +734,19 @@ export function MasteryBanksView() {
                           type="button"
                           onClick={() => applyBlueprint(bp)}
                           aria-pressed={active}
-                          className={`text-left px-3.5 py-2.5 rounded-2xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
+                          className={`text-left px-3 py-2.5 rounded-2xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
                             active
                               ? 'border-[#1F5E4B] dark:border-[#34A07B] bg-[#1F5E4B]/[0.1] dark:bg-[#34A07B]/[0.16]'
                               : 'border-black/10 dark:border-white/12 bg-white/55 dark:bg-black/20 hover:border-black/20 dark:hover:border-white/25'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold truncate">{bp.title}</span>
-                            <span className="text-[11px] font-mono tabular-nums font-semibold text-[#1F5E4B] dark:text-[#34A07B] shrink-0">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-xs font-semibold leading-snug">{bp.title}</span>
+                            <span className="text-[11px] font-mono tabular-nums font-semibold text-[#1F5E4B] dark:text-[#34A07B] shrink-0 whitespace-nowrap">
                               {bp.targetHours}h
                             </span>
                           </div>
-                          <p className="text-[11px] opacity-70 mt-0.5 truncate">{bp.subtitle}</p>
+                          <p className="text-[11px] opacity-70 mt-0.5 leading-snug">{bp.subtitle}</p>
                         </button>
                       );
                     })}
@@ -921,6 +952,7 @@ export function MasteryBanksView() {
                       <div className="space-y-1.5">
                         <span className="block text-xs font-medium opacity-70">Kind</span>
                         <GlassTabs
+                          key={`${preferences.theme}-kind`}
                           size="lg"
                           aria-label="Bank kind"
                           value={bankKind}
@@ -1056,7 +1088,7 @@ export function MasteryBanksView() {
             />
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto space-y-4 pr-0.5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-4 pr-0.5">
             <form onSubmit={handleSaveCategory} className="space-y-3">
               {catError ? (
                 <div
@@ -1126,9 +1158,9 @@ export function MasteryBanksView() {
                     </div>
                     <GlassButtonGroup
                       size="sm"
-                      material="clear"
+                      material="tinted"
                       aria-label={`Actions for ${cat.name}`}
-                      className="shrink-0"
+                      className={`shrink-0 ${SECONDARY_GLASS_BTN}`}
                     >
                       <GlassButtonGroupItem
                         onClick={() => {

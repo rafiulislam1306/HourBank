@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { Download, Smartphone, X, Check } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassButton } from '@/components/ui/glass/GlassButton';
+import { SECONDARY_GLASS_BTN } from './StudioCard';
 import {
   GlassDialog,
   GlassDialogClose,
   GlassDialogContent,
   GlassDialogFooter,
   GlassDialogTitle,
-} from '@/components/liquid-glass/glass-dialog';
+} from '@/components/ui/glass/GlassDialog';
 
 interface PWAInstallButtonProps {
   variant?: 'sidebar' | 'settings';
@@ -74,11 +75,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
       <>
         <GlassButton
           size={variant === 'settings' ? 'md' : 'sm'}
-          material="clear"
+          material="tinted"
           icon={<Smartphone className="text-[#1F5E4B] dark:text-[#34A07B]" />}
           iconPosition="start"
           onClick={() => setShowGuide(true)}
-          className={variant === 'sidebar' ? 'w-full' : undefined}
+          className={`${SECONDARY_GLASS_BTN} ${variant === 'sidebar' ? 'w-full' : ''}`}
         >
           {label}
         </GlassButton>

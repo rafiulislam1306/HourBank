@@ -10,16 +10,17 @@ import {
   RotateCcw,
   Smartphone,
   BookOpen,
+  HelpCircle,
 } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import { getNotificationPermissionState, playStudioChime } from '../lib/sound';
 import { ConfirmDialog } from './ConfirmDialog';
 import { PWAInstallButton } from './PWAInstallButton';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
-import { Switch } from '@/components/liquid-glass/controls/Switch';
+import { GlassButton } from '@/components/ui/glass/GlassButton';
+import { StudioCard, SECONDARY_GLASS_BTN, TINTED_GLASS_INPUT } from './StudioCard';
+import { GlassInput } from '@/components/ui/glass/GlassInput';
+import { GlassTabs } from '@/components/ui/glass/GlassTabs';
+import { Switch } from '@/components/ui/glass/GlassSwitch';
 
 type NumericPrefKey =
   | 'starterMinutes'
@@ -29,7 +30,11 @@ type NumericPrefKey =
   | 'pomodoroLongBreakMinutes'
   | 'pomodoroCyclesBeforeLongBreak';
 
-export function SettingsView() {
+interface SettingsViewProps {
+  onOpenGuide?: () => void;
+}
+
+export function SettingsView({ onOpenGuide }: SettingsViewProps) {
   const {
     preferences,
     updatePreferences,
@@ -98,13 +103,13 @@ export function SettingsView() {
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">Settings</h1>
-        <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-          Customize timer intervals, audio chime, studio appearance, and cloud sync.
+        <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
+          Customize timers, studio appearance, guide &amp; help, and cloud sync.
         </p>
       </div>
 
       {/* Timer & Weekly Rhythm */}
-      <GlassCard blur={8} className="p-6 space-y-5">
+      <StudioCard className="p-6 space-y-5">
         <div className="space-y-0.5">
           <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
             Timer &amp; Weekly Rhythm
@@ -120,13 +125,14 @@ export function SettingsView() {
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-starter"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap"
               >
                 Starter Block (min)
               </label>
               <GlassInput
                 id="pref-starter"
                 size="md"
+                material="tinted"
                 type="number"
                 min={1}
                 max={120}
@@ -135,7 +141,7 @@ export function SettingsView() {
                 onValueChange={(val) => setDrafts((prev) => ({ ...prev, starterMinutes: val }))}
                 onBlur={() => commitDraft('starterMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('starterMinutes', e)}
-                className="!w-full"
+                className={`!w-full ${TINTED_GLASS_INPUT}`}
                 inputClassName="font-mono tabular-nums"
               />
               <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93]">
@@ -146,13 +152,14 @@ export function SettingsView() {
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-weekly-days"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap"
               >
-                Weekly Rhythm (days/wk)
+                Weekly Rhythm (days)
               </label>
               <GlassInput
                 id="pref-weekly-days"
                 size="md"
+                material="tinted"
                 type="number"
                 min={1}
                 max={7}
@@ -161,7 +168,7 @@ export function SettingsView() {
                 onValueChange={(val) => setDrafts((prev) => ({ ...prev, weeklyTargetDays: val }))}
                 onBlur={() => commitDraft('weeklyTargetDays')}
                 onKeyDown={(e) => handleDraftKeyDown('weeklyTargetDays', e)}
-                className="!w-full"
+                className={`!w-full ${TINTED_GLASS_INPUT}`}
                 inputClassName="font-mono tabular-nums"
               />
               <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93]">
@@ -174,13 +181,14 @@ export function SettingsView() {
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-pomo-cycles"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap"
               >
-                Cycles Before Long Break
+                Long Break After
               </label>
               <GlassInput
                 id="pref-pomo-cycles"
                 size="md"
+                material="tinted"
                 type="number"
                 min={2}
                 max={8}
@@ -191,7 +199,7 @@ export function SettingsView() {
                 }
                 onBlur={() => commitDraft('pomodoroCyclesBeforeLongBreak')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroCyclesBeforeLongBreak', e)}
-                className="!w-full"
+                className={`!w-full ${TINTED_GLASS_INPUT}`}
                 inputClassName="font-mono tabular-nums"
               />
               <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93]">
@@ -211,6 +219,7 @@ export function SettingsView() {
               <GlassInput
                 id="pref-pomo-focus"
                 size="md"
+                material="tinted"
                 type="number"
                 min={5}
                 max={120}
@@ -221,7 +230,7 @@ export function SettingsView() {
                 }
                 onBlur={() => commitDraft('pomodoroFocusMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroFocusMinutes', e)}
-                className="!w-full"
+                className={`!w-full ${TINTED_GLASS_INPUT}`}
                 inputClassName="font-mono tabular-nums"
               />
             </div>
@@ -236,6 +245,7 @@ export function SettingsView() {
               <GlassInput
                 id="pref-pomo-short"
                 size="md"
+                material="tinted"
                 type="number"
                 min={1}
                 max={30}
@@ -246,7 +256,7 @@ export function SettingsView() {
                 }
                 onBlur={() => commitDraft('pomodoroShortBreakMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroShortBreakMinutes', e)}
-                className="!w-full"
+                className={`!w-full ${TINTED_GLASS_INPUT}`}
                 inputClassName="font-mono tabular-nums"
               />
             </div>
@@ -261,6 +271,7 @@ export function SettingsView() {
               <GlassInput
                 id="pref-pomo-long"
                 size="md"
+                material="tinted"
                 type="number"
                 min={5}
                 max={60}
@@ -271,16 +282,16 @@ export function SettingsView() {
                 }
                 onBlur={() => commitDraft('pomodoroLongBreakMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroLongBreakMinutes', e)}
-                className="!w-full"
+                className={`!w-full ${TINTED_GLASS_INPUT}`}
                 inputClassName="font-mono tabular-nums"
               />
             </div>
           </div>
         </div>
-      </GlassCard>
+      </StudioCard>
 
       {/* Appearance & Audio */}
-      <GlassCard blur={8} className="p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
+      <StudioCard className="p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
         <div className="pb-4 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-0.5">
             <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
@@ -291,6 +302,7 @@ export function SettingsView() {
             </p>
           </div>
           <GlassTabs
+            key={preferences.theme}
             size="md"
             aria-label="Studio appearance"
             value={preferences.theme}
@@ -319,10 +331,11 @@ export function SettingsView() {
           <div>
             <GlassButton
               size="sm"
-              material="clear"
+              material="tinted"
               icon={<Volume2 />}
               iconPosition="start"
               onClick={() => playStudioChime()}
+              className={SECONDARY_GLASS_BTN}
             >
               Preview Chime
             </GlassButton>
@@ -377,10 +390,10 @@ export function SettingsView() {
             </p>
           ) : null}
         </div>
-      </GlassCard>
+      </StudioCard>
 
       {/* Cloud Sync & Data Management */}
-      <GlassCard blur={8} className="p-6 space-y-5">
+      <StudioCard className="p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -399,10 +412,11 @@ export function SettingsView() {
           {isCloudMode ? (
             <GlassButton
               size="md"
-              material="clear"
+              material="tinted"
               icon={<LogOut />}
               iconPosition="start"
               onClick={() => void signOutUser()}
+              className={SECONDARY_GLASS_BTN}
             >
               Sign Out
             </GlassButton>
@@ -442,27 +456,28 @@ export function SettingsView() {
           <div className="pt-3 border-t border-black/[0.08] dark:border-white/[0.1] flex flex-wrap items-center gap-2.5">
             <GlassButton
               size="md"
-              material="clear"
+              material="tinted"
               icon={<RotateCcw />}
               iconPosition="start"
               onClick={() => resetGuestSampleData(false)}
+              className={SECONDARY_GLASS_BTN}
             >
               Restore Sample Data
             </GlassButton>
             <GlassButton
               size="md"
-              material="clear"
+              material="tinted"
               onClick={() => setConfirmClearOpen(true)}
-              className="text-[#B91C1C] dark:text-[#F87171]"
+              className="bg-[#ECE9E1] dark:bg-[#272622] text-[#B91C1C] dark:text-[#F87171]"
             >
               Clear Local Workspace
             </GlassButton>
           </div>
         ) : null}
-      </GlassCard>
+      </StudioCard>
 
       {/* Install on Android / Mobile App & Walkthrough */}
-      <GlassCard blur={8} className="p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
+      <StudioCard className="p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
         <div className="pb-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -479,30 +494,57 @@ export function SettingsView() {
           <PWAInstallButton variant="settings" />
         </div>
 
+        {onOpenGuide ? (
+          <div className="py-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1 min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
+                <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                  Guide &amp; Quick Help
+                </h2>
+              </div>
+              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
+                Quick-start steps, Mastery Bank science, mobile offline tips, and desktop shortcuts.
+              </p>
+            </div>
+            <GlassButton
+              size="md"
+              material="tinted"
+              icon={<HelpCircle />}
+              iconPosition="start"
+              onClick={onOpenGuide}
+              className={`shrink-0 whitespace-nowrap ${SECONDARY_GLASS_BTN}`}
+            >
+              Open Guide
+            </GlassButton>
+          </div>
+        ) : null}
+
         <div className="pt-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B]" />
+              <BookOpen className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
               <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
                 Interactive Tutorial
               </h2>
             </div>
-            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
               Revisit the 5-step first-time walkthrough covering Mastery Banks, timers, Wrap-Up, and
               Insights.
             </p>
           </div>
           <GlassButton
             size="md"
-            material="clear"
+            material="tinted"
             icon={<BookOpen />}
             iconPosition="start"
             onClick={openTutorial}
+            className={`shrink-0 whitespace-nowrap ${SECONDARY_GLASS_BTN}`}
           >
             Replay Tutorial
           </GlassButton>
         </div>
-      </GlassCard>
+      </StudioCard>
 
       <ConfirmDialog
         open={confirmClearOpen}

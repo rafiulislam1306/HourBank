@@ -1,5 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { setGlassTempo } from '@/components/liquid-glass/engine';
+import { lazy, Suspense } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { CadenceProvider, useCadence } from './context/CadenceContext';
 import { SplashController } from './components/SplashController';
@@ -24,9 +23,6 @@ function TutorialGate() {
 }
 
 export default function App() {
-  useEffect(() => {
-    setGlassTempo('quick');
-  }, []);
 
   return (
     <ErrorBoundary>

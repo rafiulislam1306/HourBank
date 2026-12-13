@@ -14,16 +14,16 @@ import {
   formatTimeRange,
 } from '../lib/timerEngine';
 import { ConfirmDialog } from './ConfirmDialog';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { StudioCard, SECONDARY_GLASS_BTN, TINTED_GLASS_INPUT } from './StudioCard';
+import { GlassButton } from '@/components/ui/glass/GlassButton';
 import {
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
-} from '@/components/liquid-glass/glass-button-group';
-import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { GlassSelect, type GlassSelectOption } from '@/components/liquid-glass/glass-select';
+} from '@/components/ui/glass/GlassButtonGroup';
+import { GlassTabs } from '@/components/ui/glass/GlassTabs';
+import { GlassInput } from '@/components/ui/glass/GlassInput';
+import { GlassSelect, type GlassSelectOption } from '@/components/ui/glass/GlassSelect';
 import type { SessionQuality, TimeSession, TrackingMode } from '../types/cadence';
 
 type DateRangeFilter = 'today' | '7d' | '30d' | 'all';
@@ -45,6 +45,7 @@ export function TimeLogView() {
     categories,
     banks,
     sessions,
+    preferences,
     openManualModal,
     deleteSession,
     launchBankInFocus,
@@ -119,12 +120,12 @@ export function TimeLogView() {
   const modeOptions = useMemo<GlassSelectOption[]>(
     () => [
       { value: 'all', label: 'All Modes' },
-      { value: 'starter15', label: '15m Starter' },
+      { value: 'starter15', label: `${preferences.starterMinutes}m Starter` },
       { value: 'stopwatch', label: 'Stopwatch' },
       { value: 'pomodoro', label: 'Pomodoro' },
       { value: 'manual', label: 'Manual' },
     ],
-    [],
+    [preferences.starterMinutes],
   );
 
   const filteredSessions = useMemo(() => {
@@ -215,28 +216,31 @@ export function TimeLogView() {
         </p>
       </div>
 
-      {/* Liquid Glass Filter Bar */}
-      <GlassCard blur={10} className="p-4 sm:p-5 space-y-3.5">
+      {/* Filter Bar */}
+      <StudioCard className="p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[220px]">
             <GlassInput
               size="md"
+              material="tinted"
               start={<Search />}
               aria-label="Search time log"
               value={searchQuery}
               onValueChange={setSearchQuery}
               placeholder="Search banks, micro-goals, or notes..."
               clearLabel="Clear search"
-              className="!w-full"
+              className={`!w-full ${TINTED_GLASS_INPUT}`}
             />
           </div>
 
           <GlassTabs
+            key={preferences.theme}
             size="sm"
             aria-label="Date range filter"
             value={rangeFilter}
             onValueChange={(val) => setRangeFilter(val as DateRangeFilter)}
             highlightClassName="bg-white dark:bg-[#2C2A24]"
+            className="w-full sm:w-auto [&_[role=radio]]:flex-1 sm:[&_[role=radio]]:flex-none"
             options={[
               { value: 'today', label: 'Today' },
               { value: '7d', label: '7d' },
@@ -284,7 +288,8 @@ export function TimeLogView() {
           <div className="flex justify-end pt-0.5">
             <GlassButton
               size="sm"
-              material="clear"
+              material="tinted"
+              className={SECONDARY_GLASS_BTN}
               onClick={() => {
                 setSearchQuery('');
                 setCategoryFilter('all');
@@ -298,11 +303,11 @@ export function TimeLogView() {
             </GlassButton>
           </div>
         ) : null}
-      </GlassCard>
+      </StudioCard>
 
       {/* Grouped Ledger */}
       {groupedByDate.length === 0 ? (
-        <GlassCard blur={8} className="px-6 py-12 text-center space-y-3">
+        <StudioCard className="px-6 py-12 text-center space-y-3">
           <p className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9]">
             No matching sessions found
           </p>
@@ -321,7 +326,7 @@ export function TimeLogView() {
               Log First Entry
             </GlassButton>
           </div>
-        </GlassCard>
+        </StudioCard>
       ) : (
         <div className="space-y-5">
           {groupedByDate.map(([dateKey, daySessions]) => {
@@ -341,14 +346,14 @@ export function TimeLogView() {
                   </span>
                 </div>
 
-                <GlassCard blur={8} className="p-1.5">
+                <StudioCard className="p-1.5">
                   <ul className="rounded-[22px] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                     {daySessions.map((sess) => {
                       const bank = bankMap.get(sess.projectId);
                       const cat = categoryMap.get(bank?.categoryId ?? sess.categoryId);
                       const modeLabel =
                         sess.mode === 'starter15'
-                          ? '15m Starter'
+                          ? `${preferences.starterMinutes}m Starter`
                           : sess.mode === 'pomodoro'
                             ? 'Pomodoro'
                             : sess.mode === 'stopwatch'
@@ -358,66 +363,62 @@ export function TimeLogView() {
                       return (
                         <li
                           key={sess.id}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3.5 sm:py-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.04] transition-colors"
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 px-4 py-3.5 sm:py-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.04] transition-colors"
                         >
-                          <div className="min-w-0 flex-1 space-y-1 sm:space-y-0.5">
-                            <div className="flex items-center gap-2 min-w-0">
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-start gap-2 min-w-0">
                               <span
                                 aria-hidden="true"
-                                className="w-2 h-2 rounded-full shrink-0"
+                                className="w-2 h-2 mt-1.5 rounded-full shrink-0"
                                 style={{ backgroundColor: bank?.color ?? '#1F5E4B' }}
                               />
-                              <span className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9] truncate">
+                              <span className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9] leading-snug">
                                 {bank?.name ?? 'Mastery Bank'}
                               </span>
-                              {sess.microGoal ? (
-                                <span className="text-xs text-[#5F5B53] dark:text-[#A39E93] truncate hidden sm:inline">
-                                  — {sess.microGoal}
-                                </span>
-                              ) : null}
                             </div>
 
                             {sess.microGoal ? (
-                              <p className="text-xs text-[#191816]/85 dark:text-[#F2EFE9]/85 pl-4 sm:hidden line-clamp-1">
+                              <p className="text-xs text-[#191816]/80 dark:text-[#F2EFE9]/80 pl-4 leading-snug">
                                 {sess.microGoal}
                               </p>
                             ) : null}
 
                             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4">
-                              <span>{cat?.name ?? 'Uncategorized'}</span>
+                              <span className="whitespace-nowrap">{cat?.name ?? 'Uncategorized'}</span>
                               <span aria-hidden="true">·</span>
                               <span
-                                className={
+                                className={`whitespace-nowrap ${
                                   sess.quality === 'stretch'
                                     ? 'text-[#15803D] dark:text-[#4ADE80] font-medium'
                                     : 'text-[#B45309] dark:text-[#FBBF24] font-medium'
-                                }
+                                }`}
                               >
                                 {sess.quality === 'stretch' ? 'Stretch' : 'Passive'}
                               </span>
                               <span aria-hidden="true">·</span>
-                              <span>{modeLabel}</span>
+                              <span className="whitespace-nowrap">{modeLabel}</span>
                               <span aria-hidden="true">·</span>
-                              <span className="font-mono tabular-nums">
+                              <span className="font-mono tabular-nums whitespace-nowrap">
                                 {formatTimeRange(sess.startedAt, sess.endedAt)}
                               </span>
                             </div>
 
                             {sess.note ? (
-                              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4 pt-0.5 line-clamp-2 sm:line-clamp-1">
+                              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4 pt-0.5 leading-relaxed">
                                 {sess.note}
                               </p>
                             ) : null}
                           </div>
 
                           <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-4 sm:pl-0 pt-0.5 sm:pt-0">
-                            <span className="font-mono tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] sm:mr-1">
+                            <span className="font-mono tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap sm:mr-1">
                               {formatDurationHuman(sess.durationSeconds)}
                             </span>
                             <GlassButtonGroup
                               size="sm"
-                              material="clear"
+                              material="tinted"
                               aria-label={`Actions for ${bank?.name ?? 'session'}`}
+                              className="bg-[#EFECE5] dark:bg-[#262521] text-[#191816] dark:text-[#F2EFE9]"
                             >
                               <GlassButtonGroupItem
                                 onClick={() =>
@@ -453,7 +454,7 @@ export function TimeLogView() {
                       );
                     })}
                   </ul>
-                </GlassCard>
+                </StudioCard>
               </section>
             );
           })}

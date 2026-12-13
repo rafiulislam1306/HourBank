@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GlassToaster } from '@/components/liquid-glass/glass-toast';
+import { GlassToaster } from '@/components/ui/glass/GlassToast';
 
 export function ToastContainer() {
   const [isDesktop, setIsDesktop] = useState(() =>

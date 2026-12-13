@@ -9,8 +9,8 @@ import {
 } from '../lib/masteryEngine';
 import { formatDurationHuman, formatHours } from '../lib/timerEngine';
 import { SprintBar } from './SprintBar';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { StudioCard } from './StudioCard';
+import { GlassButton } from '@/components/ui/glass/GlassButton';
 
 export function InsightsView() {
   const { banks, sessions, preferences, setActiveView } = useCadence();
@@ -59,7 +59,7 @@ export function InsightsView() {
   if (sessions.length === 0) {
     return (
       <div className="max-w-3xl mx-auto py-12">
-        <GlassCard blur={10} className="px-6 py-12 text-center space-y-4">
+        <StudioCard className="px-6 py-12 text-center space-y-4">
           <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">
             Guilt-Free Insights
           </h1>
@@ -79,7 +79,7 @@ export function InsightsView() {
               Open Focus Studio
             </GlassButton>
           </div>
-        </GlassCard>
+        </StudioCard>
       </div>
     );
   }
@@ -98,61 +98,62 @@ export function InsightsView() {
       </div>
 
       {/* 4-Column Monotonic & Recovery Liquid Glass KPI Strip */}
-      <GlassCard
-        blur={8}
+      <StudioCard
         role="region"
         aria-label="Key insights summary"
-        className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-black/[0.06] dark:divide-white/[0.08]"
+        className="grid grid-cols-2 lg:grid-cols-4"
       >
-        <div className="p-4 sm:p-5 space-y-1">
-          <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+        <div className="p-4 sm:p-5 space-y-1 border-b border-r lg:border-b-0 border-black/[0.06] dark:border-white/[0.08]">
+          <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
             Total Banked
           </div>
-          <div className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+          <div className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
             {formatHours(totals.totalMinutes)}
           </div>
-          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
-            {sessions.length} sessions · {bounceStats.activeDaysCount} active days
+          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums leading-snug">
+            <span className="whitespace-nowrap">{sessions.length} sessions</span>
+            <span aria-hidden="true"> · </span>
+            <span className="whitespace-nowrap">{bounceStats.activeDaysCount} active days</span>
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1">
-          <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+        <div className="p-4 sm:p-5 space-y-1 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08]">
+          <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
             Stretch Ratio
           </div>
-          <div className="text-2xl font-mono tabular-nums font-semibold text-[#15803D] dark:text-[#4ADE80]">
+          <div className="text-2xl font-mono tabular-nums font-semibold text-[#15803D] dark:text-[#4ADE80] whitespace-nowrap">
             {totals.stretchPct}%
           </div>
-          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
+          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums leading-snug whitespace-nowrap">
             <span className="font-mono">{formatHours(totals.stretchMinutes)}</span> stretch
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
-            <RefreshCw className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B]" />
+        <div className="p-4 sm:p-5 space-y-1 border-r border-black/[0.06] dark:border-white/[0.08]">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
+            <RefreshCw className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
             <span>Bounce-Backs</span>
           </div>
-          <div className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+          <div className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
             {bounceStats.bounceBackCount}
           </div>
-          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-snug">
             Returns after 2+ missed days
           </div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1">
-          <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+          <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
             Recovery Speed
           </div>
-          <div className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+          <div className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
             {bounceStats.medianRecoveryDays !== null
               ? `${bounceStats.medianRecoveryDays}d`
               : bounceStats.activeDaysCount >= 2 && bounceStats.pauseCount === 0
                 ? 'Daily'
                 : '—'}
           </div>
-          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
+          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums leading-snug">
             {bounceStats.averageRecoveryDays !== null
               ? `Avg ${bounceStats.averageRecoveryDays}d off before returning`
               : bounceStats.activeDaysCount >= 2 && bounceStats.pauseCount === 0
@@ -160,11 +161,10 @@ export function InsightsView() {
                 : 'Building your rhythm'}
           </div>
         </div>
-      </GlassCard>
+      </StudioCard>
 
       {/* Weekly Rhythm with Built-In Buffer Days */}
-      <GlassCard
-        blur={8}
+      <StudioCard
         role="region"
         aria-label="Weekly rhythm and buffer days"
         className="p-5 sm:p-6 space-y-4"
@@ -184,7 +184,7 @@ export function InsightsView() {
               {weeklyRhythm.bufferDays === 1 ? '' : 's'} built in — adjust anytime in Settings.
             </p>
           </div>
-          <div className="flex items-baseline gap-2 font-mono tabular-nums">
+          <div className="flex items-baseline gap-2 font-mono tabular-nums whitespace-nowrap">
             <span className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
               {weeklyRhythm.activeDaysThisWeek} / {weeklyRhythm.targetDays} days
             </span>
@@ -234,11 +234,10 @@ export function InsightsView() {
             );
           })}
         </div>
-      </GlassCard>
+      </StudioCard>
 
       {/* Stretch vs. Passive Breakdown */}
-      <GlassCard
-        blur={8}
+      <StudioCard
         role="region"
         aria-label="Stretch versus passive breakdown"
         className="p-6 space-y-4"
@@ -303,12 +302,11 @@ export function InsightsView() {
             </span>
           </div>
         </div>
-      </GlassCard>
+      </StudioCard>
 
       {/* Active Banks Progress & Rolling 30-Day Finish Projections */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <GlassCard
-          blur={8}
+        <StudioCard
           role="region"
           aria-label="Active banks pace and projections"
           className="lg:col-span-7 p-6 space-y-5"
@@ -335,36 +333,36 @@ export function InsightsView() {
                     : '<0.1h/wk';
                 return (
                   <li key={bank.id} className="py-4 first:pt-0 last:pb-0 space-y-2.5">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2 min-w-0 flex-1">
                         <span
                           aria-hidden="true"
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          className="w-2.5 h-2.5 mt-1.5 rounded-full shrink-0"
                           style={{ backgroundColor: bank.color }}
                         />
-                        <span className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9] truncate">
+                        <span className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9] leading-snug">
                           {bank.name}
                         </span>
                       </div>
-                      <span className="text-sm font-mono tabular-nums font-medium text-[#191816] dark:text-[#F2EFE9] shrink-0">
+                      <span className="text-sm font-mono tabular-nums font-medium text-[#191816] dark:text-[#F2EFE9] shrink-0 whitespace-nowrap">
                         {metrics.smallArea.fullText}
                       </span>
                     </div>
 
                     <SprintBar sprints={metrics.sprints} color={bank.color} compact />
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
-                      <span>
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                         <span className="text-[#15803D] dark:text-[#4ADE80] font-medium font-mono">
                           {metrics.stretchRatioPercent}% stretch
                         </span>
-                        <span aria-hidden="true"> · </span>
+                        <span aria-hidden="true">·</span>
                         <span className="font-mono">
                           {metrics.completedSprints}/{metrics.sprints.length} sprints
                         </span>
                       </span>
 
-                      <span className="font-mono">
+                      <span className="font-mono whitespace-nowrap">
                         {metrics.smallArea.mode === 'completed'
                           ? 'Bank completed'
                           : metrics.estimatedFinishDate
@@ -380,11 +378,10 @@ export function InsightsView() {
               })}
             </ul>
           )}
-        </GlassCard>
+        </StudioCard>
 
         {/* Chronological Milestone Ledger */}
-        <GlassCard
-          blur={8}
+        <StudioCard
           role="region"
           aria-label="Milestone ledger"
           className="lg:col-span-5 p-6 space-y-4"
@@ -411,31 +408,31 @@ export function InsightsView() {
           ) : (
             <ol className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
               {milestones.map((ev) => (
-                <li key={ev.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                <li key={ev.id} className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start gap-2">
                       <span
                         aria-hidden="true"
-                        className="w-2 h-2 rounded-full shrink-0"
+                        className="w-2 h-2 mt-1.5 rounded-full shrink-0"
                         style={{ backgroundColor: ev.bankColor }}
                       />
-                      <span className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9] truncate">
+                      <span className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9] leading-snug">
                         {ev.bankName}
                       </span>
                     </div>
-                    <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4 mt-0.5">
-                      <span>
+                    <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4 mt-0.5 leading-snug">
+                      <span className="whitespace-nowrap">
                         Sprint {ev.sprintNumber} ({ev.milestoneHours}h mark)
                       </span>
                       {ev.isFullBankComplete ? (
-                        <span className="text-[#15803D] dark:text-[#4ADE80] font-medium">
+                        <span className="text-[#15803D] dark:text-[#4ADE80] font-medium whitespace-nowrap">
                           {' '}
                           · Bank Complete
                         </span>
                       ) : null}
                     </div>
                   </div>
-                  <time className="text-xs font-mono tabular-nums text-[#5F5B53] dark:text-[#A39E93] shrink-0">
+                  <time className="text-xs font-mono tabular-nums text-[#5F5B53] dark:text-[#A39E93] shrink-0 whitespace-nowrap pt-0.5">
                     {new Date(ev.completedAt).toLocaleDateString(undefined, {
                       month: 'short',
                       day: 'numeric',
@@ -445,7 +442,7 @@ export function InsightsView() {
               ))}
             </ol>
           )}
-        </GlassCard>
+        </StudioCard>
       </div>
     </div>
   );

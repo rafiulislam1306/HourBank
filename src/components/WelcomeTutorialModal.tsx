@@ -23,7 +23,7 @@ import {
   GlassDialog,
   GlassDialogContent,
   GlassDialogTitle,
-} from '@/components/liquid-glass/glass-dialog';
+} from '@/components/ui/glass/GlassDialog';
 import type { AppView } from '../types/cadence';
 
 const TOTAL_STEPS = 5;

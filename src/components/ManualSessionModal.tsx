@@ -4,17 +4,17 @@ import { useCadence } from '../context/CadenceContext';
 import { toLocalDateKey } from '../lib/masteryEngine';
 import { computeManualTimeRange } from '../lib/timerEngine';
 import { LIMITS, validateSessionInput } from '../lib/validation';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { GlassSelect, type GlassSelectOption } from '@/components/liquid-glass/glass-select';
-import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import { GlassButton } from '@/components/ui/glass/GlassButton';
+import { GlassInput } from '@/components/ui/glass/GlassInput';
+import { GlassSelect, type GlassSelectOption } from '@/components/ui/glass/GlassSelect';
+import { GlassTabs } from '@/components/ui/glass/GlassTabs';
 import {
   GlassDialog,
   GlassDialogClose,
   GlassDialogContent,
   GlassDialogFooter,
   GlassDialogTitle,
-} from '@/components/liquid-glass/glass-dialog';
+} from '@/components/ui/glass/GlassDialog';
 import type { SessionQuality, TrackingMode } from '../types/cadence';
 
 function formatHHMM(epochMs: number): string {
@@ -35,6 +35,7 @@ export function ManualSessionModal() {
     closeManualModal,
     categories,
     banks,
+    preferences,
     createManualSession,
     updateSession,
   } = useCadence();
@@ -99,11 +100,11 @@ export function ManualSessionModal() {
   const modeSelectOptions = useMemo<GlassSelectOption[]>(
     () => [
       { value: 'manual', label: 'Manual Entry' },
-      { value: 'starter15', label: '15m Starter' },
+      { value: 'starter15', label: `${preferences.starterMinutes}m Starter` },
       { value: 'stopwatch', label: 'Stopwatch' },
       { value: 'pomodoro', label: 'Pomodoro' },
     ],
-    [],
+    [preferences.starterMinutes],
   );
 
   useEffect(() => {
@@ -260,7 +261,7 @@ export function ManualSessionModal() {
           />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
           <form id="manual-session-form" noValidate onSubmit={handleSubmit} className="space-y-4">
             {error ? (
               <div
@@ -423,6 +424,7 @@ export function ManualSessionModal() {
                   Practice Quality
                 </span>
                 <GlassTabs
+                  key={preferences.theme}
                   size="lg"
                   aria-label="Practice quality"
                   value={quality}
