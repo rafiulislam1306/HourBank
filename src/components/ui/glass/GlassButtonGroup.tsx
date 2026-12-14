@@ -13,8 +13,8 @@ export type GlassButtonGroupProps = {
 } & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className'>;
 
 const groupHeights: Record<GlassButtonGroupSize, string> = {
-  sm: 'h-8',
-  md: 'h-10',
+  sm: 'h-10',
+  md: 'h-11',
   lg: 'h-12',
 };
 

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   Timer,
   ListChecks,
@@ -57,7 +57,7 @@ function HeaderMiniTimerButton({
       onClick={onOpenFocus}
       aria-label={`Return to active timer (${miniClock})`}
       title={`Active timer on ${bankName}`}
-      className="font-mono tabular-nums whitespace-nowrap !h-9 sm:!h-10 !px-3 bg-[#E3EDE8] dark:bg-[#1E3A30] text-[#1F5E4B] dark:text-[#6EE7B7]"
+      className="font-display tabular-nums whitespace-nowrap !h-10 !px-3 bg-[#E3EDE8] dark:bg-[#1E3A30] text-[#1F5E4B] dark:text-[#6EE7B7]"
     >
       {miniClock}
     </GlassButton>
@@ -98,7 +98,6 @@ export function WorkspaceShell() {
   const {
     activeView,
     setActiveView,
-    preferences,
     openManualModal,
     isLoadingData,
     hasLocalDataToImport,
@@ -108,6 +107,7 @@ export function WorkspaceShell() {
     banks,
   } = useCadence();
 
+  const navButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideMounted, setGuideMounted] = useState(false);
 
@@ -147,26 +147,31 @@ export function WorkspaceShell() {
   const handleDockKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const idx = NAV_ITEMS.findIndex((item) => item.id === activeView);
     if (idx === -1) return;
+    let nextIdx: number | null = null;
     if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      setActiveView(NAV_ITEMS[(idx + 1) % NAV_ITEMS.length].id);
+      nextIdx = (idx + 1) % NAV_ITEMS.length;
     } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      setActiveView(NAV_ITEMS[(idx - 1 + NAV_ITEMS.length) % NAV_ITEMS.length].id);
+      nextIdx = (idx - 1 + NAV_ITEMS.length) % NAV_ITEMS.length;
     } else if (e.key === 'Home') {
-      e.preventDefault();
-      setActiveView(NAV_ITEMS[0].id);
+      nextIdx = 0;
     } else if (e.key === 'End') {
-      e.preventDefault();
-      setActiveView(NAV_ITEMS[NAV_ITEMS.length - 1].id);
+      nextIdx = NAV_ITEMS.length - 1;
     }
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const nextItem = NAV_ITEMS[nextIdx];
+    if (!nextItem) return;
+    setActiveView(nextItem.id);
+    // Keep keyboard focus on the newly selected tab (roving tabindex below
+    // means only the active tab is in the tab order).
+    navButtonRefs.current[nextIdx]?.focus();
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-transparent text-[#191816] dark:text-[#F2EFE9]">
       {/* Calm Floating Liquid Glass Top Capsule Bar (100% GPU-composited) */}
       <header className="sticky top-0 z-20 px-3 sm:px-6 pt-3 pb-1">
-        <div className="max-w-5xl mx-auto h-14 px-3.5 sm:px-4 rounded-full flex items-center justify-between gap-2.5 border border-black/[0.08] bg-white/[0.78] backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_rgba(255,255,255,0.88),0_8px_28px_rgba(0,0,0,0.07)] dark:border-white/[0.12] dark:bg-[#191816]/[0.82] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_32px_rgba(0,0,0,0.44)]">
+        <div className="max-w-5xl mx-auto h-14 px-3.5 sm:px-4 rounded-full flex items-center justify-between gap-2.5 border border-black/[0.08] bg-white/[0.88] backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_rgba(255,255,255,0.88),0_8px_28px_rgba(0,0,0,0.07)] dark:border-white/[0.12] dark:bg-[#191816]/[0.82] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_32px_rgba(0,0,0,0.44)]">
           <button
             type="button"
             onClick={() => setActiveView('focus')}
@@ -191,7 +196,7 @@ export function WorkspaceShell() {
               icon={<Plus />}
               iconPosition="start"
               onClick={() => openManualModal(null)}
-              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56] whitespace-nowrap !h-9 sm:!h-10 !px-3.5 sm:!px-4"
+              className="bg-[#E9EFEA] text-[#1F5E4B] hover:bg-[#DFE9E1] dark:bg-[#22332B] dark:text-[#6EE7B7] dark:hover:bg-[#283D33] whitespace-nowrap !h-10 !px-3.5 sm:!px-4"
             >
               {showMiniTimer ? (
                 <>
@@ -239,7 +244,7 @@ export function WorkspaceShell() {
       ) : null}
 
       {/* Main Viewport (padded cleanly above the floating Liquid Glass bottom dock) */}
-      <main className="flex-1 px-4 sm:px-6 py-5 sm:py-7 pb-28 sm:pb-28">
+      <main className="flex-1 px-4 sm:px-6 py-5 sm:py-7 pb-32 sm:pb-32">
         {isLoadingData ? (
           <div
             role="status"
@@ -279,7 +284,7 @@ export function WorkspaceShell() {
         aria-label="Primary workspace navigation"
         className="fixed bottom-3 sm:bottom-5 inset-x-3 sm:inset-x-0 z-30 flex justify-center pointer-events-none pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="pointer-events-auto relative w-full max-w-[440px] sm:max-w-[560px] rounded-full p-1.5 border border-black/[0.09] bg-white/[0.82] backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_38px_rgba(0,0,0,0.12)] dark:border-white/[0.14] dark:bg-[#181715]/[0.86] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_42px_rgba(0,0,0,0.55)]">
+        <div className="pointer-events-auto relative w-full max-w-[440px] sm:max-w-[560px] rounded-full p-1.5 border border-black/[0.09] bg-white/[0.92] backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_38px_rgba(0,0,0,0.12)] dark:border-white/[0.14] dark:bg-[#181715]/[0.94] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_42px_rgba(0,0,0,0.55)]">
           <div
             role="tablist"
             aria-label="Workspace sections"
@@ -299,18 +304,22 @@ export function WorkspaceShell() {
               <span className="block h-full w-full rounded-full bg-white dark:bg-[#2C2B27] border border-black/[0.06] dark:border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_2px_10px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_3px_12px_rgba(0,0,0,0.42)]" />
             </span>
 
-            {NAV_ITEMS.map((item) => {
+            {NAV_ITEMS.map((item, itemIdx) => {
               const Icon = item.icon;
               const active = activeView === item.id;
               return (
                 <button
                   key={item.id}
+                  ref={(el) => {
+                    navButtonRefs.current[itemIdx] = el;
+                  }}
                   type="button"
                   role="tab"
+                  tabIndex={active ? 0 : -1}
                   aria-selected={active}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveView(item.id)}
-                  className={`relative z-10 flex h-11 flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-full px-1 sm:px-3.5 text-[10.5px] sm:text-[13px] font-semibold leading-none whitespace-nowrap select-none cursor-pointer outline-none transition-[color,transform] duration-150 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 ${
+                  className={`relative z-10 flex h-11 flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-full px-1 sm:px-3.5 text-xs sm:text-sm font-semibold leading-none whitespace-nowrap select-none cursor-pointer outline-none transition-[color,transform] duration-150 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 ${
                     active
                       ? 'text-[#1F5E4B] dark:text-[#6EE7B7]'
                       : 'text-[#3D3A34] hover:text-[#191816] dark:text-[#D1CCC2] dark:hover:text-[#F2EFE9]'

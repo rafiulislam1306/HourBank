@@ -397,20 +397,20 @@ export function MasteryBanksView() {
   const bufferDays = Math.max(0, 7 - preferences.weeklyTargetDays);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-5 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">
+          <h1 className="hb-page-title">
             Mastery Banks
           </h1>
-          <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+          <p className="hb-page-sub">
             Finite hour banks broken into approachable milestone sprints (5h, 10h, or 20h). Below
             50% counts up; from 50% onward counts down.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex w-full sm:w-auto items-center gap-2.5">
           <GlassButton
             size="md"
             material="tinted"
@@ -427,7 +427,7 @@ export function MasteryBanksView() {
             icon={<Plus />}
             iconPosition="start"
             onClick={openCreateBankModal}
-            className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+            className="flex-1 sm:flex-none bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
           >
             New Mastery Bank
           </GlassButton>
@@ -528,12 +528,12 @@ export function MasteryBanksView() {
                         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                           <span>{cat?.name ?? 'Uncategorized'}</span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono tabular-nums">{targetH}h</span>
+                          <span className="font-display tabular-nums">{targetH}h</span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono tabular-nums">{sprintH}h sprints</span>
+                          <span className="font-display tabular-nums">{sprintH}h sprints</span>
                         </span>
                         {metrics.sessionCount > 0 ? (
-                          <span className="text-[#15803D] dark:text-[#4ADE80] font-medium font-mono tabular-nums whitespace-nowrap">
+                          <span className="text-[#15803D] dark:text-[#4ADE80] font-medium font-display tabular-nums whitespace-nowrap">
                             {metrics.stretchRatioPercent}% stretch
                           </span>
                         ) : null}
@@ -543,14 +543,14 @@ export function MasteryBanksView() {
                     {/* Dynamic Small-Area Hero Metric */}
                     <div className="text-left sm:text-right shrink-0 pl-5 sm:pl-0">
                       <div className="flex items-baseline sm:justify-end gap-1.5 whitespace-nowrap">
-                        <span className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                        <span className="text-2xl font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
                           {metrics.smallArea.heroValue}
                         </span>
                         <span className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
                           {metrics.smallArea.heroLabel}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center sm:justify-end gap-x-1.5 gap-y-0.5 text-xs text-[#5F5B53] dark:text-[#A39E93] font-mono tabular-nums">
+                      <div className="flex flex-wrap items-center sm:justify-end gap-x-1.5 gap-y-0.5 text-xs text-[#5F5B53] dark:text-[#A39E93] font-display tabular-nums">
                         <span className="whitespace-nowrap">{metrics.smallArea.progressPercent}%</span>
                         <span aria-hidden="true">·</span>
                         {metrics.smallArea.mode === 'completed' ? (
@@ -641,7 +641,7 @@ export function MasteryBanksView() {
                           onClick={() => openEditBankModal(bank)}
                           aria-label={`Edit ${bank.name}`}
                           title="Edit bank"
-                          className="!px-0 w-7"
+                          className="!px-0 w-10"
                         >
                           <Pencil />
                         </GlassButtonGroupItem>
@@ -650,7 +650,7 @@ export function MasteryBanksView() {
                           onClick={() => void toggleArchiveBank(bank.id)}
                           aria-label={bank.archived ? `Restore ${bank.name}` : `Archive ${bank.name}`}
                           title={bank.archived ? 'Restore bank' : 'Archive bank'}
-                          className="!px-0 w-7"
+                          className="!px-0 w-10"
                         >
                           {bank.archived ? <ArchiveRestore /> : <Archive />}
                         </GlassButtonGroupItem>
@@ -659,7 +659,7 @@ export function MasteryBanksView() {
                           onClick={() => setBankToDelete(bank)}
                           aria-label={`Delete ${bank.name}`}
                           title="Delete bank"
-                          className="!px-0 w-7 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                          className="!px-0 w-10 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
                         >
                           <Trash2 />
                         </GlassButtonGroupItem>
@@ -704,7 +704,7 @@ export function MasteryBanksView() {
               icon={<X />}
               aria-label="Close bank modal"
               onClick={() => setBankModalOpen(false)}
-              className="shrink-0 w-8 !px-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
+              className="shrink-0 w-10 !h-10 !px-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
             />
           </div>
 
@@ -722,7 +722,7 @@ export function MasteryBanksView() {
               {/* 1. Goal Blueprints (New Bank Only) */}
               {!editingBank ? (
                 <div className="space-y-2">
-                  <span className="block text-xs font-medium opacity-70">
+                  <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
                     What are you starting?
                   </span>
                   <div className="grid grid-cols-2 gap-2">
@@ -742,11 +742,11 @@ export function MasteryBanksView() {
                         >
                           <div className="flex items-center justify-between gap-1.5">
                             <span className="text-xs font-semibold leading-snug">{bp.title}</span>
-                            <span className="text-[11px] font-mono tabular-nums font-semibold text-[#1F5E4B] dark:text-[#34A07B] shrink-0 whitespace-nowrap">
+                            <span className="text-xs font-display tabular-nums font-semibold text-[#1F5E4B] dark:text-[#34A07B] shrink-0 whitespace-nowrap">
                               {bp.targetHours}h
                             </span>
                           </div>
-                          <p className="text-[11px] opacity-70 mt-0.5 leading-snug">{bp.subtitle}</p>
+                          <p className="text-xs opacity-70 mt-0.5 leading-snug">{bp.subtitle}</p>
                         </button>
                       );
                     })}
@@ -758,10 +758,10 @@ export function MasteryBanksView() {
               <div className="rounded-2xl border border-[#1F5E4B]/20 dark:border-[#34A07B]/25 bg-[#1F5E4B]/[0.05] dark:bg-[#34A07B]/[0.08] p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[11px] font-medium uppercase tracking-wide text-[#1F5E4B] dark:text-[#34A07B]">
+                    <div className="text-xs font-medium uppercase tracking-wide text-[#1F5E4B] dark:text-[#34A07B]">
                       {activeBlueprint && !editingBank ? 'Recommended Timing' : 'Custom Timing'}
                     </div>
-                    <div className="text-sm font-semibold font-mono tabular-nums mt-0.5">
+                    <div className="text-sm font-semibold font-display tabular-nums mt-0.5">
                       {timingValid
                         ? `${parsedTargetHours}h bank · ${sprintCount} × ${parsedSprintHours}h milestone${sprintCount === 1 ? '' : 's'}`
                         : 'Set custom hour target'}
@@ -781,15 +781,15 @@ export function MasteryBanksView() {
                 {/* Session Guide + Estimated Pace */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div className="rounded-xl bg-white/65 dark:bg-black/20 px-3 py-2 border border-black/[0.06] dark:border-white/[0.08]">
-                    <div className="text-[11px] opacity-65">Session target</div>
-                    <div className="font-mono tabular-nums font-medium mt-0.5">
+                    <div className="text-xs opacity-65">Session target</div>
+                    <div className="font-display tabular-nums font-medium mt-0.5">
                       {preferences.starterMinutes}m floor ·{' '}
                       {activeBlueprint?.sessionSweetSpot ?? '45–60m'} ideal
                     </div>
                   </div>
                   <div className="rounded-xl bg-white/65 dark:bg-black/20 px-3 py-2 border border-black/[0.06] dark:border-white/[0.08]">
-                    <div className="text-[11px] opacity-65">Estimated pace</div>
-                    <div className="font-mono tabular-nums font-medium mt-0.5">
+                    <div className="text-xs opacity-65">Estimated pace</div>
+                    <div className="font-display tabular-nums font-medium mt-0.5">
                       ~{approxWeeks} wk{approxWeeks === 1 ? '' : 's'} at {preferences.weeklyTargetDays}d/wk
                       {bufferDays > 0 ? ` · ${bufferDays} rest` : ''}
                     </div>
@@ -807,7 +807,7 @@ export function MasteryBanksView() {
                   <div className="pt-2.5 border-t border-black/[0.08] dark:border-white/[0.1] space-y-2">
                     <label
                       htmlFor="bank-target-hours"
-                      className="block text-xs font-medium opacity-70"
+                      className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
                     >
                       Adjust Total Hour Target
                     </label>
@@ -821,7 +821,7 @@ export function MasteryBanksView() {
                             setBankTargetHours(String(h));
                             setBankSprintHours(String(getRecommendedSprintHours(h)));
                           }}
-                          className={`py-2 text-xs font-mono tabular-nums font-medium rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
+                          className={`py-2 text-xs font-display tabular-nums font-medium rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
                             Number(bankTargetHours) === h
                               ? 'border-[#1F5E4B] bg-[#1F5E4B]/15 text-[#1F5E4B] dark:border-[#34A07B] dark:text-[#34A07B]'
                               : 'border-black/10 dark:border-white/15 bg-white/70 dark:bg-black/25 opacity-80 hover:opacity-100'
@@ -839,7 +839,7 @@ export function MasteryBanksView() {
                         max={10000}
                         step="1"
                         clearable={false}
-                        end={<span className="text-[11px] font-mono">h</span>}
+                        end={<span className="text-xs font-display">h</span>}
                         aria-label="Custom target hours"
                         value={bankTargetHours}
                         onValueChange={(nextVal) => {
@@ -853,7 +853,7 @@ export function MasteryBanksView() {
                           }
                         }}
                         className="!w-full bg-white/95 dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
-                        inputClassName="text-xs font-mono tabular-nums"
+                        inputClassName="text-xs font-display tabular-nums"
                       />
                     </div>
                   </div>
@@ -864,7 +864,7 @@ export function MasteryBanksView() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="bank-name-input"
-                  className="block text-xs font-medium opacity-70"
+                  className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
                 >
                   Project or Skill Name
                 </label>
@@ -889,7 +889,7 @@ export function MasteryBanksView() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="bank-next-step"
-                  className="block text-xs font-medium opacity-70"
+                  className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
                 >
                   First Tiny Step <span className="font-normal opacity-75">(optional)</span>
                 </label>
@@ -939,7 +939,7 @@ export function MasteryBanksView() {
                   <div className="px-3.5 pb-4 pt-3 border-t border-black/[0.08] dark:border-white/[0.1] space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <GlassSelect
-                        label={<span className="text-xs font-medium opacity-70">Category</span>}
+                        label={<span className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">Category</span>}
                         value={bankCategoryId || null}
                         options={categorySelectOptions}
                         onValueChange={(val) => {
@@ -950,7 +950,7 @@ export function MasteryBanksView() {
                       />
 
                       <div className="space-y-1.5">
-                        <span className="block text-xs font-medium opacity-70">Kind</span>
+                        <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">Kind</span>
                         <GlassTabs
                           key={`${preferences.theme}-kind`}
                           size="lg"
@@ -971,7 +971,7 @@ export function MasteryBanksView() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="bank-sprint-hours"
-                        className="block text-xs font-medium opacity-70"
+                        className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
                       >
                         Milestone Sprint Size
                       </label>
@@ -988,7 +988,7 @@ export function MasteryBanksView() {
                                 setSelectedBlueprintId(null);
                                 setBankSprintHours(String(s));
                               }}
-                              className={`py-2 text-xs font-mono tabular-nums font-medium rounded-xl border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                              className={`py-2 text-xs font-display tabular-nums font-medium rounded-xl border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                                 Number(bankSprintHours) === s
                                   ? 'border-[#1F5E4B] bg-[#1F5E4B]/15 text-[#1F5E4B] dark:border-[#34A07B] dark:text-[#34A07B]'
                                   : 'border-black/10 dark:border-white/15 bg-white/70 dark:bg-black/25 opacity-80 hover:opacity-100'
@@ -1007,7 +1007,7 @@ export function MasteryBanksView() {
                           max={1000}
                           step="1"
                           clearable={false}
-                          end={<span className="text-[11px] font-mono">h</span>}
+                          end={<span className="text-xs font-display">h</span>}
                           aria-label="Custom milestone sprint hours"
                           value={bankSprintHours}
                           onValueChange={(val) => {
@@ -1015,14 +1015,14 @@ export function MasteryBanksView() {
                             setBankSprintHours(val);
                           }}
                           className="!w-full bg-white/95 dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
-                          inputClassName="text-xs font-mono tabular-nums"
+                          inputClassName="text-xs font-display tabular-nums"
                         />
                       </div>
                     </div>
 
                     {/* Studio Ink Swatch */}
                     <div className="space-y-1.5">
-                      <span className="block text-xs font-medium opacity-70">
+                      <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
                         Studio Ink Swatch
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
@@ -1084,7 +1084,7 @@ export function MasteryBanksView() {
               icon={<X />}
               aria-label="Close categories modal"
               onClick={() => setCatModalOpen(false)}
-              className="w-8 !px-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
+              className="w-10 !h-10 !px-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
             />
           </div>
 
@@ -1154,7 +1154,7 @@ export function MasteryBanksView() {
                         style={{ backgroundColor: cat.color }}
                       />
                       <span className="text-sm truncate">{cat.name}</span>
-                      <span className="text-xs opacity-60 font-mono tabular-nums">({count})</span>
+                      <span className="text-xs opacity-60 font-display tabular-nums">({count})</span>
                     </div>
                     <GlassButtonGroup
                       size="sm"
@@ -1170,7 +1170,7 @@ export function MasteryBanksView() {
                         }}
                         aria-label={`Edit category ${cat.name}`}
                         title="Edit category"
-                        className="!px-0 w-7"
+                        className="!px-0 w-10"
                       >
                         <Pencil />
                       </GlassButtonGroupItem>
@@ -1179,7 +1179,7 @@ export function MasteryBanksView() {
                         onClick={() => void deleteCategory(cat.id)}
                         aria-label={`Delete category ${cat.name}`}
                         title="Delete category"
-                        className="!px-0 w-7 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                        className="!px-0 w-10 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
                       >
                         <Trash2 />
                       </GlassButtonGroupItem>

@@ -60,10 +60,10 @@ function FocusClockReadout({
   return (
     <div
       data-testid="focus-clock-readout"
-      className={`font-mono tabular-nums font-medium tracking-tight leading-none select-none ${
+      className={`font-display tabular-nums font-medium tracking-tight leading-none select-none ${
         timerDraft.mode === 'stopwatch'
-          ? 'text-5xl sm:text-[3.5rem]'
-          : 'text-6xl sm:text-[4rem]'
+          ? 'text-[2.75rem] sm:text-[3.5rem]'
+          : 'text-[3.5rem] sm:text-[4rem]'
       } ${
         isBreak
           ? 'text-[#B45309] dark:text-[#FBBF24]'
@@ -324,7 +324,7 @@ export function FocusStudioView() {
     (overallMissedDays !== null || bankPausedDays !== null);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-7">
+    <div className="max-w-5xl mx-auto space-y-5 sm:space-y-7">
       {/* Zero-Debt Welcome Back Strip */}
       {showComebackBanner ? (
         <StudioCard
@@ -335,12 +335,12 @@ export function FocusStudioView() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 min-w-0 flex-1">
             <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
               <Sparkles className="w-4 h-4 mt-0.5 sm:mt-0 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
-              <p className="text-xs text-[#191816] dark:text-[#F2EFE9] leading-relaxed">
+              <p className="text-[13px] sm:text-sm text-[#191816] dark:text-[#F2EFE9] leading-relaxed">
                 {overallMissedDays !== null ? (
                   <>
                     <span className="font-semibold">Back after {overallMissedDays} days</span> —
                     zero catch-up owed. Just{' '}
-                    <span className="font-mono font-semibold">{preferences.starterMinutes}m</span>{' '}
+                    <span className="font-display font-semibold">{preferences.starterMinutes}m</span>{' '}
                     counts as a full Bounce-Back.
                   </>
                 ) : (
@@ -349,7 +349,7 @@ export function FocusStudioView() {
                       Returning to {selectedBank?.name ?? 'this bank'} after {bankPausedDays} days
                     </span>{' '}
                     — zero catch-up owed. Start with just{' '}
-                    <span className="font-mono font-semibold">{preferences.starterMinutes}m</span>.
+                    <span className="font-display font-semibold">{preferences.starterMinutes}m</span>.
                   </>
                 )}
               </p>
@@ -373,7 +373,7 @@ export function FocusStudioView() {
             icon={<X />}
             onClick={() => setComebackDismissedForBank(comebackKey)}
             aria-label="Dismiss welcome back note"
-            className={`shrink-0 w-7 !h-7 !px-0 ${SECONDARY_GLASS_BTN}`}
+            className={`shrink-0 w-9 !h-9 !px-0 ${SECONDARY_GLASS_BTN}`}
           />
         </StudioCard>
       ) : null}
@@ -382,7 +382,7 @@ export function FocusStudioView() {
       <StudioCard
         role="region"
         aria-label="Focus timer instrument"
-        className="p-6 sm:p-8 space-y-6"
+        className="p-5 sm:p-8 space-y-5 sm:space-y-6"
       >
         {/* Top Row: Liquid Glass Mode Switch + Mode Context */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
@@ -394,10 +394,10 @@ export function FocusStudioView() {
             onValueChange={setTimerMode}
             highlightClassName="bg-white dark:bg-[#2C2A24]"
             options={modeTabOptions}
-            className="w-full sm:w-auto [&_[role=radio]]:flex-1 sm:[&_[role=radio]]:flex-none [&_[role=radio]]:px-2.5 sm:[&_[role=radio]]:px-3.5"
+            className="w-full sm:w-auto [&_[role=radio]]:flex-1 sm:[&_[role=radio]]:flex-none [&_[role=radio]]:px-1.5 sm:[&_[role=radio]]:px-3.5 [&_[role=radio]]:text-[13px] sm:[&_[role=radio]]:text-sm"
           />
 
-          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] font-mono tabular-nums text-center sm:text-right leading-relaxed">
+          <div className="text-[13px] text-[#5F5B53] dark:text-[#A39E93] tabular-nums text-center sm:text-right leading-relaxed">
             {timerDraft.mode === 'pomodoro' ? (
               <span>
                 {isIdle && timerDraft.phase === 'focus'
@@ -417,8 +417,8 @@ export function FocusStudioView() {
         </div>
 
         {/* Selector + Next Tiny Step + Micro-Goal */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-7 space-y-4">
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-stretch">
+          <div className="contents lg:block lg:col-span-7 lg:space-y-4">
             <GlassSelect
               label={
                 <span className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
@@ -431,16 +431,16 @@ export function FocusStudioView() {
               }}
               placeholder="Select a Mastery Bank"
               options={bankSelectOptions}
-              className="!w-full"
+              className="!w-full order-1"
             />
 
             {/* Zero-Friction Re-Entry: Surfaced Next Tiny Step */}
             {selectedBank?.nextTinyStep ? (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08]">
+              <div className="order-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08]">
                 <div className="flex items-start gap-2.5 min-w-0">
                   <CornerDownRight className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
                   <div className="min-w-0">
-                    <div className="text-[11px] font-medium text-[#5F5B53] dark:text-[#A39E93]">
+                    <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
                       Next tiny step from your last session
                     </div>
                     <p className="text-sm text-[#191816] dark:text-[#F2EFE9] leading-snug mt-0.5">
@@ -463,7 +463,7 @@ export function FocusStudioView() {
             ) : null}
 
             {/* Pre-session Deliberate Practice Micro-Goal */}
-            <div className="space-y-1.5">
+            <div className="order-4 space-y-1.5">
               <label
                 htmlFor="focus-micro-goal"
                 className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
@@ -485,7 +485,7 @@ export function FocusStudioView() {
           </div>
 
           {/* Right Column: Precision Clock Display & Tactile Liquid Glass Controls */}
-          <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center lg:pl-6 lg:border-l border-black/[0.07] dark:border-white/[0.09] space-y-5 py-2">
+          <div className="order-2 lg:order-none lg:col-span-5 flex flex-col items-center lg:items-end justify-center lg:pl-6 lg:border-l border-black/[0.07] dark:border-white/[0.09] space-y-4 sm:space-y-5 py-1 sm:py-2">
             <div className="text-center lg:text-right">
               <FocusClockReadout
                 timerDraft={timerDraft}
@@ -589,11 +589,11 @@ export function FocusStudioView() {
         aria-label="Today summary"
         className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-black/[0.06] dark:divide-white/[0.08]"
       >
-        <div className="p-5 space-y-1">
+        <div className="p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
             Banked Today
           </div>
-          <div className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+          <div className="text-2xl font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
             {formatDurationHuman(todaySeconds)}
           </div>
           <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
@@ -603,17 +603,17 @@ export function FocusStudioView() {
           </div>
         </div>
 
-        <div className="p-5 space-y-2">
+        <div className="p-4 sm:p-5 space-y-2">
           <div className="flex items-start justify-between gap-2 text-xs">
             <span className="font-medium text-[#5F5B53] dark:text-[#A39E93] leading-snug">
               {selectedBank?.name ?? 'Active Bank'}
             </span>
-            <span className="font-mono tabular-nums text-[#191816] dark:text-[#F2EFE9] shrink-0 whitespace-nowrap">
+            <span className="font-display tabular-nums text-[#191816] dark:text-[#F2EFE9] shrink-0 whitespace-nowrap">
               {selectedBankMetrics?.smallArea.progressPercent ?? 0}%
             </span>
           </div>
           <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-            <span className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+            <span className="text-2xl font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
               {selectedBankMetrics?.smallArea.heroValue ?? '0.0h'}
             </span>
             <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
@@ -625,22 +625,22 @@ export function FocusStudioView() {
           ) : null}
         </div>
 
-        <div className="p-5 space-y-2">
+        <div className="p-4 sm:p-5 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
               Weekly Rhythm
             </span>
-            <span className="font-mono tabular-nums text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
+            <span className="font-display tabular-nums text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
               {bounceStats.bounceBackCount} bounce-back
               {bounceStats.bounceBackCount === 1 ? '' : 's'}
             </span>
           </div>
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-              <span className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
-                {weeklyRhythm.activeDaysThisWeek}/{weeklyRhythm.targetDays}
+              <span className="text-2xl font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                {weeklyRhythm.activeDaysThisWeek}
               </span>
-              <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">days this week</span>
+              <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">days this week · goal {weeklyRhythm.targetDays}</span>
             </div>
             <div
               className="flex items-center gap-1"
@@ -753,14 +753,14 @@ export function FocusStudioView() {
                         <span aria-hidden="true" className="hidden sm:inline">
                           ·
                         </span>
-                        <span className="w-full sm:w-auto font-mono tabular-nums whitespace-nowrap text-[#78736A] dark:text-[#8E897F]">
+                        <span className="w-full sm:w-auto font-display tabular-nums whitespace-nowrap text-[#78736A] dark:text-[#A39E93]">
                           {formatTimeRange(sess.startedAt, sess.endedAt)}
                         </span>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-4 sm:pl-0 pt-0.5 sm:pt-0">
-                      <span className="font-mono tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap sm:mr-1">
+                      <span className="font-display tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap sm:mr-1">
                         {formatDurationHuman(sess.durationSeconds)}
                       </span>
                       <GlassButtonGroup
@@ -773,7 +773,7 @@ export function FocusStudioView() {
                           onClick={() => launchBankInFocus(sess.projectId, undefined, sess.microGoal)}
                           aria-label={`Continue ${bank?.name ?? 'session'}`}
                           title="Continue working on this bank"
-                          className="!px-0 w-7"
+                          className="!px-0 w-10"
                         >
                           <Play />
                         </GlassButtonGroupItem>
@@ -782,7 +782,7 @@ export function FocusStudioView() {
                           onClick={() => openManualModal(sess)}
                           aria-label={`Edit session for ${bank?.name ?? 'bank'}`}
                           title="Edit session"
-                          className="!px-0 w-7"
+                          className="!px-0 w-10"
                         >
                           <Pencil />
                         </GlassButtonGroupItem>
@@ -791,7 +791,7 @@ export function FocusStudioView() {
                           onClick={() => setSessionToDelete(sess)}
                           aria-label={`Delete session for ${bank?.name ?? 'bank'}`}
                           title="Delete session"
-                          className="!px-0 w-7 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                          className="!px-0 w-10 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
                         >
                           <Trash2 />
                         </GlassButtonGroupItem>

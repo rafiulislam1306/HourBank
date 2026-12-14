@@ -23,7 +23,13 @@ import {
   getNextRoundBankName,
   getRecommendedSprintHours,
 } from './masteryEngine';
-import { validateMasteryBankInput, validateSessionInput } from './validation';
+import {
+  sanitizeActiveTimerDraft,
+  sanitizeWorkspaceSnapshot,
+  validateMasteryBankInput,
+  validateSessionInput,
+} from './validation';
+import { createSeedWorkspace, isSampleOnlyWorkspace } from './seedData';
 import { DEFAULT_PREFERENCES, type Category, type MasteryBank, type TimeSession } from '../types/cadence';
 
 test('wall-clock timer tracks accurately across pause/resume without interval ticks', () => {
@@ -362,4 +368,128 @@ test('Next-sprint distance, recommended sprint sizing, and Round 2 naming work c
 
   assert.equal(getNextRoundBankName('Client Outreach'), 'Client Outreach — Round 2');
   assert.equal(getNextRoundBankName('Client Outreach — Round 2'), 'Client Outreach — Round 3');
+});
+
+test('local workspace sanitizer drops malformed records and clamps out-of-range values', () => {
+  const sanitized = sanitizeWorkspaceSnapshot({
+    categories: [
+      { id: 'cat_ok', name: '  Engineering  ', color: 'not-a-color', sortOrder: -5 },
+      { id: 'bad id!', name: 'Broken', color: '#1F5E4B', sortOrder: 1 },
+      { id: 'cat_ok', name: 'Duplicate', color: '#1F5E4B', sortOrder: 2 },
+      'garbage',
+    ],
+    banks: [
+      {
+        id: 'bank_ok',
+        categoryId: 'cat_ok',
+        name: 'Rust',
+        kind: 'skill',
+        color: '#3B5284',
+        targetTotalMinutes: 999999999,
+        sprintSizeMinutes: 999999999,
+        nextTinyStep: 'Read chapter 4',
+        archived: false,
+      },
+      { id: 'bank_no_name', categoryId: 'cat_ok', name: '   ' },
+    ],
+    sessions: [
+      {
+        id: 'sess_ok',
+        projectId: 'bank_ok',
+        categoryId: 'cat_ok',
+        mode: 'nonsense',
+        quality: 'nonsense',
+        microGoal: 'Drills',
+        note: '',
+        startedAt: 1700000000000,
+        endedAt: 1699999999000,
+        durationSeconds: 999999,
+      },
+      { id: 'sess_orphan', projectId: 'bank_missing', startedAt: 1700000000000, endedAt: 1700000060000, durationSeconds: 60 },
+    ],
+  });
+
+  assert.ok(sanitized);
+  assert.equal(sanitized.categories.length, 1);
+  assert.equal(sanitized.categories[0]?.name, 'Engineering');
+  assert.equal(sanitized.categories[0]?.color, '#1F5E4B');
+  assert.equal(sanitized.categories[0]?.sortOrder, 0);
+  assert.equal(sanitized.banks.length, 1);
+  assert.equal(sanitized.banks[0]?.targetTotalMinutes, 600000);
+  assert.ok((sanitized.banks[0]?.sprintSizeMinutes ?? Infinity) <= 60000);
+  assert.equal(sanitized.sessions.length, 1);
+  assert.equal(sanitized.sessions[0]?.mode, 'stopwatch');
+  assert.equal(sanitized.sessions[0]?.quality, 'stretch');
+  assert.equal(sanitized.sessions[0]?.durationSeconds, 86400);
+  assert.ok((sanitized.sessions[0]?.endedAt ?? 0) >= (sanitized.sessions[0]?.startedAt ?? 0));
+  assert.equal(sanitizeWorkspaceSnapshot(null), null);
+  assert.equal(sanitizeWorkspaceSnapshot({ categories: [] }), null);
+  assert.deepEqual(sanitizeWorkspaceSnapshot({ categories: [], banks: [], sessions: [] }), {
+    categories: [],
+    banks: [],
+    sessions: [],
+  });
+});
+
+test('active timer draft sanitizer parks a running timer with no segment start', () => {
+  const parked = sanitizeActiveTimerDraft({
+    status: 'running',
+    mode: 'pomodoro',
+    phase: 'bogus',
+    cycleCount: 500,
+    projectId: 'bank_1',
+    microGoal: 'Focus',
+    segmentStartedAt: null,
+    accumulatedMs: -100,
+    targetDurationMs: 1500000,
+    sessionOriginStartedAt: null,
+  });
+  assert.ok(parked);
+  assert.equal(parked.status, 'paused');
+  assert.equal(parked.phase, 'focus');
+  assert.equal(parked.cycleCount, 99);
+  assert.equal(parked.accumulatedMs, 0);
+  assert.equal(sanitizeActiveTimerDraft({ status: 'running', mode: 'bogus' }), null);
+  assert.equal(sanitizeActiveTimerDraft('nope'), null);
+});
+
+test('sample-only workspace detection ignores untouched seed data but catches edits', () => {
+  const seed = createSeedWorkspace(1700000000000);
+  assert.equal(isSampleOnlyWorkspace(seed), true);
+  assert.equal(
+    isSampleOnlyWorkspace({ ...seed, sessions: seed.sessions.slice(0, 3) }),
+    true,
+  );
+  assert.equal(
+    isSampleOnlyWorkspace({
+      ...seed,
+      banks: seed.banks.map((bank, index) =>
+        index === 0 ? { ...bank, name: 'My Real Bank' } : bank,
+      ),
+    }),
+    false,
+  );
+  assert.equal(
+    isSampleOnlyWorkspace({
+      ...seed,
+      sessions: [
+        ...seed.sessions,
+        {
+          id: 'sess_mine',
+          projectId: seed.banks[0]?.id ?? 'bank_rust_systems',
+          categoryId: 'cat_skills',
+          mode: 'manual',
+          quality: 'stretch',
+          microGoal: 'Mine',
+          note: '',
+          startedAt: 1700000000000,
+          endedAt: 1700003600000,
+          durationSeconds: 3600,
+          createdAtMs: 1700003600000,
+          updatedAtMs: 1700003600000,
+        },
+      ],
+    }),
+    false,
+  );
 });

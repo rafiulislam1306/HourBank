@@ -72,7 +72,7 @@ export function WrapUpModal() {
                 <GlassDialogDescription className="!mt-0 !text-xs">
                   <span>{bank?.name ?? 'Mastery Bank'}</span>
                   <span aria-hidden="true"> · </span>
-                  <span className="font-mono tabular-nums font-semibold">
+                  <span className="font-display tabular-nums font-semibold">
                     {formatDurationHuman(pendingWrapUp.durationSeconds)}
                   </span>
                   {pendingWrapUp.microGoal ? (
@@ -89,7 +89,7 @@ export function WrapUpModal() {
                 icon={<X />}
                 aria-label="Discard session"
                 onClick={() => setConfirmDiscard(true)}
-                className="shrink-0 w-8 !px-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
+                className="shrink-0 w-10 !h-10 !px-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
               />
             </div>
 
@@ -97,7 +97,7 @@ export function WrapUpModal() {
               <form id="wrapup-form" onSubmit={handleSubmit} className="space-y-4">
                 {/* Purposeful Practice Quality Tag */}
                 <fieldset className="space-y-2">
-                  <legend className="text-xs font-medium opacity-70">
+                  <legend className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
                     How did this session feel? (Purposeful practice guardrail)
                   </legend>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -146,10 +146,10 @@ export function WrapUpModal() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="wrapup-next-step"
-                    className="flex items-center justify-between text-xs font-medium opacity-70"
+                    className="flex items-center justify-between text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
                   >
                     <span>Next Tiny Step for future you</span>
-                    <span className="font-mono tabular-nums text-[11px]">
+                    <span className="font-display tabular-nums text-xs">
                       {nextTinyStep.length}/{LIMITS.NEXT_TINY_STEP_MAX}
                     </span>
                   </label>
@@ -171,7 +171,7 @@ export function WrapUpModal() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="wrapup-note"
-                    className="block text-xs font-medium opacity-70"
+                    className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
                   >
                     Session reflection / feedback (optional)
                   </label>

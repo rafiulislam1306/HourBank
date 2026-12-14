@@ -161,3 +161,50 @@ export function createSeedWorkspace(nowMs: number = Date.now()): WorkspaceSnapsh
 
   return { categories, banks, sessions };
 }
+
+/**
+ * True when a guest workspace still contains only the untouched sample data
+ * (records may have been deleted, but nothing was added or edited). Used to
+ * avoid prompting a first-time signed-in user to "import" sample banks they
+ * never created into their cloud account.
+ */
+export function isSampleOnlyWorkspace(snapshot: WorkspaceSnapshot): boolean {
+  const seed = createSeedWorkspace(0);
+  const seedCategories = new Map(seed.categories.map((c) => [c.id, c]));
+  const seedBanks = new Map(seed.banks.map((b) => [b.id, b]));
+  const seedSessions = new Map(seed.sessions.map((s) => [s.id, s]));
+
+  const categoriesUntouched = snapshot.categories.every((cat) => {
+    const sample = seedCategories.get(cat.id);
+    return sample !== undefined && sample.name === cat.name && sample.color === cat.color;
+  });
+  const banksUntouched = snapshot.banks.every((bank) => {
+    const sample = seedBanks.get(bank.id);
+    return (
+      sample !== undefined &&
+      sample.categoryId === bank.categoryId &&
+      sample.name === bank.name &&
+      sample.kind === bank.kind &&
+      sample.color === bank.color &&
+      sample.targetTotalMinutes === bank.targetTotalMinutes &&
+      sample.sprintSizeMinutes === bank.sprintSizeMinutes &&
+      sample.nextTinyStep === bank.nextTinyStep &&
+      sample.archived === bank.archived
+    );
+  });
+  const sessionsUntouched = snapshot.sessions.every((session) => {
+    const sample = seedSessions.get(session.id);
+    return (
+      sample !== undefined &&
+      sample.projectId === session.projectId &&
+      sample.categoryId === session.categoryId &&
+      sample.mode === session.mode &&
+      sample.quality === session.quality &&
+      sample.microGoal === session.microGoal &&
+      sample.note === session.note &&
+      sample.durationSeconds === session.durationSeconds
+    );
+  });
+
+  return categoriesUntouched && banksUntouched && sessionsUntouched;
+}

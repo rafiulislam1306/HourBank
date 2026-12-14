@@ -36,9 +36,9 @@ import {
   auth,
   db,
   googleProvider,
+  getFirestoreErrorCode,
   handleFirestoreError,
   OperationType,
-  testFirestoreConnection,
 } from '../lib/firebase';
 import {
   hasCompletedOnboarding,
@@ -69,8 +69,10 @@ import {
 import {
   createEntityId,
   LIMITS,
+  sanitizeActiveTimerDraft,
   sanitizePreferences,
   sanitizeText,
+  sanitizeWorkspaceSnapshot,
 } from '../lib/validation';
 import {
   playStudioChime,
@@ -79,7 +81,7 @@ import {
   triggerCompletionVibration,
   unlockStudioAudio,
 } from '../lib/sound';
-import { createSeedWorkspace } from '../lib/seedData';
+import { createSeedWorkspace, isSampleOnlyWorkspace } from '../lib/seedData';
 import { getNextRoundBankName } from '../lib/masteryEngine';
 import type {
   ActiveTimerDraft,
@@ -379,7 +381,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     !importDismissed &&
     cloudBanks.length === 0 &&
     cloudSessions.length === 0 &&
-    (guestData.banks.length > 0 || guestData.sessions.length > 0);
+    (guestData.banks.length > 0 || guestData.sessions.length > 0) &&
+    !isSampleOnlyWorkspace(guestData);
 
   // Toast helpers (bridged directly to Liquid Glass GlassToaster without redundant React state)
   const pushToast = useCallback(
@@ -413,6 +416,17 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     glassToast.dismiss();
   }, []);
 
+  const reportCloudSyncError = useCallback(
+    (error: unknown, operationType: OperationType, path: string | null): never => {
+      pushToast(
+        'Cloud sync failed, so that change was not saved to your account. Check your connection and try again.',
+        'error',
+      );
+      return handleFirestoreError(error, operationType, path);
+    },
+    [pushToast],
+  );
+
   // Apply theme class to <html> before paint & child useEffects (so GlassLens/GlassLayer sample the new palette immediately)
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -429,9 +443,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     saveLocalPreferences(preferences);
   }, [preferences]);
 
-  // Startup Firestore connection check + Auth listener (including mobile redirect recovery)
+  // Auth listener (including mobile redirect recovery)
   useEffect(() => {
-    void testFirestoreConnection();
     void getRedirectResult(auth)
       .then((result) => {
         if (result?.user) {
@@ -471,6 +484,17 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     const sessionsPath = `users/${uid}/sessions`;
     const prefsPath = `users/${uid}/settings/preferences`;
 
+    let loadErrorReported = false;
+    const reportCloudLoadError = (error?: unknown) => {
+      console.error('Firestore load failed:', getFirestoreErrorCode(error) ?? 'unknown');
+      if (loadErrorReported) return;
+      loadErrorReported = true;
+      pushToast(
+        'Cloud sync could not load your workspace. Check your connection, then reload or sign in again.',
+        'error',
+      );
+    };
+
     const unsubCats = onSnapshot(
       query(collection(db, catsPath), where('ownerId', '==', uid), limit(100)),
       (snap) => {
@@ -491,7 +515,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         setCloudLoaded((prev) => ({ ...prev, cats: true }));
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, catsPath);
+        setCloudLoaded((prev) => ({ ...prev, cats: true }));
+        reportCloudLoadError(error);
       },
     );
 
@@ -520,7 +545,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         setCloudLoaded((prev) => ({ ...prev, banks: true }));
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, banksPath);
+        setCloudLoaded((prev) => ({ ...prev, banks: true }));
+        reportCloudLoadError(error);
       },
     );
 
@@ -552,7 +578,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         setCloudLoaded((prev) => ({ ...prev, sessions: true }));
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, sessionsPath);
+        setCloudLoaded((prev) => ({ ...prev, sessions: true }));
+        reportCloudLoadError(error);
       },
     );
 
@@ -592,7 +619,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         if (code === 'unavailable' || msg.includes('offline') || !navigator.onLine) {
           return;
         }
-        handleFirestoreError(error, OperationType.GET, prefsPath);
+        reportCloudLoadError(error);
       }
     })();
 
@@ -601,7 +628,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       unsubBanks();
       unsubSessions();
     };
-  }, [authReady, uid]);
+  }, [authReady, uid, pushToast]);
 
   // Persist guest workspace whenever it updates
   useEffect(() => {
@@ -639,21 +666,16 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (!event.key || !event.newValue) return;
       try {
         if (event.key === STORAGE_KEYS.ACTIVE_TIMER) {
-          const parsed = JSON.parse(event.newValue) as ActiveTimerDraft;
-          if (parsed && typeof parsed.mode === 'string' && typeof parsed.status === 'string') {
+          const parsed = sanitizeActiveTimerDraft(JSON.parse(event.newValue));
+          if (parsed) {
             setTimerDraft(parsed);
           }
         } else if (event.key === STORAGE_KEYS.PREFERENCES) {
           const parsed = sanitizePreferences(JSON.parse(event.newValue) as UserPreferences);
           setPreferences(parsed);
         } else if (event.key === STORAGE_KEYS.GUEST_DATA) {
-          const parsed = JSON.parse(event.newValue);
-          if (
-            parsed &&
-            Array.isArray(parsed.categories) &&
-            Array.isArray(parsed.banks) &&
-            Array.isArray(parsed.sessions)
-          ) {
+          const parsed = sanitizeWorkspaceSnapshot(JSON.parse(event.newValue));
+          if (parsed) {
             setGuestData(parsed);
           }
         } else if (event.key === STORAGE_KEYS.DEVICE_ALERTS) {
@@ -952,7 +974,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             updatedAt: serverTimestamp(),
           });
         } catch (error) {
-          handleFirestoreError(error, OperationType.CREATE, path);
+          reportCloudSyncError(error, OperationType.CREATE, path);
         }
       } else {
         setGuestData((prev) => ({ ...prev, categories: [...prev.categories, newCat] }));
@@ -976,7 +998,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             updatedAt: serverTimestamp(),
           });
         } catch (error) {
-          handleFirestoreError(error, OperationType.UPDATE, path);
+          reportCloudSyncError(error, OperationType.UPDATE, path);
         }
       } else {
         setGuestData((prev) => ({
@@ -1003,7 +1025,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         try {
           await deleteDoc(doc(db, path));
         } catch (error) {
-          handleFirestoreError(error, OperationType.DELETE, path);
+          reportCloudSyncError(error, OperationType.DELETE, path);
         }
       } else {
         setGuestData((prev) => ({
@@ -1068,7 +1090,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             updatedAt: serverTimestamp(),
           });
         } catch (error) {
-          handleFirestoreError(error, OperationType.CREATE, path);
+          reportCloudSyncError(error, OperationType.CREATE, path);
         }
       } else {
         setGuestData((prev) => ({ ...prev, banks: [newBank, ...prev.banks] }));
@@ -1116,7 +1138,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             updatedAt: serverTimestamp(),
           });
         } catch (error) {
-          handleFirestoreError(error, OperationType.UPDATE, path);
+          reportCloudSyncError(error, OperationType.UPDATE, path);
         }
       } else {
         setGuestData((prev) => ({
@@ -1161,7 +1183,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             updatedAt: serverTimestamp(),
           });
         } catch (error) {
-          handleFirestoreError(error, OperationType.UPDATE, path);
+          reportCloudSyncError(error, OperationType.UPDATE, path);
         }
       } else {
         setGuestData((prev) => ({
@@ -1252,8 +1274,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         const path = `users/${uid}/projects/${id}`;
         try {
           const ops: Array<{ refPath: string }> = [
-            { refPath: path },
             ...relatedSessions.map((s) => ({ refPath: `users/${uid}/sessions/${s.id}` })),
+            { refPath: path },
           ];
           for (let i = 0; i < ops.length; i += 400) {
             const batch = writeBatch(db);
@@ -1263,7 +1285,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             await batch.commit();
           }
         } catch (error) {
-          handleFirestoreError(error, OperationType.DELETE, path);
+          reportCloudSyncError(error, OperationType.DELETE, path);
         }
       } else {
         setGuestData((prev) => ({
@@ -1343,7 +1365,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             });
           }
         } catch (error) {
-          handleFirestoreError(error, OperationType.CREATE, path);
+          reportCloudSyncError(error, OperationType.CREATE, path);
         }
       } else {
         setGuestData((prev) => ({
@@ -1398,7 +1420,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             updatedAt: serverTimestamp(),
           });
         } catch (error) {
-          handleFirestoreError(error, OperationType.UPDATE, path);
+          reportCloudSyncError(error, OperationType.UPDATE, path);
         }
       } else {
         setGuestData((prev) => ({
@@ -1450,7 +1472,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             updatedAt: serverTimestamp(),
           });
         } catch (error) {
-          handleFirestoreError(error, OperationType.CREATE, path);
+          reportCloudSyncError(error, OperationType.CREATE, path);
         }
       } else {
         setGuestData((prev) => {
@@ -1474,7 +1496,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         try {
           await deleteDoc(doc(db, path));
         } catch (error) {
-          handleFirestoreError(error, OperationType.DELETE, path);
+          reportCloudSyncError(error, OperationType.DELETE, path);
         }
       } else {
         setGuestData((prev) => ({
@@ -1573,11 +1595,11 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             updatedAt: serverTimestamp(),
           });
         } catch (error) {
-          handleFirestoreError(error, OperationType.WRITE, path);
+          reportCloudSyncError(error, OperationType.WRITE, path);
         }
       }
     },
-    [preferences, uid],
+    [preferences, uid, reportCloudSyncError],
   );
 
   const updateDeviceAlerts = useCallback(
@@ -1740,7 +1762,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       setImportDismissed(true);
       pushToast('Imported local Mastery Banks & sessions to your cloud account.', 'success');
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
+      reportCloudSyncError(error, OperationType.WRITE, `users/${uid}`);
     }
   }, [uid, guestData, pushToast]);
 

@@ -17,8 +17,8 @@ export type GlassButtonProps = {
 } & Omit<ComponentProps<typeof Button>, 'children' | 'className' | 'render'>;
 
 const sizes: Record<GlassButtonSize, string> = {
-  sm: 'h-8 gap-1.5 px-3.5 text-[13px] [&_svg]:size-3.5',
-  md: 'h-10 gap-2 px-4 text-sm [&_svg]:size-4',
+  sm: 'h-9 gap-1.5 px-3.5 text-[13px] [&_svg]:size-4',
+  md: 'h-11 gap-2 px-4.5 text-sm [&_svg]:size-4',
   lg: 'h-12 gap-2 px-6 text-[15px] [&_svg]:size-[18px]',
   xl: 'h-14 gap-2.5 px-7 text-base [&_svg]:size-5',
 };

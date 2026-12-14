@@ -102,14 +102,14 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">Settings</h1>
-        <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
+        <h1 className="hb-page-title">Settings</h1>
+        <p className="hb-page-sub">
           Customize timers, studio appearance, guide &amp; help, and cloud sync.
         </p>
       </div>
 
       {/* Timer & Weekly Rhythm */}
-      <StudioCard className="p-6 space-y-5">
+      <StudioCard className="p-5 sm:p-6 space-y-5">
         <div className="space-y-0.5">
           <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
             Timer &amp; Weekly Rhythm
@@ -121,11 +121,11 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
         </div>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-4 sm:gap-4 items-start">
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-starter"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] leading-snug"
               >
                 Starter Block (min)
               </label>
@@ -142,9 +142,9 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 onBlur={() => commitDraft('starterMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('starterMinutes', e)}
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
-                inputClassName="font-mono tabular-nums"
+                inputClassName="font-display tabular-nums"
               />
-              <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93]">
+              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
                 Low-friction comeback floor
               </p>
             </div>
@@ -152,7 +152,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-weekly-days"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] leading-snug"
               >
                 Weekly Rhythm (days)
               </label>
@@ -169,9 +169,9 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 onBlur={() => commitDraft('weeklyTargetDays')}
                 onKeyDown={(e) => handleDraftKeyDown('weeklyTargetDays', e)}
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
-                inputClassName="font-mono tabular-nums"
+                inputClassName="font-display tabular-nums"
               />
-              <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93]">
+              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
                 {7 - preferences.weeklyTargetDays > 0
                   ? `${7 - preferences.weeklyTargetDays} guilt-free buffer day${7 - preferences.weeklyTargetDays === 1 ? '' : 's'}/wk`
                   : 'Daily rhythm (0 buffer days)'}
@@ -181,7 +181,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-pomo-cycles"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap"
+                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] leading-snug"
               >
                 Long Break After
               </label>
@@ -200,15 +200,12 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 onBlur={() => commitDraft('pomodoroCyclesBeforeLongBreak')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroCyclesBeforeLongBreak', e)}
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
-                inputClassName="font-mono tabular-nums"
+                inputClassName="font-display tabular-nums"
               />
-              <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93]">
+              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
                 Focus blocks before long break
               </p>
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-pomo-focus"
@@ -231,7 +228,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 onBlur={() => commitDraft('pomodoroFocusMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroFocusMinutes', e)}
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
-                inputClassName="font-mono tabular-nums"
+                inputClassName="font-display tabular-nums"
               />
             </div>
 
@@ -257,7 +254,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 onBlur={() => commitDraft('pomodoroShortBreakMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroShortBreakMinutes', e)}
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
-                inputClassName="font-mono tabular-nums"
+                inputClassName="font-display tabular-nums"
               />
             </div>
 
@@ -283,7 +280,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 onBlur={() => commitDraft('pomodoroLongBreakMinutes')}
                 onKeyDown={(e) => handleDraftKeyDown('pomodoroLongBreakMinutes', e)}
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
-                inputClassName="font-mono tabular-nums"
+                inputClassName="font-display tabular-nums"
               />
             </div>
           </div>
@@ -291,7 +288,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
       </StudioCard>
 
       {/* Appearance & Audio */}
-      <StudioCard className="p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
+      <StudioCard className="p-5 sm:p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
         <div className="pb-4 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-0.5">
             <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
@@ -385,7 +382,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             />
           </div>
           {notificationPermission === 'denied' ? (
-            <p className="text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24]">
+            <p className="text-xs font-medium text-[#B45309] dark:text-[#FBBF24]">
               Blocked by browser permissions
             </p>
           ) : null}
@@ -393,7 +390,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
       </StudioCard>
 
       {/* Cloud Sync & Data Management */}
-      <StudioCard className="p-6 space-y-5">
+      <StudioCard className="p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -477,7 +474,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
       </StudioCard>
 
       {/* Install on Android / Mobile App & Walkthrough */}
-      <StudioCard className="p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
+      <StudioCard className="p-5 sm:p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
         <div className="pb-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">

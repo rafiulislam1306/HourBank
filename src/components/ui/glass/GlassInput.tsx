@@ -17,8 +17,8 @@ export type GlassInputProps = {
 } & Omit<ComponentProps<typeof Input>, 'className' | 'size' | 'render'>;
 
 const sizes: Record<GlassInputSize, { h: number; pad: number; text: string; icon: string }> = {
-  sm: { h: 32, pad: 12, text: 'text-[16px] sm:text-[13px]', icon: '[&_svg]:size-3.5' },
-  md: { h: 40, pad: 14, text: 'text-[16px] sm:text-sm', icon: '[&_svg]:size-4' },
+  sm: { h: 36, pad: 12, text: 'text-[16px] sm:text-[13px]', icon: '[&_svg]:size-3.5' },
+  md: { h: 44, pad: 14, text: 'text-[16px] sm:text-sm', icon: '[&_svg]:size-4' },
   lg: { h: 48, pad: 16, text: 'text-[16px]', icon: '[&_svg]:size-[18px]' },
 };
 
@@ -104,7 +104,7 @@ export function GlassInput({
           type="button"
           onClick={handleClear}
           aria-label={clearLabel}
-          className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.07] dark:bg-white/[0.12] text-current/70 hover:bg-black/[0.12] dark:hover:bg-white/[0.18] hover:text-current transition-[transform,background-color] duration-150 active:scale-90"
+          className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.07] dark:bg-white/[0.12] text-current/70 hover:bg-black/[0.12] dark:hover:bg-white/[0.18] hover:text-current transition-[transform,background-color] duration-150 active:scale-90"
         >
           <X className="w-3.5 h-3.5" />
         </button>
