@@ -34,6 +34,59 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
   const [isDragging, setIsDragging] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const draggingAxisRef = useRef<'x' | 'y' | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const dragOffsetRef = useRef(0);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Swipe-right-to-close via PASSIVE native listeners. React synthetic
+  // touchmove handlers are not passive, which forces vertical scrolling
+  // onto the main thread and makes the guide feel laggy; passive listeners
+  // let the compositor scroll while we only observe for horizontal drags.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!rendered || !panel) return;
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      draggingAxisRef.current = null;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const start = touchStartRef.current;
+      if (!start || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - start.x;
+      const dy = e.touches[0].clientY - start.y;
+      if (!draggingAxisRef.current) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        draggingAxisRef.current = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      }
+      if (draggingAxisRef.current === 'x' && dx > 0) {
+        dragOffsetRef.current = dx;
+        setIsDragging(true);
+        setDragOffsetX(dx);
+      }
+    };
+    const onTouchEnd = () => {
+      if (draggingAxisRef.current === 'x' && dragOffsetRef.current > 84) {
+        onCloseRef.current();
+      }
+      dragOffsetRef.current = 0;
+      setIsDragging(false);
+      setDragOffsetX(0);
+      touchStartRef.current = null;
+      draggingAxisRef.current = null;
+    };
+    panel.addEventListener('touchstart', onTouchStart, { passive: true });
+    panel.addEventListener('touchmove', onTouchMove, { passive: true });
+    panel.addEventListener('touchend', onTouchEnd, { passive: true });
+    panel.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    return () => {
+      panel.removeEventListener('touchstart', onTouchStart);
+      panel.removeEventListener('touchmove', onTouchMove);
+      panel.removeEventListener('touchend', onTouchEnd);
+      panel.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, [rendered]);
 
   useEffect(() => {
     if (open) {
@@ -79,41 +132,6 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
     openManualModal(null);
   };
 
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (e.touches.length !== 1) return;
-    touchStartRef.current = {
-      x: e.touches[0].clientX,
-      y: e.touches[0].clientY,
-    };
-    draggingAxisRef.current = null;
-  };
-
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    const start = touchStartRef.current;
-    if (!start || e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - start.x;
-    const dy = e.touches[0].clientY - start.y;
-
-    if (!draggingAxisRef.current) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      draggingAxisRef.current = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-    }
-    if (draggingAxisRef.current === 'x' && dx > 0) {
-      setIsDragging(true);
-      setDragOffsetX(dx);
-    }
-  };
-
-  const handleTouchEnd = () => {
-    if (draggingAxisRef.current === 'x' && dragOffsetX > 84) {
-      onClose();
-    }
-    setIsDragging(false);
-    setDragOffsetX(0);
-    touchStartRef.current = null;
-    draggingAxisRef.current = null;
-  };
-
   const starterLabel = `${preferences.starterMinutes}m Starter`;
 
   return (
@@ -127,7 +145,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
     >
       {/* Smooth Backdrop */}
       <div
-        className={`fixed inset-0 bg-black/35 backdrop-blur-[2px] transition-opacity duration-250 ease-out ${
+        className={`fixed inset-0 bg-black/45 transition-opacity duration-250 ease-out ${
           entered ? 'opacity-100' : 'opacity-0'
         }`}
         onClick={onClose}
@@ -136,9 +154,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
 
       {/* Liquid Glass Slide-over Panel (swipe right to close on touch) */}
       <div
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
+        ref={panelRef}
         style={{
           transform: entered
             ? `translate3d(${dragOffsetX}px, 0, 0)`
@@ -148,10 +164,10 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
             : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease-out',
           opacity: entered ? Math.max(0.4, 1 - dragOffsetX / 420) : 0,
         }}
-        className="relative z-10 w-full max-w-md h-full will-change-transform"
+        className="relative z-10 w-full max-w-md h-full"
       >
         <StudioCard
-          className="w-full h-full !rounded-[30px] flex flex-col !bg-white/[0.92] dark:!bg-[#1B1A18]/[0.94] backdrop-blur-2xl"
+          className="w-full h-full !rounded-[30px] flex flex-col !bg-white dark:!bg-[#1B1A18]"
         >
           {/* Header */}
           <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
@@ -193,7 +209,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
           </div>
 
           {/* Scrollable Content */}
-          <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 space-y-4">
+          <div className="flex-1 overflow-y-auto overscroll-contain touch-pan-y px-5 py-5 space-y-4">
             {tab === 'start' ? (
               <>
                 <div className="rounded-2xl border border-[#1F5E4B]/25 dark:border-[#34A07B]/30 bg-[#1F5E4B]/[0.05] dark:bg-[#34A07B]/[0.09] p-3.5 flex items-center justify-between gap-3">

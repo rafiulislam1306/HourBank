@@ -104,7 +104,7 @@ export function GlassToaster({ offset = 84, title = 'Notifications' }: GlassToas
         <div
           key={item.id}
           role={item.tone === 'error' ? 'alert' : 'status'}
-          className="pointer-events-auto flex w-full sm:w-auto sm:max-w-sm items-center gap-2.5 rounded-full border border-black/[0.1] bg-white/[0.92] px-4 py-2.5 text-xs font-medium text-[#191816] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_32px_rgba(0,0,0,0.12)] backdrop-blur-2xl backdrop-saturate-[180%] dark:border-white/[0.14] dark:bg-[#1C1B19]/[0.94] dark:text-[#F2EFE9] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_36px_rgba(0,0,0,0.5)] hb-view-enter"
+          className="pointer-events-auto flex w-full sm:w-auto sm:max-w-sm items-center gap-2.5 rounded-full border border-black/[0.1] bg-white px-4 py-2.5 text-xs font-medium text-[#191816] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_32px_rgba(0,0,0,0.12)] dark:border-white/[0.14] dark:bg-[#1C1B19] dark:text-[#F2EFE9] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_36px_rgba(0,0,0,0.5)] hb-view-enter"
         >
           {item.tone === 'success' ? (
             <CheckCircle2 className="w-4 h-4 shrink-0 text-[#15803D] dark:text-[#4ADE80]" />

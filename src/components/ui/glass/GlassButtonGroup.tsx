@@ -36,7 +36,7 @@ export function GlassButtonGroup({
 }: GlassButtonGroupProps) {
   const surface =
     material === 'clear'
-      ? 'bg-white/75 dark:bg-white/[0.1] backdrop-blur-md'
+      ? 'bg-white/85 dark:bg-white/[0.12]'
       : '';
 
   return (

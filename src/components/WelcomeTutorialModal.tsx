@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -53,6 +53,13 @@ export function WelcomeTutorialModal() {
   } = useCadence();
 
   const [step, setStep] = useState(0);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // Each step starts at the top — carrying a previous step's scroll offset
+  // into the next one reads as broken/laggy on mobile.
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [step]);
 
   // Reset to Step 1 whenever the tutorial is opened or replayed
   useEffect(() => {
@@ -191,7 +198,7 @@ export function WelcomeTutorialModal() {
         </div>
 
         {/* Scrollable Step Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto pr-0.5 py-1">
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y pr-0.5 py-1">
           {step === 0 ? (
             <div className="space-y-5">
               <div className="space-y-2.5">
