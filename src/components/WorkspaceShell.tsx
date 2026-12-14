@@ -232,7 +232,7 @@ export function WorkspaceShell() {
     <div className="min-h-screen flex flex-col bg-transparent text-[#191816] dark:text-[#F2EFE9]">
       {/* Calm Floating Liquid Glass Top Capsule Bar (100% GPU-composited) */}
       <header className="sticky top-0 z-20 px-3 sm:px-6 pt-3 pb-1">
-        <div className="max-w-5xl mx-auto h-14 px-3.5 sm:px-4 rounded-full flex items-center justify-between gap-2.5 border border-black/[0.08] bg-white/[0.88] backdrop-blur-md backdrop-saturate-[160%] shadow-[inset_0_1px_0_rgba(255,255,255,0.88),0_8px_28px_rgba(0,0,0,0.07)] dark:border-white/[0.12] dark:bg-[#191816]/[0.82] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_32px_rgba(0,0,0,0.44)]">
+        <div className="max-w-5xl mx-auto h-14 px-3.5 sm:px-4 rounded-full flex items-center justify-between gap-2.5 border border-black/[0.08] bg-white/[0.94] shadow-[inset_0_1px_0_rgba(255,255,255,0.88),0_8px_28px_rgba(0,0,0,0.07)] dark:border-white/[0.12] dark:bg-[#191816]/[0.94] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_32px_rgba(0,0,0,0.44)]">
           <button
             type="button"
             onClick={() => setActiveView('focus')}
@@ -385,7 +385,7 @@ export function WorkspaceShell() {
         aria-label="Primary workspace navigation"
         className="fixed bottom-3 sm:bottom-5 inset-x-3 sm:inset-x-0 z-30 flex justify-center pointer-events-none pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="pointer-events-auto relative w-full max-w-[440px] sm:max-w-[560px] rounded-full p-1.5 border border-black/[0.09] bg-white/[0.92] backdrop-blur-md backdrop-saturate-[160%] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_38px_rgba(0,0,0,0.12)] dark:border-white/[0.14] dark:bg-[#181715]/[0.94] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_42px_rgba(0,0,0,0.55)]">
+        <div className="pointer-events-auto relative w-full max-w-[440px] sm:max-w-[560px] rounded-full p-1.5 border border-black/[0.09] bg-white/[0.96] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_38px_rgba(0,0,0,0.12)] dark:border-white/[0.14] dark:bg-[#181715]/[0.96] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_42px_rgba(0,0,0,0.55)]">
           <div
             role="tablist"
             aria-label="Workspace sections"

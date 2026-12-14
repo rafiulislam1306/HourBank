@@ -24,7 +24,7 @@ const sizes: Record<GlassButtonSize, string> = {
 
 const materialClasses: Record<GlassMaterial, string> = {
   clear:
-    'border border-black/[0.09] bg-white/75 text-[#191816] backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2px_8px_rgba(0,0,0,0.06)] hover:bg-white/90 dark:border-white/[0.14] dark:bg-white/[0.1] dark:text-[#F2EFE9] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_10px_rgba(0,0,0,0.3)] dark:hover:bg-white/[0.15]',
+    'border border-black/[0.09] bg-white/85 text-[#191816] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2px_8px_rgba(0,0,0,0.06)] hover:bg-white/95 dark:border-white/[0.14] dark:bg-white/[0.12] dark:text-[#F2EFE9] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_10px_rgba(0,0,0,0.3)] dark:hover:bg-white/[0.15]',
   tinted:
     'border border-black/[0.07] dark:border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_3px_12px_rgba(0,0,0,0.32)] hover:brightness-[1.04] dark:hover:brightness-[1.08]',
 };
