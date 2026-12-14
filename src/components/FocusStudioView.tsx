@@ -9,7 +9,6 @@ import {
   Pencil,
   Trash2,
   Plus,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useCadence, useTimerClock } from '../context/CadenceContext';
@@ -61,14 +60,14 @@ function FocusClockReadout({
   return (
     <div
       data-testid="focus-clock-readout"
-      className={`font-display tabular-nums font-medium tracking-tight leading-none select-none ${
+      className={`font-serif tabular-nums font-normal tracking-[-0.01em] leading-none select-none ${
         timerDraft.mode === 'stopwatch'
-          ? 'text-[2.75rem] sm:text-[3.5rem]'
-          : 'text-[3.5rem] sm:text-[4rem]'
+          ? 'text-[3.25rem] sm:text-[4rem]'
+          : 'text-[4.25rem] sm:text-[5rem]'
       } ${
         isBreak
-          ? 'text-[#B45309] dark:text-[#FBBF24]'
-          : 'text-[#191816] dark:text-[#F2EFE9]'
+          ? 'text-[#9A6A1F] dark:text-[#D9A441]'
+          : 'text-[#1B1A17] dark:text-[#ECE9E1]'
       }`}
     >
       {clockText}
@@ -297,10 +296,10 @@ export function FocusStudioView() {
     return (
       <div className="max-w-2xl mx-auto py-12">
         <StudioCard className="px-6 py-12 text-center space-y-4">
-          <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">
+          <h1 className="text-2xl font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
             Create your first Mastery Bank
           </h1>
-          <p className="text-sm text-[#5F5B53] dark:text-[#A39E93] max-w-md mx-auto leading-relaxed">
+          <p className="text-sm text-[#5E5A4F] dark:text-[#A8A294] max-w-md mx-auto leading-relaxed">
             Start with an approachable 20h, 30h, or 50h bank broken into small milestone sprints
             (5h, 10h, or 20h). Zero streaks, zero missed-day guilt.
           </p>
@@ -311,7 +310,7 @@ export function FocusStudioView() {
               icon={<Plus />}
               iconPosition="start"
               onClick={() => setActiveView('banks')}
-              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+              className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
             >
               Create Mastery Bank
             </GlassButton>
@@ -346,12 +345,11 @@ export function FocusStudioView() {
         <StudioCard
           role="region"
           aria-label="Welcome back message"
-          className="flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3 !rounded-2xl"
+          className="flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-3 !rounded-xl !bg-[#EFF3EE] !border-[#DCE5DC] dark:!bg-[#1A2620] dark:!border-[#27382E] !shadow-none"
         >
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 min-w-0 flex-1">
             <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
-              <Sparkles className="w-4 h-4 mt-0.5 sm:mt-0 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
-              <p className="text-[13px] sm:text-sm text-[#191816] dark:text-[#F2EFE9] leading-relaxed">
+              <p className="text-[13px] sm:text-sm text-[#1B1A17] dark:text-[#ECE9E1] leading-relaxed">
                 {overallMissedDays !== null ? (
                   <>
                     <span className="font-semibold">Back after {overallMissedDays} days</span> —
@@ -371,12 +369,12 @@ export function FocusStudioView() {
               </p>
             </div>
             {timerDraft.mode !== 'starter15' ? (
-              <div className="pl-6 sm:pl-0 shrink-0">
+              <div className="shrink-0">
                 <GlassButton
                   size="sm"
                   material="tinted"
                   onClick={() => setTimerMode('starter15')}
-                  className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+                  className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
                 >
                   Use {preferences.starterMinutes}m Starter
                 </GlassButton>
@@ -400,7 +398,7 @@ export function FocusStudioView() {
         aria-label="Focus timer instrument"
         className="p-5 sm:p-8 space-y-5 sm:space-y-6"
       >
-        {/* Top Row: Liquid Glass Mode Switch + Mode Context */}
+        {/* Top Row: Mode Switch + Mode Context */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           <GlassTabs
             key={preferences.theme}
@@ -413,7 +411,7 @@ export function FocusStudioView() {
             className="w-full sm:w-auto [&_[role=radio]]:flex-1 sm:[&_[role=radio]]:flex-none [&_[role=radio]]:px-1.5 sm:[&_[role=radio]]:px-3.5 [&_[role=radio]]:text-[13px] sm:[&_[role=radio]]:text-sm"
           />
 
-          <div className="text-[13px] text-[#5F5B53] dark:text-[#A39E93] tabular-nums text-center sm:text-right leading-relaxed">
+          <div className="text-[13px] text-[#5E5A4F] dark:text-[#A8A294] tabular-nums text-center sm:text-right leading-relaxed">
             {timerDraft.mode === 'pomodoro' ? (
               <span>
                 {isIdle && timerDraft.phase === 'focus'
@@ -437,9 +435,7 @@ export function FocusStudioView() {
           <div className="contents lg:block lg:col-span-7 lg:space-y-4">
             <GlassSelect
               label={
-                <span className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
-                  Mastery Bank
-                </span>
+                <span className="text-[13px] font-medium text-[#5E5A4F] dark:text-[#A8A294]">Mastery Bank</span>
               }
               value={selectedBank?.id ?? ''}
               onValueChange={(nextId) => {
@@ -452,14 +448,12 @@ export function FocusStudioView() {
 
             {/* Zero-Friction Re-Entry: Surfaced Next Tiny Step */}
             {selectedBank?.nextTinyStep ? (
-              <div className="order-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08]">
+              <div className="order-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#E2DFD4] dark:border-[#2C2A24] pt-4">
                 <div className="flex items-start gap-2.5 min-w-0">
-                  <CornerDownRight className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
+                  <CornerDownRight className="w-4 h-4 mt-0.5 shrink-0 text-[#1C5A45] dark:text-[#63B995]" />
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
-                      Next tiny step from your last session
-                    </div>
-                    <p className="text-sm text-[#191816] dark:text-[#F2EFE9] leading-snug mt-0.5">
+                    <div className="hb-eyebrow">Next tiny step</div>
+                    <p className="text-sm text-[#1B1A17] dark:text-[#ECE9E1] leading-snug mt-0.5">
                       {selectedBank.nextTinyStep}
                     </p>
                   </div>
@@ -469,7 +463,7 @@ export function FocusStudioView() {
                   material="tinted"
                   onClick={() => setTimerMicroGoal(selectedBank.nextTinyStep)}
                   disabled={timerDraft.microGoal.trim() === selectedBank.nextTinyStep.trim()}
-                  className="shrink-0 self-end sm:self-center whitespace-nowrap bg-[#E3EDE8] dark:bg-[#1E3A30] text-[#1F5E4B] dark:text-[#6EE7B7]"
+                  className="shrink-0 self-end sm:self-center whitespace-nowrap bg-white dark:bg-[#23221D] text-[#1C5A45] dark:text-[#7CC7A6]"
                 >
                   {timerDraft.microGoal.trim() === selectedBank.nextTinyStep.trim()
                     ? 'In goal'
@@ -482,9 +476,9 @@ export function FocusStudioView() {
             <div className="order-4 space-y-1.5">
               <label
                 htmlFor="focus-micro-goal"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                className="block text-[13px] font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
-                Session Micro-Goal (optional)
+                Session micro-goal <span className="font-normal text-[#736E60] dark:text-[#8A8474]">(optional)</span>
               </label>
               <GlassInput
                 id="focus-micro-goal"
@@ -506,7 +500,7 @@ export function FocusStudioView() {
             </div>
           </div>
 
-          {/* Right Column: Precision Clock Display & Tactile Liquid Glass Controls */}
+          {/* Right Column: Precision Clock Display & Tactile Controls */}
           <div className="order-2 lg:order-none lg:col-span-5 flex flex-col items-center lg:items-end justify-center lg:pl-6 lg:border-l border-black/[0.07] dark:border-white/[0.09] space-y-4 sm:space-y-5 py-1 sm:py-2">
             <div className="text-center lg:text-right">
               <FocusClockReadout
@@ -515,7 +509,7 @@ export function FocusStudioView() {
                 isBreak={isBreak}
               />
               {selectedBankMetrics ? (
-                <p className="mt-2.5 text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums flex flex-wrap items-center justify-center lg:justify-end gap-x-1.5 gap-y-0.5">
+                <p className="mt-2.5 text-xs text-[#5E5A4F] dark:text-[#A8A294] tabular-nums flex flex-wrap items-center justify-center lg:justify-end gap-x-1.5 gap-y-0.5">
                   <span className="whitespace-nowrap">{selectedBankMetrics.smallArea.fullText}</span>
                   <span aria-hidden="true">·</span>
                   <span className="whitespace-nowrap">
@@ -544,8 +538,8 @@ export function FocusStudioView() {
                     isIdle ? 'w-full sm:w-auto' : '!px-3.5 sm:!px-5 !text-[14px] sm:!text-[15px]'
                   } ${
                     isBreak
-                      ? 'bg-[#B45309] text-white'
-                      : 'bg-[#1F5E4B] text-white dark:bg-[#1E6E56]'
+                      ? 'bg-[#9A6A1F] text-white'
+                      : 'bg-[#1C5A45] text-white dark:bg-[#226B52]'
                   }`}
                 >
                   {primaryStartLabel}
@@ -557,7 +551,7 @@ export function FocusStudioView() {
                   icon={<Pause />}
                   iconPosition="start"
                   onClick={pauseActiveTimer}
-                  className="whitespace-nowrap !px-3.5 sm:!px-5 !text-[14px] sm:!text-[15px] bg-[#191816] text-white dark:bg-[#F2EFE9] dark:text-[#141311]"
+                  className="whitespace-nowrap !px-3.5 sm:!px-5 !text-[14px] sm:!text-[15px] bg-[#1B1A17] text-white dark:bg-[#EFEDE6] dark:text-[#121110]"
                 >
                   Pause
                 </GlassButton>
@@ -614,13 +608,13 @@ export function FocusStudioView() {
         className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-black/[0.06] dark:divide-white/[0.08]"
       >
         <div className="p-4 sm:p-5 space-y-1">
-          <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+          <div className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">
             Banked Today
           </div>
-          <div className="text-2xl font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+          <div className="text-[26px] leading-8 font-display tabular-nums font-semibold tracking-[-0.02em] text-[#1B1A17] dark:text-[#ECE9E1]">
             {formatDurationHuman(todaySeconds)}
           </div>
-          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
+          <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
             {todaySessions.length === 0
               ? `No sessions yet — try a ${preferences.starterMinutes}m starter`
               : `${todaySessions.length} session${todaySessions.length === 1 ? '' : 's'} · ${todayStretchCount} stretch`}
@@ -629,18 +623,18 @@ export function FocusStudioView() {
 
         <div className="p-4 sm:p-5 space-y-2">
           <div className="flex items-start justify-between gap-2 text-xs">
-            <span className="font-medium text-[#5F5B53] dark:text-[#A39E93] leading-snug">
+            <span className="font-medium text-[#5E5A4F] dark:text-[#A8A294] leading-snug">
               {selectedBank?.name ?? 'Active Bank'}
             </span>
-            <span className="font-display tabular-nums text-[#191816] dark:text-[#F2EFE9] shrink-0 whitespace-nowrap">
+            <span className="font-display tabular-nums text-[#1B1A17] dark:text-[#ECE9E1] shrink-0 whitespace-nowrap">
               {selectedBankMetrics?.smallArea.progressPercent ?? 0}%
             </span>
           </div>
           <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-            <span className="text-2xl font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+            <span className="text-[26px] leading-8 font-display tabular-nums font-semibold tracking-[-0.02em] text-[#1B1A17] dark:text-[#ECE9E1]">
               {selectedBankMetrics?.smallArea.heroValue ?? '0.0h'}
             </span>
-            <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+            <span className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
               {selectedBankMetrics?.smallArea.heroLabel ?? 'banked'}
             </span>
           </div>
@@ -651,20 +645,20 @@ export function FocusStudioView() {
 
         <div className="p-4 sm:p-5 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
+            <span className="font-medium text-[#5E5A4F] dark:text-[#A8A294] whitespace-nowrap">
               Weekly Rhythm
             </span>
-            <span className="font-display tabular-nums text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
+            <span className="font-display tabular-nums text-[#5E5A4F] dark:text-[#A8A294] whitespace-nowrap">
               {bounceStats.bounceBackCount} bounce-back
               {bounceStats.bounceBackCount === 1 ? '' : 's'}
             </span>
           </div>
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5 whitespace-nowrap">
-              <span className="text-2xl font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+              <span className="text-[26px] leading-8 font-display tabular-nums font-semibold tracking-[-0.02em] text-[#1B1A17] dark:text-[#ECE9E1]">
                 {weeklyRhythm.activeDaysThisWeek}
               </span>
-              <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">days this week · goal {weeklyRhythm.targetDays}</span>
+              <span className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">days this week · goal {weeklyRhythm.targetDays}</span>
             </div>
             <div
               className="flex items-center gap-1"
@@ -677,16 +671,16 @@ export function FocusStudioView() {
                   title={`${d.label}: ${d.hasSession ? formatDurationHuman(Math.round(d.minutes * 60)) : d.isFuture ? 'Upcoming' : 'Buffer / rest day'}`}
                   className={`w-2.5 h-2.5 rounded-full transition-colors ${
                     d.hasSession
-                      ? 'bg-[#1F5E4B] dark:bg-[#34A07B]'
+                      ? 'bg-[#1C5A45] dark:bg-[#63B995]'
                       : d.isToday
-                        ? 'border border-[#1F5E4B] dark:border-[#34A07B] bg-transparent'
+                        ? 'border border-[#1C5A45] dark:border-[#63B995] bg-transparent'
                         : 'bg-black/10 dark:bg-white/15'
                   }`}
                 />
               ))}
             </div>
           </div>
-          <div className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+          <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
             {weeklyRhythm.metTarget
               ? 'Weekly rhythm met · Zero streak pressure'
               : weeklyRhythm.bufferDays > 0
@@ -699,7 +693,7 @@ export function FocusStudioView() {
       {/* Today's Ledger */}
       <section aria-label="Today's logged sessions" className="space-y-3">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
+          <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
             Today&apos;s Ledger
           </h2>
           <GlassButton
@@ -716,17 +710,17 @@ export function FocusStudioView() {
 
         {todaySessions.length === 0 ? (
           <StudioCard className="px-6 py-10 text-center space-y-2">
-            <p className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9]">
+            <p className="text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
               A clean page for today
             </p>
-            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] max-w-sm mx-auto leading-relaxed">
+            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] max-w-sm mx-auto leading-relaxed">
               Start a {preferences.starterMinutes}-minute starter block above whenever you are
               ready. Stopping after {preferences.starterMinutes} minutes is always allowed.
             </p>
           </StudioCard>
         ) : (
           <StudioCard className="p-1.5">
-            <ul className="rounded-[22px] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+            <ul className="rounded-[14px] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.08]">
               {todaySessions.map((sess) => {
                 const bank = bankMap.get(sess.projectId);
                 const cat = categoryMap.get(bank?.categoryId ?? sess.categoryId);
@@ -749,25 +743,25 @@ export function FocusStudioView() {
                         <span
                           aria-hidden="true"
                           className="w-2 h-2 mt-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: bank?.color ?? '#1F5E4B' }}
+                          style={{ backgroundColor: bank?.color ?? '#1C5A45' }}
                         />
-                        <span className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9] leading-snug">
+                        <span className="text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1] leading-snug">
                           {bank?.name ?? 'Mastery Bank'}
                         </span>
                       </div>
                       {sess.microGoal ? (
-                        <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4 leading-snug">
+                        <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] pl-4 leading-snug">
                           {sess.microGoal}
                         </p>
                       ) : null}
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4">
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5E5A4F] dark:text-[#A8A294] pl-4">
                         <span className="whitespace-nowrap">{cat?.name ?? 'Uncategorized'}</span>
                         <span aria-hidden="true">·</span>
                         <span
                           className={`whitespace-nowrap ${
                             sess.quality === 'stretch'
-                              ? 'text-[#15803D] dark:text-[#4ADE80] font-medium'
-                              : 'text-[#B45309] dark:text-[#FBBF24] font-medium'
+                              ? 'text-[#2A7A5E] dark:text-[#63B995] font-medium'
+                              : 'text-[#9A6A1F] dark:text-[#D9A441] font-medium'
                           }`}
                         >
                           {sess.quality === 'stretch' ? 'Stretch' : 'Passive'}
@@ -777,21 +771,21 @@ export function FocusStudioView() {
                         <span aria-hidden="true" className="hidden sm:inline">
                           ·
                         </span>
-                        <span className="w-full sm:w-auto font-display tabular-nums whitespace-nowrap text-[#78736A] dark:text-[#A39E93]">
+                        <span className="w-full sm:w-auto font-display tabular-nums whitespace-nowrap text-[#8A8474] dark:text-[#A8A294]">
                           {formatTimeRange(sess.startedAt, sess.endedAt)}
                         </span>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-4 sm:pl-0 pt-0.5 sm:pt-0">
-                      <span className="font-display tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap sm:mr-1">
+                      <span className="font-display tabular-nums text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1] whitespace-nowrap sm:mr-1">
                         {formatDurationHuman(sess.durationSeconds)}
                       </span>
                       <GlassButtonGroup
                         size="sm"
                         material="tinted"
                         aria-label={`Actions for ${bank?.name ?? 'session'}`}
-                        className="bg-[#EFECE5] dark:bg-[#262521] text-[#191816] dark:text-[#F2EFE9]"
+                        className="bg-[#EFEDE6] dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                       >
                         <GlassButtonGroupItem
                           onClick={() => launchBankInFocus(sess.projectId, undefined, sess.microGoal)}
@@ -815,7 +809,7 @@ export function FocusStudioView() {
                           onClick={() => setSessionToDelete(sess)}
                           aria-label={`Delete session for ${bank?.name ?? 'bank'}`}
                           title="Delete session"
-                          className="!px-0 w-10 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                          className="!px-0 w-10 hover:text-[#B3402E] dark:hover:text-[#E08A7A]"
                         >
                           <Trash2 />
                         </GlassButtonGroupItem>

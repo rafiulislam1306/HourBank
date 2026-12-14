@@ -25,7 +25,7 @@ const itemSizes: Record<GlassButtonGroupSize, string> = {
 };
 
 /**
- * Unified GPU-composited frosted capsule button group with crisp hairline separators.
+ * Unified GPU-composited capsule button group with crisp hairline separators.
  */
 export function GlassButtonGroup({
   children,
@@ -36,14 +36,14 @@ export function GlassButtonGroup({
 }: GlassButtonGroupProps) {
   const surface =
     material === 'clear'
-      ? 'bg-white/85 dark:bg-white/[0.12]'
+      ? 'bg-white dark:bg-[#23221D]'
       : '';
 
   return (
     <SizeContext.Provider value={size}>
       <div
         role="toolbar"
-        className={`inline-flex shrink-0 items-center overflow-hidden rounded-full border border-black/[0.08] dark:border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_1px_4px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.28)] ${groupHeights[size]} ${surface} ${className}`}
+        className={`inline-flex shrink-0 items-center overflow-hidden rounded-[10px] border border-[#DDD9CC] dark:border-[#37342C] shadow-[0_1px_2px_rgba(27,26,23,0.05)] dark:shadow-none ${groupHeights[size]} ${surface} ${className}`}
         {...rest}
       >
         {children}
@@ -66,7 +66,7 @@ export function GlassButtonGroupItem({
   return (
     <button
       type={type}
-      className={`inline-flex h-full cursor-pointer items-center justify-center gap-1.5 font-medium whitespace-nowrap select-none outline-none transition-[background-color,color,transform] duration-150 hover:bg-black/[0.06] active:scale-[0.94] dark:hover:bg-white/[0.09] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:shrink-0 ${itemSizes[size]} ${className}`}
+      className={`inline-flex h-full cursor-pointer items-center justify-center gap-1.5 font-medium whitespace-nowrap select-none outline-none transition-[background-color,color,transform] duration-150 hover:bg-black/[0.06] active:scale-[0.97] dark:hover:bg-white/[0.09] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1C5A45]/50 dark:focus-visible:ring-[#63B995]/50 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:shrink-0 ${itemSizes[size]} ${className}`}
       {...rest}
     >
       {children}

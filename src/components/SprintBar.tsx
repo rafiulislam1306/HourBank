@@ -13,7 +13,7 @@ export function SprintBar({ sprints, color, compact = false }: SprintBarProps) {
   const cappedSprints = sprints.slice(0, 12);
   return (
     <div
-      className="flex items-center gap-1.5 w-full"
+      className="flex items-center gap-1 w-full"
       role="img"
       aria-label={`${sprints.filter((s) => s.completed).length} of ${sprints.length} milestone sprints completed`}
     >
@@ -25,12 +25,12 @@ export function SprintBar({ sprints, color, compact = false }: SprintBarProps) {
           <div
             key={seg.index}
             title={`Sprint ${seg.index}: ${filledHours}h / ${targetHours}h`}
-            className={`relative flex-1 overflow-hidden rounded-sm bg-[#EBE8E1] dark:bg-[#2A2823] ${
-              compact ? 'h-1.5' : 'h-2.5'
+            className={`relative flex-1 overflow-hidden rounded-[2px] bg-[#EAE7DE] dark:bg-[#2C2A24] ${
+              compact ? 'h-1' : 'h-1.5'
             }`}
           >
             <div
-              className="h-full transition-all duration-300"
+              className="h-full rounded-[2px] transition-[width] duration-300"
               style={{
                 width: `${pct}%`,
                 backgroundColor: color,

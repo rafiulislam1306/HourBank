@@ -24,7 +24,7 @@ const sizes: Record<GlassInputSize, { h: number; pad: number; text: string; icon
 };
 
 /**
- * Liquid Glass input field on a native <input>: frosted pill border,
+ * input field on a native <input>: pill border,
  * specular inner sheen, clear button, no UI-kit runtime cost.
  */
 export function GlassInput({
@@ -59,7 +59,7 @@ export function GlassInput({
   const width = /(^|\s)!?(w-|max-w-full)/.test(className) ? '' : 'w-72 max-w-full';
   const defaultSurface =
     material === 'clear'
-      ? 'bg-white/80 dark:bg-[#171614]/85 text-[#191816] dark:text-[#F2EFE9]'
+      ? 'bg-white dark:bg-[#1B1A17] text-[#1B1A17] dark:text-[#ECE9E1]'
       : '';
 
   const handleClear = () => {
@@ -71,7 +71,7 @@ export function GlassInput({
   return (
     <div
       style={{ height: s.h, paddingLeft: s.pad, paddingRight: showClear ? 6 : s.pad }}
-      className={`relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full border border-black/[0.1] dark:border-white/[0.13] shadow-[inset_0_1px_2px_rgba(0,0,0,0.04),0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_3px_rgba(0,0,0,0.35),0_1px_0_rgba(255,255,255,0.06)] transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-[#1F5E4B]/60 dark:focus-within:border-[#34A07B]/65 focus-within:ring-2 focus-within:ring-[#1F5E4B]/20 dark:focus-within:ring-[#34A07B]/25 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${defaultSurface} ${className}`}
+      className={`relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-[10px] border border-[#DDD9CC] dark:border-[#37342C] shadow-[0_1px_2px_rgba(27,26,23,0.04)] dark:shadow-none transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-[#1C5A45]/70 dark:focus-within:border-[#63B995]/70 focus-within:ring-[3px] focus-within:ring-[#1C5A45]/15 dark:focus-within:ring-[#63B995]/20 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${defaultSurface} ${className}`}
     >
       {start ? (
         <span className="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none">
@@ -89,7 +89,7 @@ export function GlassInput({
           setHasText(e.target.value !== '');
           onValueChange?.(e.target.value);
         }}
-        className={`h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/45 disabled:cursor-not-allowed ${inputClassName}`}
+        className={`h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-[#736E60] dark:placeholder:text-[#8A8474] disabled:cursor-not-allowed ${inputClassName}`}
         {...rest}
       />
 

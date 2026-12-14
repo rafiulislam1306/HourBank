@@ -213,15 +213,15 @@ export function TimeLogView() {
       {/* Header & Summary */}
       <div className="space-y-1">
         <h1 className="hb-page-title">Time Log</h1>
-        <p className="text-sm text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
+        <p className="text-sm text-[#5E5A4F] dark:text-[#A8A294] tabular-nums">
           <span>{filteredSessions.length} entries</span>
           <span aria-hidden="true"> · </span>
-          <span className="font-display font-medium text-[#191816] dark:text-[#F2EFE9]">
+          <span className="font-display font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
             {formatHours(summary.totalMinutes)}
           </span>
           <span> total</span>
           <span aria-hidden="true"> · </span>
-          <span className="text-[#15803D] dark:text-[#4ADE80] font-medium">
+          <span className="text-[#2A7A5E] dark:text-[#63B995] font-medium">
             {summary.stretchPct}% stretch
           </span>
         </p>
@@ -319,10 +319,10 @@ export function TimeLogView() {
       {/* Grouped Ledger */}
       {groupedByDate.length === 0 ? (
         <StudioCard className="px-6 py-12 text-center space-y-3">
-          <p className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9]">
+          <p className="text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
             No matching sessions found
           </p>
-          <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+          <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
             Adjust your filters above or log a new session into one of your Mastery Banks.
           </p>
           <div className="flex justify-center">
@@ -332,7 +332,7 @@ export function TimeLogView() {
               icon={<Plus />}
               iconPosition="start"
               onClick={() => openManualModal(null)}
-              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+              className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
             >
               Log First Entry
             </GlassButton>
@@ -345,20 +345,20 @@ export function TimeLogView() {
             return (
               <section key={dateKey} aria-label={formatReadableDayHeading(dateKey, todayKey)} className="space-y-2">
                 <div className="flex items-center justify-between gap-2 px-1">
-                  <h2 className="text-xs font-semibold text-[#5F5B53] dark:text-[#A39E93]">
+                  <h2 className="text-xs font-semibold text-[#5E5A4F] dark:text-[#A8A294]">
                     <span>{formatReadableDayHeading(dateKey, todayKey)}</span>
-                    <span className="font-normal text-[#8E897F] dark:text-[#7F7A70] tabular-nums">
+                    <span className="font-normal text-[#736E60] dark:text-[#7F7A70] tabular-nums">
                       {' '}
                       · {daySessions.length} {daySessions.length === 1 ? 'session' : 'sessions'}
                     </span>
                   </h2>
-                  <span className="text-xs font-display tabular-nums font-medium text-[#191816] dark:text-[#F2EFE9]">
+                  <span className="text-xs font-display tabular-nums font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
                     {formatDurationHuman(dayTotalSec)}
                   </span>
                 </div>
 
                 <StudioCard className="p-1.5">
-                  <ul className="rounded-[22px] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                  <ul className="rounded-[14px] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                     {daySessions.map((sess) => {
                       const bank = bankMap.get(sess.projectId);
                       const cat = categoryMap.get(bank?.categoryId ?? sess.categoryId);
@@ -381,27 +381,27 @@ export function TimeLogView() {
                               <span
                                 aria-hidden="true"
                                 className="w-2 h-2 mt-1.5 rounded-full shrink-0"
-                                style={{ backgroundColor: bank?.color ?? '#1F5E4B' }}
+                                style={{ backgroundColor: bank?.color ?? '#1C5A45' }}
                               />
-                              <span className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9] leading-snug">
+                              <span className="text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1] leading-snug">
                                 {bank?.name ?? 'Mastery Bank'}
                               </span>
                             </div>
 
                             {sess.microGoal ? (
-                              <p className="text-xs text-[#191816]/80 dark:text-[#F2EFE9]/80 pl-4 leading-snug">
+                              <p className="text-xs text-[#1B1A17]/80 dark:text-[#ECE9E1]/80 pl-4 leading-snug">
                                 {sess.microGoal}
                               </p>
                             ) : null}
 
-                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5E5A4F] dark:text-[#A8A294] pl-4">
                               <span className="whitespace-nowrap">{cat?.name ?? 'Uncategorized'}</span>
                               <span aria-hidden="true">·</span>
                               <span
                                 className={`whitespace-nowrap ${
                                   sess.quality === 'stretch'
-                                    ? 'text-[#15803D] dark:text-[#4ADE80] font-medium'
-                                    : 'text-[#B45309] dark:text-[#FBBF24] font-medium'
+                                    ? 'text-[#2A7A5E] dark:text-[#63B995] font-medium'
+                                    : 'text-[#9A6A1F] dark:text-[#D9A441] font-medium'
                                 }`}
                               >
                                 {sess.quality === 'stretch' ? 'Stretch' : 'Passive'}
@@ -411,27 +411,27 @@ export function TimeLogView() {
                               <span aria-hidden="true" className="hidden sm:inline">
                                 ·
                               </span>
-                              <span className="w-full sm:w-auto font-display tabular-nums whitespace-nowrap text-[#78736A] dark:text-[#A39E93]">
+                              <span className="w-full sm:w-auto font-display tabular-nums whitespace-nowrap text-[#8A8474] dark:text-[#A8A294]">
                                 {formatTimeRange(sess.startedAt, sess.endedAt)}
                               </span>
                             </div>
 
                             {sess.note ? (
-                              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] pl-4 pt-0.5 leading-relaxed">
+                              <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] pl-4 pt-0.5 leading-relaxed">
                                 {sess.note}
                               </p>
                             ) : null}
                           </div>
 
                           <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-4 sm:pl-0 pt-0.5 sm:pt-0">
-                            <span className="font-display tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap sm:mr-1">
+                            <span className="font-display tabular-nums text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1] whitespace-nowrap sm:mr-1">
                               {formatDurationHuman(sess.durationSeconds)}
                             </span>
                             <GlassButtonGroup
                               size="sm"
                               material="tinted"
                               aria-label={`Actions for ${bank?.name ?? 'session'}`}
-                              className="bg-[#EFECE5] dark:bg-[#262521] text-[#191816] dark:text-[#F2EFE9]"
+                              className="bg-[#EFEDE6] dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                             >
                               <GlassButtonGroupItem
                                 onClick={() =>
@@ -457,7 +457,7 @@ export function TimeLogView() {
                                 onClick={() => setSessionToDelete(sess)}
                                 aria-label={`Delete entry for ${bank?.name ?? 'bank'}`}
                                 title="Delete entry"
-                                className="!px-0 w-10 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                                className="!px-0 w-10 hover:text-[#B3402E] dark:hover:text-[#E08A7A]"
                               >
                                 <Trash2 />
                               </GlassButtonGroupItem>
@@ -484,7 +484,7 @@ export function TimeLogView() {
           >
             Show more sessions
           </GlassButton>
-          <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
+          <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] tabular-nums">
             Showing {visibleSessions.length} of {filteredSessions.length}
           </p>
         </div>

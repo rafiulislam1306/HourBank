@@ -42,7 +42,7 @@ const GlassDialogParts = lazy(async () => {
                 <button
                   type="button"
                   onClick={onSecondary}
-                  className="mr-auto inline-flex h-11 cursor-pointer items-center justify-center rounded-full px-4 text-sm font-semibold text-[#1F5E4B] outline-none transition-colors hover:bg-[#E9EFEA] focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:text-[#6EE7B7] dark:hover:bg-[#22332B]"
+                  className="mr-auto inline-flex h-11 cursor-pointer items-center justify-center rounded-[10px] px-4 text-sm font-semibold text-[#1C5A45] outline-none transition-colors hover:bg-[#E7EFEA] focus-visible:ring-2 focus-visible:ring-[#1C5A45]/50 dark:text-[#7CC7A6] dark:hover:bg-[#1E2E27]"
                 >
                   {secondaryLabel}
                 </button>
@@ -56,7 +56,7 @@ const GlassDialogParts = lazy(async () => {
                 className={
                   destructive
                     ? ''
-                    : '!bg-[#1F5E4B] hover:!bg-[#184B3C] dark:!bg-[#1E6E56] dark:hover:!bg-[#248064] !text-white'
+                    : '!bg-[#1C5A45] hover:!bg-[#164A39] dark:!bg-[#226B52] dark:hover:!bg-[#2A7A5E] !text-white'
                 }
               >
                 {confirmLabel}

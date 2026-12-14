@@ -2,8 +2,35 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+import {ICON_PNG_BASE64} from './build-assets/icon-assets.ts';
+
+// PWA icons live in the repo as base64 text (build-assets/icon-assets.ts) so the
+// repository stays text-only; the PNGs in public/ are the previous design
+// kept for reference. This plugin emits the current icons into dist at
+// their usual filenames (overwriting the public/ copies) and serves them
+// in dev, so manifest and <link> paths resolve unchanged.
+const iconAssetsPlugin: Plugin = {
+  name: 'hourbank-icon-assets',
+  generateBundle() {
+    for (const [fileName, base64] of Object.entries(ICON_PNG_BASE64)) {
+      this.emitFile({type: 'asset', fileName, source: Buffer.from(base64, 'base64')});
+    }
+  },
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const name = (req.url ?? '').split('?')[0].split('/').pop() ?? '';
+      const base64 = ICON_PNG_BASE64[name];
+      if (!base64) {
+        next();
+        return;
+      }
+      res.setHeader('Content-Type', 'image/png');
+      res.end(Buffer.from(base64, 'base64'));
+    });
+  },
+};
 
 export default defineConfig(() => {
   const rawBase = process.env.VITE_BASE_PATH || '/';
@@ -12,6 +39,7 @@ export default defineConfig(() => {
   return {
     base: normalizedBase,
     plugins: [
+      iconAssetsPlugin,
       react(),
       tailwindcss(),
       VitePWA({
@@ -22,8 +50,8 @@ export default defineConfig(() => {
           name: 'HourBank — Mastery Bank & Deliberate Practice Studio',
           short_name: 'HourBank',
           description: 'A calm, guilt-free Mastery Bank and deliberate practice time-tracking studio for projects and learning skills.',
-          theme_color: '#F8F7F4',
-          background_color: '#F8F7F4',
+          theme_color: '#F6F5F1',
+          background_color: '#F6F5F1',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: normalizedBase,
@@ -65,34 +93,6 @@ export default defineConfig(() => {
                 cacheName: 'cloud-chunks-cache',
                 expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 30 },
                 cacheableResponse: { statuses: [0, 200] },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts-cache',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'gstatic-fonts-cache',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
               },
             },
           ],

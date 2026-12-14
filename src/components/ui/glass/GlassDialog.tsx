@@ -1,4 +1,4 @@
-import React, { createContext, useContext, type ComponentProps, type HTMLAttributes, type ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, type ComponentProps, type HTMLAttributes, type ReactNode } from 'react';
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -50,10 +50,10 @@ export type GlassDialogContentProps = {
 } & Omit<ComponentProps<typeof DialogContent>, 'children' | 'className' | 'render'>;
 
 const MOTION =
-  'transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-[starting-style]:scale-[0.95] data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:opacity-0 data-[ending-style]:duration-150 motion-reduce:transition-none';
+  'transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-[starting-style]:scale-[0.98] data-[starting-style]:translate-y-1 data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.97] data-[ending-style]:opacity-0 data-[ending-style]:duration-150 motion-reduce:transition-none';
 
 /**
- * Frosted Liquid Glass modal dialog on accessible UI SDK top-layer primitives.
+ * modal dialog on accessible UI SDK top-layer primitives.
  * Deliberately NO backdrop-filter: a 40px blur over a near-full-screen panel
  * must re-raster on every scroll frame inside the dialog and was measured
  * dropping mobile scroll to ~32fps. The surface is opaque with
@@ -69,6 +69,21 @@ export function GlassDialogContent({
   ...rest
 }: GlassDialogContentProps) {
   const isAlert = useContext(AlertCtx);
+  // Lock background scroll while a dialog is open: without this, touch
+  // scrolling inside the dialog chains to the page behind it on mobile,
+  // which feels like the dialog is fighting the finger.
+  useEffect(() => {
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    const count = Number(root.dataset.hbDialogs ?? '0') + 1;
+    root.dataset.hbDialogs = String(count);
+    root.style.overflow = 'hidden';
+    return () => {
+      const next = Number(root.dataset.hbDialogs ?? '1') - 1;
+      root.dataset.hbDialogs = String(Math.max(0, next));
+      if (next <= 0) root.style.overflow = prev;
+    };
+  }, []);
   const Backdrop = isAlert ? AlertDialogBackdrop : DialogBackdrop;
   const Content = isAlert ? AlertDialogContent : DialogContent;
   const defaultWidth = isAlert
@@ -77,9 +92,9 @@ export function GlassDialogContent({
 
   return (
     <>
-      <Backdrop className="fixed inset-0 m-0 size-auto border-0 bg-black/45 dark:bg-black/65 p-0 transition-opacity duration-200 ease-out data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150" />
+      <Backdrop className="fixed inset-0 m-0 size-auto border-0 bg-[#1B1A17]/40 dark:bg-black/60 p-0 transition-opacity duration-200 ease-out data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150" />
       <Content
-        className={`fixed inset-0 m-auto flex h-fit max-h-[min(calc(100dvh-2rem),46rem)] flex-col gap-4 overflow-hidden rounded-[32px] border border-black/[0.1] bg-white px-6 py-5 text-[#191816] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_24px_64px_rgba(0,0,0,0.18)] outline-none dark:border-white/[0.14] dark:bg-[#1B1A18] dark:text-[#F2EFE9] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_28px_72px_rgba(0,0,0,0.6)] ${defaultWidth} ${MOTION} ${className}`}
+        className={`fixed inset-0 m-auto flex h-fit max-h-[min(calc(100svh-2rem),46rem)] flex-col gap-4 overflow-hidden rounded-[20px] border border-black/[0.08] bg-white px-6 py-5 text-[#1B1A17] shadow-[0_16px_40px_rgba(27,26,23,0.16),0_2px_8px_rgba(27,26,23,0.08)] outline-none dark:border-white/[0.1] dark:bg-[#1F1E1A] dark:text-[#ECE9E1] dark:shadow-[0_20px_48px_rgba(0,0,0,0.55)] ${defaultWidth} ${MOTION} ${className}`}
         {...rest}
       >
         {children}
@@ -96,7 +111,7 @@ export function GlassDialogTitle({
   const Title = isAlert ? AlertDialogTitle : DialogTitle;
   return (
     <Title
-      className={`text-lg font-semibold leading-snug tracking-[-0.015em] text-[#191816] dark:text-[#F2EFE9] ${className}`}
+      className={`text-[17px] font-semibold leading-snug tracking-[-0.018em] text-[#1B1A17] dark:text-[#ECE9E1] ${className}`}
       {...rest}
     />
   );
@@ -110,7 +125,7 @@ export function GlassDialogDescription({
   const Description = isAlert ? AlertDialogDescription : DialogDescription;
   return (
     <Description
-      className={`text-sm leading-relaxed text-[#5F5B53] dark:text-[#A39E93] ${className}`}
+      className={`text-sm leading-relaxed text-[#5E5A4F] dark:text-[#A8A294] ${className}`}
       {...rest}
     />
   );
@@ -135,11 +150,11 @@ export type GlassDialogCloseProps = {
 
 const closeVariants: Record<'quiet' | 'solid' | 'destructive', string> = {
   quiet:
-    'bg-[#ECE9E1] hover:bg-[#E2DFD5] text-[#191816] dark:bg-[#272622] dark:hover:bg-[#31302B] dark:text-[#F2EFE9] border border-black/[0.07] dark:border-white/[0.1]',
+    'bg-white hover:bg-[#F6F5F1] text-[#1B1A17] dark:bg-[#23221D] dark:hover:bg-[#31302B] dark:text-[#ECE9E1] border border-[#DDD9CC] dark:border-[#37342C]',
   solid:
-    'bg-[#1F5E4B] hover:bg-[#184B3C] text-white dark:bg-[#1E6E56] dark:hover:bg-[#248064] border border-black/[0.08] dark:border-white/[0.12]',
+    'bg-[#1C5A45] hover:bg-[#164A39] text-white dark:bg-[#226B52] dark:hover:bg-[#2A7A5E] border border-black/[0.08] dark:border-white/[0.12]',
   destructive:
-    'bg-[#B91C1C]/12 hover:bg-[#B91C1C]/20 text-[#B91C1C] dark:bg-[#F87171]/15 dark:hover:bg-[#F87171]/25 dark:text-[#F87171] border border-[#B91C1C]/20 dark:border-[#F87171]/25',
+    'bg-[#B3402E]/12 hover:bg-[#B3402E]/20 text-[#B3402E] dark:bg-[#E08A7A]/15 dark:hover:bg-[#E08A7A]/25 dark:text-[#E08A7A] border border-[#B3402E]/20 dark:border-[#E08A7A]/25',
 };
 
 export function GlassDialogClose({
@@ -151,7 +166,7 @@ export function GlassDialogClose({
   const Close = isAlert ? AlertDialogClose : DialogClose;
   return (
     <Close
-      className={`inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold whitespace-nowrap outline-none transition-[background-color,transform] duration-150 select-none active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 disabled:cursor-not-allowed disabled:opacity-40 ${closeVariants[variant]} ${className}`}
+      className={`inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-[550] whitespace-nowrap outline-none transition-[background-color,transform] duration-150 select-none active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#1C5A45]/50 dark:focus-visible:ring-[#63B995]/50 disabled:cursor-not-allowed disabled:opacity-40 ${closeVariants[variant]} ${className}`}
       {...rest}
     />
   );

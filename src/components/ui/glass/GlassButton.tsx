@@ -16,21 +16,21 @@ export type GlassButtonProps = {
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'className'>;
 
 const sizes: Record<GlassButtonSize, string> = {
-  sm: 'h-9 gap-1.5 px-3.5 text-[13px] [&_svg]:size-4',
-  md: 'h-11 gap-2 px-4.5 text-sm [&_svg]:size-4',
-  lg: 'h-12 gap-2 px-6 text-[15px] [&_svg]:size-[18px]',
-  xl: 'h-14 gap-2.5 px-7 text-base [&_svg]:size-5',
+  sm: 'h-9 gap-1.5 px-3 text-[13px] [&_svg]:size-4',
+  md: 'h-10 gap-2 px-4 text-sm [&_svg]:size-4',
+  lg: 'h-12 gap-2 px-5 text-[15px] [&_svg]:size-[18px]',
+  xl: 'h-[52px] gap-2.5 px-6 text-base [&_svg]:size-5',
 };
 
 const materialClasses: Record<GlassMaterial, string> = {
   clear:
-    'border border-black/[0.09] bg-white/85 text-[#191816] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2px_8px_rgba(0,0,0,0.06)] hover:bg-white/95 dark:border-white/[0.14] dark:bg-white/[0.12] dark:text-[#F2EFE9] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_10px_rgba(0,0,0,0.3)] dark:hover:bg-white/[0.15]',
+    'border border-[#DDD9CC] bg-white text-[#1B1A17] shadow-[0_1px_2px_rgba(27,26,23,0.05)] hover:bg-[#F6F5F1] dark:border-[#37342C] dark:bg-[#23221D] dark:text-[#ECE9E1] dark:shadow-none dark:hover:bg-[#2A2923]',
   tinted:
-    'border border-black/[0.07] dark:border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_3px_12px_rgba(0,0,0,0.32)] hover:brightness-[1.04] dark:hover:brightness-[1.08]',
+    'border border-black/[0.08] dark:border-white/[0.1] shadow-[0_1px_2px_rgba(27,26,23,0.06)] dark:shadow-none hover:brightness-[1.05] dark:hover:brightness-[1.1]',
 };
 
 /**
- * Liquid Glass button on a native <button>: specular inner highlight,
+ * button on a native <button>: specular inner highlight,
  * tactile press feedback, no UI-kit runtime in the initial bundle.
  */
 export function GlassButton({
@@ -49,9 +49,9 @@ export function GlassButton({
   const own = asChild
     ? `${(Children.only(children) as ReactElement<{ className?: string }>).props.className ?? ''} ${className}`
     : className;
-  const corners = /(^|\s)!?rounded-/.test(own) ? '' : 'rounded-full';
+  const corners = /(^|\s)!?rounded-/.test(own) ? '' : 'rounded-[10px]';
 
-  const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-semibold whitespace-nowrap select-none outline-none transition-[transform,filter,background-color,box-shadow,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${sizes[size]} ${materialClasses[material]}`;
+  const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-[550] tracking-[-0.006em] whitespace-nowrap select-none outline-none transition-[transform,filter,background-color,box-shadow,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-[#1C5A45]/45 dark:focus-visible:ring-[#63B995]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F5F1] dark:focus-visible:ring-offset-[#121110] disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${sizes[size]} ${materialClasses[material]}`;
 
   const content = (label: ReactNode) => (
     <>

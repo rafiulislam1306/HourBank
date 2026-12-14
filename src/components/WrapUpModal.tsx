@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Flame, BookOpen, ArrowRight, Play, X } from 'lucide-react';
+import { TrendingUp, BookOpen, ArrowRight, Play, X } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import { formatDurationHuman } from '../lib/timerEngine';
 import { LIMITS } from '../lib/validation';
@@ -62,7 +62,7 @@ export function WrapUpModal() {
         tint={0.86}
         blur={20}
         onKeyDown={handleKeyDown}
-        className="!w-[min(32rem,calc(100%-2rem))] !rounded-[32px] !p-6"
+        className="!w-[min(32rem,calc(100%-2rem))] !rounded-2xl !p-6"
       >
         {pendingWrapUp ? (
           <>
@@ -89,7 +89,7 @@ export function WrapUpModal() {
                 icon={<X />}
                 aria-label="Discard session"
                 onClick={() => setConfirmDiscard(true)}
-                className="shrink-0 w-10 !h-10 !px-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
+                className="shrink-0 w-10 !h-10 !px-0 bg-[#EAE7DE] dark:bg-[#2C2A24] text-[#1B1A17] dark:text-[#ECE9E1]"
               />
             </div>
 
@@ -97,7 +97,7 @@ export function WrapUpModal() {
               <form id="wrapup-form" onSubmit={handleSubmit} className="space-y-4">
                 {/* Purposeful Practice Quality Tag */}
                 <fieldset className="space-y-2">
-                  <legend className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+                  <legend className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">
                     How did this session feel? (Purposeful practice guardrail)
                   </legend>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -107,12 +107,12 @@ export function WrapUpModal() {
                       aria-pressed={quality === 'stretch'}
                       className={`text-left p-3.5 rounded-2xl border transition-colors ${
                         quality === 'stretch'
-                          ? 'border-[#15803D] bg-[#15803D]/10 dark:border-[#34A07B] dark:bg-[#34A07B]/15'
+                          ? 'border-[#2A7A5E] bg-[#2A7A5E]/10 dark:border-[#63B995] dark:bg-[#63B995]/15'
                           : 'border-current/12 bg-current/[0.03] hover:border-current/25'
                       }`}
                     >
-                      <div className="flex items-center gap-2 text-sm font-semibold text-[#15803D] dark:text-[#4ADE80]">
-                        <Flame className="w-4 h-4 shrink-0" />
+                      <div className="flex items-center gap-2 text-sm font-semibold text-[#2A7A5E] dark:text-[#63B995]">
+                        <TrendingUp className="w-4 h-4 shrink-0" />
                         <span>Stretch Work</span>
                       </div>
                       <p className="mt-1 text-xs opacity-70 leading-relaxed">
@@ -127,11 +127,11 @@ export function WrapUpModal() {
                       aria-pressed={quality === 'passive'}
                       className={`text-left p-3.5 rounded-2xl border transition-colors ${
                         quality === 'passive'
-                          ? 'border-[#B45309] bg-[#B45309]/10 dark:border-[#F59E0B] dark:bg-[#F59E0B]/15'
+                          ? 'border-[#9A6A1F] bg-[#9A6A1F]/10 dark:border-[#C98F2D] dark:bg-[#C98F2D]/15'
                           : 'border-current/12 bg-current/[0.03] hover:border-current/25'
                       }`}
                     >
-                      <div className="flex items-center gap-2 text-sm font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-[#9A6A1F] dark:text-[#D9A441]">
                         <BookOpen className="w-4 h-4 shrink-0" />
                         <span>Passive / Maintenance</span>
                       </div>
@@ -146,7 +146,7 @@ export function WrapUpModal() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="wrapup-next-step"
-                    className="flex items-center justify-between text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                    className="flex items-center justify-between text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                   >
                     <span>Next Tiny Step for future you</span>
                     <span className="font-display tabular-nums text-xs">
@@ -163,7 +163,7 @@ export function WrapUpModal() {
                     onValueChange={setNextTinyStep}
                     clearLabel="Clear next tiny step"
                     placeholder="e.g., Open auth.ts and write one unit test for token refresh"
-                    className="!w-full bg-white/95 dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                    className="!w-full bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                   />
                 </div>
 
@@ -171,7 +171,7 @@ export function WrapUpModal() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="wrapup-note"
-                    className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                    className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                   >
                     Session reflection / feedback (optional)
                   </label>
@@ -182,7 +182,7 @@ export function WrapUpModal() {
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="What clicked, what mistake did you catch, or what stays open?"
-                    className="w-full px-4 py-2.5 text-sm rounded-2xl bg-white/95 dark:bg-[#24231E] border border-black/10 dark:border-white/15 text-[#191816] dark:text-[#F2EFE9] placeholder:text-[#8E897F] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] resize-none transition-colors"
+                    className="w-full px-4 py-2.5 text-sm rounded-2xl bg-white/95 dark:bg-[#23221D] border border-black/10 dark:border-white/15 text-[#1B1A17] dark:text-[#ECE9E1] placeholder:text-[#736E60] focus:outline-none focus:border-[#1C5A45] dark:focus:border-[#63B995] resize-none transition-colors"
                   />
                 </div>
               </form>
@@ -192,9 +192,9 @@ export function WrapUpModal() {
               {confirmDiscard ? (
                 <div
                   role="alert"
-                  className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#B91C1C]/10 dark:bg-[#F87171]/12 border border-[#B91C1C]/20 dark:border-[#F87171]/25 px-3.5 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#B3402E]/10 dark:bg-[#E08A7A]/12 border border-[#B3402E]/20 dark:border-[#E08A7A]/25 px-3.5 py-2.5"
                 >
-                  <p className="text-xs font-medium text-[#B91C1C] dark:text-[#F87171]">
+                  <p className="text-xs font-medium text-[#B3402E] dark:text-[#E08A7A]">
                     Discard this {formatDurationHuman(pendingWrapUp.durationSeconds)} session?
                   </p>
                   <div className="flex items-center gap-2 ml-auto">
@@ -202,7 +202,7 @@ export function WrapUpModal() {
                       size="sm"
                       material="tinted"
                       onClick={() => setConfirmDiscard(false)}
-                      className="bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
+                      className="bg-[#EAE7DE] dark:bg-[#2C2A24] text-[#1B1A17] dark:text-[#ECE9E1]"
                     >
                       Keep Editing
                     </GlassButton>
@@ -210,7 +210,7 @@ export function WrapUpModal() {
                       size="sm"
                       material="tinted"
                       onClick={discardWrapUp}
-                      className="bg-[#B91C1C] text-white dark:bg-[#DC2626]"
+                      className="bg-[#B3402E] text-white dark:bg-[#DC2626]"
                     >
                       Yes, Discard
                     </GlassButton>
@@ -222,7 +222,7 @@ export function WrapUpModal() {
                     size="md"
                     material="tinted"
                     onClick={() => setConfirmDiscard(true)}
-                    className="whitespace-nowrap bg-[#ECEAE3] dark:bg-[#2A2823] text-[#5F5B53] dark:text-[#A39E93] hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                    className="whitespace-nowrap bg-[#EAE7DE] dark:bg-[#2C2A24] text-[#5E5A4F] dark:text-[#A8A294] hover:text-[#B3402E] dark:hover:text-[#E08A7A]"
                   >
                     Discard
                   </GlassButton>
@@ -234,7 +234,7 @@ export function WrapUpModal() {
                         icon={<Play className="fill-current" />}
                         iconPosition="start"
                         onClick={keepGoingFromWrapUp}
-                        className="whitespace-nowrap bg-[#E3EDE8] dark:bg-[#1E3A30] text-[#1F5E4B] dark:text-[#6EE7B7]"
+                        className="whitespace-nowrap bg-[#E7EFEA] dark:bg-[#1E2E27] text-[#1C5A45] dark:text-[#7CC7A6]"
                       >
                         Keep Going
                       </GlassButton>
@@ -244,7 +244,7 @@ export function WrapUpModal() {
                       form="wrapup-form"
                       data-glass-pick=""
                       disabled={saving}
-                      className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5E4B] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white"
+                      className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-5 text-sm font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C5A45] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 bg-[#1C5A45] hover:bg-[#164A39] dark:bg-[#226B52] dark:hover:bg-[#2A7A5E] text-white"
                     >
                       <span>{saving ? 'Banking...' : 'Bank Session'}</span>
                       <ArrowRight className="w-4 h-4" />

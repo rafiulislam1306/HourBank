@@ -202,21 +202,21 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="hb-settings max-w-3xl mx-auto space-y-6">
       <div className="space-y-1">
         <h1 className="hb-page-title">Settings</h1>
         <p className="hb-page-sub">
-          Customize timers, studio appearance, guide &amp; help, and cloud sync.
+          Timers, appearance, backup, and cloud sync.
         </p>
       </div>
 
-      {/* Timer & Weekly Rhythm */}
+      {/* Timer &amp; weekly rhythm */}
       <StudioCard className="p-5 sm:p-6 space-y-5">
         <div className="space-y-0.5">
-          <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
-            Timer &amp; Weekly Rhythm
+          <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
+            Timer &amp; weekly rhythm
           </h2>
-          <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+          <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
             Values save automatically when you finish editing and apply to new sessions without
             disturbing a running timer.
           </p>
@@ -227,7 +227,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-starter"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] leading-snug"
+                className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294] leading-snug"
               >
                 Starter Block (min)
               </label>
@@ -246,7 +246,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
                 inputClassName="font-display tabular-nums"
               />
-              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
                 Low-friction comeback floor
               </p>
             </div>
@@ -254,7 +254,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-weekly-days"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] leading-snug"
+                className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294] leading-snug"
               >
                 Weekly Rhythm (days)
               </label>
@@ -273,7 +273,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
                 inputClassName="font-display tabular-nums"
               />
-              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
                 {7 - preferences.weeklyTargetDays > 0
                   ? `${7 - preferences.weeklyTargetDays} guilt-free buffer day${7 - preferences.weeklyTargetDays === 1 ? '' : 's'}/wk`
                   : 'Daily rhythm (0 buffer days)'}
@@ -283,7 +283,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-pomo-cycles"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] leading-snug"
+                className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294] leading-snug"
               >
                 Long Break After
               </label>
@@ -304,14 +304,14 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
                 inputClassName="font-display tabular-nums"
               />
-              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+              <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
                 Focus blocks before long break
               </p>
             </div>
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-pomo-focus"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
                 Pomodoro Focus (min)
               </label>
@@ -337,7 +337,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-pomo-short"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
                 Short Break (min)
               </label>
@@ -363,7 +363,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-pomo-long"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
                 Long Break (min)
               </label>
@@ -393,11 +393,11 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
       <StudioCard className="p-5 sm:p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
         <div className="pb-4 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <h2 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
-              Studio Appearance
+            <h2 className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
+              Appearance
             </h2>
-            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-              Warm alabaster light mode or focused matte dark mode.
+            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
+              Choose light or dark appearance.
             </p>
           </div>
           <GlassTabs
@@ -415,7 +415,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
         </div>
 
         <div className="py-4 space-y-2.5">
-          <div className="w-full [&>div]:!flex [&>div]:w-full [&>div]:justify-between [&>div]:items-center [&>div]:gap-4 [&>div>label]:min-w-0 [&>div>label]:flex-1 [&>div>label]:gap-0.5 [&>div>label>span:first-child]:!text-sm [&>div>label>span:first-child]:!font-semibold [&>div>label>span:first-child]:!text-[#191816] dark:[&>div>label>span:first-child]:!text-[#F2EFE9] [&>div>label>span:last-child]:!text-xs [&>div>label>span:last-child]:!text-[#5F5B53] dark:[&>div>label>span:last-child]:!text-[#A39E93]">
+          <div className="w-full [&>div]:!flex [&>div]:w-full [&>div]:justify-between [&>div]:items-center [&>div]:gap-4 [&>div>label]:min-w-0 [&>div>label]:flex-1 [&>div>label]:gap-0.5 [&>div>label>span:first-child]:!text-sm [&>div>label>span:first-child]:!font-semibold [&>div>label>span:first-child]:!text-[#1B1A17] dark:[dark:[&>div>label>span:first-child]:!text-[#EFEDE6]>div>label>span:first-child]:!text-[#ECE9E1] [&>div>label>span:last-child]:!text-xs [&>div>label>span:last-child]:!text-[#5E5A4F] dark:[&>div>label>span:last-child]:!text-[#A8A294]">
             <Switch
               checked={preferences.soundEnabled}
               onChange={(checked) => void updatePreferences({ soundEnabled: checked })}
@@ -424,7 +424,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               labelSide="left"
               size="md"
               theme={preferences.theme}
-              color={preferences.theme === 'dark' ? '#34A07B' : '#1F5E4B'}
+              color={preferences.theme === 'dark' ? '#63B995' : '#1C5A45'}
             />
           </div>
           <div>
@@ -442,7 +442,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
         </div>
 
         <div className="py-4">
-          <div className="w-full [&>div]:!flex [&>div]:w-full [&>div]:justify-between [&>div]:items-center [&>div]:gap-4 [&>div>label]:min-w-0 [&>div>label]:flex-1 [&>div>label]:gap-0.5 [&>div>label>span:first-child]:!text-sm [&>div>label>span:first-child]:!font-semibold [&>div>label>span:first-child]:!text-[#191816] dark:[&>div>label>span:first-child]:!text-[#F2EFE9] [&>div>label>span:last-child]:!text-xs [&>div>label>span:last-child]:!text-[#5F5B53] dark:[&>div>label>span:last-child]:!text-[#A39E93]">
+          <div className="w-full [&>div]:!flex [&>div]:w-full [&>div]:justify-between [&>div]:items-center [&>div]:gap-4 [&>div>label]:min-w-0 [&>div>label]:flex-1 [&>div>label]:gap-0.5 [&>div>label>span:first-child]:!text-sm [&>div>label>span:first-child]:!font-semibold [&>div>label>span:first-child]:!text-[#1B1A17] dark:[dark:[&>div>label>span:first-child]:!text-[#EFEDE6]>div>label>span:first-child]:!text-[#ECE9E1] [&>div>label>span:last-child]:!text-xs [&>div>label>span:last-child]:!text-[#5E5A4F] dark:[&>div>label>span:last-child]:!text-[#A8A294]">
             <Switch
               checked={wakeLockSupported && deviceAlerts.keepScreenAwake}
               onChange={(checked) => void updateDeviceAlerts({ keepScreenAwake: checked })}
@@ -456,13 +456,13 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               labelSide="left"
               size="md"
               theme={preferences.theme}
-              color={preferences.theme === 'dark' ? '#34A07B' : '#1F5E4B'}
+              color={preferences.theme === 'dark' ? '#63B995' : '#1C5A45'}
             />
           </div>
         </div>
 
         <div className="pt-4 space-y-1.5">
-          <div className="w-full [&>div]:!flex [&>div]:w-full [&>div]:justify-between [&>div]:items-center [&>div]:gap-4 [&>div>label]:min-w-0 [&>div>label]:flex-1 [&>div>label]:gap-0.5 [&>div>label>span:first-child]:!text-sm [&>div>label>span:first-child]:!font-semibold [&>div>label>span:first-child]:!text-[#191816] dark:[&>div>label>span:first-child]:!text-[#F2EFE9] [&>div>label>span:last-child]:!text-xs [&>div>label>span:last-child]:!text-[#5F5B53] dark:[&>div>label>span:last-child]:!text-[#A39E93]">
+          <div className="w-full [&>div]:!flex [&>div]:w-full [&>div]:justify-between [&>div]:items-center [&>div]:gap-4 [&>div>label]:min-w-0 [&>div>label]:flex-1 [&>div>label]:gap-0.5 [&>div>label>span:first-child]:!text-sm [&>div>label>span:first-child]:!font-semibold [&>div>label>span:first-child]:!text-[#1B1A17] dark:[dark:[&>div>label>span:first-child]:!text-[#EFEDE6]>div>label>span:first-child]:!text-[#ECE9E1] [&>div>label>span:last-child]:!text-xs [&>div>label>span:last-child]:!text-[#5E5A4F] dark:[&>div>label>span:last-child]:!text-[#A8A294]">
             <Switch
               checked={deviceAlerts.notificationsEnabled && notificationPermission === 'granted'}
               onChange={(checked) => void updateDeviceAlerts({ notificationsEnabled: checked })}
@@ -480,11 +480,11 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               labelSide="left"
               size="md"
               theme={preferences.theme}
-              color={preferences.theme === 'dark' ? '#34A07B' : '#1F5E4B'}
+              color={preferences.theme === 'dark' ? '#63B995' : '#1C5A45'}
             />
           </div>
           {notificationPermission === 'denied' ? (
-            <p className="text-xs font-medium text-[#B45309] dark:text-[#FBBF24]">
+            <p className="text-xs font-medium text-[#9A6A1F] dark:text-[#D9A441]">
               Blocked by browser permissions
             </p>
           ) : null}
@@ -496,12 +496,12 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Cloud className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B]" />
-              <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
+              <Cloud className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995]" />
+              <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                 Cloud Sync &amp; Data
               </h2>
             </div>
-            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
               {isCloudMode
                 ? `Synced to your Google account (${user?.email ?? 'Signed in'}). Offline sessions queue locally and sync automatically when reconnected.`
                 : 'Currently saving locally in this browser. Sign in with Google to sync across devices with automatic offline queueing.'}
@@ -526,7 +526,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               icon={<LogIn />}
               iconPosition="start"
               onClick={() => void signInWithGoogle()}
-              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+              className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
             >
               Sign in with Google
             </GlassButton>
@@ -534,8 +534,8 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
         </div>
 
         {hasLocalDataToImport ? (
-          <div className="p-4 rounded-xl bg-[#F8F7F4]/90 dark:bg-[#141311]/90 border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs leading-relaxed text-[#191816] dark:text-[#F2EFE9]">
+          <div className="p-4 rounded-xl bg-[#F6F5F1]/90 dark:bg-[#121110]/90 border border-[#E2DFD4]/90 dark:border-[#2C2A24]/90 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs leading-relaxed text-[#1B1A17] dark:text-[#ECE9E1]">
               {localImportMissing.total} local record{localImportMissing.total === 1 ? ' is' : 's are'}{' '}
               not in your cloud account yet ({localImportMissing.banks.length} banks,{' '}
               {localImportMissing.sessions.length} sessions). Importing is safe to retry — it only
@@ -548,7 +548,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               iconPosition="start"
               disabled={isImportingLocalData}
               onClick={() => void importLocalToCloud()}
-              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+              className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
             >
               {isImportingLocalData ? 'Importing…' : 'Continue Import'}
             </GlassButton>
@@ -559,12 +559,12 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
         <div className="pt-4 border-t border-black/[0.08] dark:border-white/[0.1] space-y-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B]" />
-              <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
+              <ShieldCheck className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995]" />
+              <h3 className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                 Backup &amp; Restore
               </h3>
             </div>
-            <p className="text-xs leading-relaxed text-[#5F5B53] dark:text-[#A39E93]">
+            <p className="text-xs leading-relaxed text-[#5E5A4F] dark:text-[#A8A294]">
               Download a portable JSON backup of your {banks.length} Mastery Banks and{' '}
               {sessions.length} sessions, or restore one here. Backups contain your banks,
               sessions, and preferences — never passwords or sign-in tokens. Importing shows a
@@ -579,7 +579,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               iconPosition="start"
               disabled={isLoadingData}
               onClick={exportBackup}
-              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+              className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
             >
               Export Backup
             </GlassButton>
@@ -625,7 +625,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               size="md"
               material="tinted"
               onClick={() => setConfirmClearOpen(true)}
-              className="bg-[#ECE9E1] dark:bg-[#272622] text-[#B91C1C] dark:text-[#F87171]"
+              className="bg-[#EFEDE6] dark:bg-[#23221D] text-[#B3402E] dark:text-[#E08A7A]"
             >
               Clear Local Workspace
             </GlassButton>
@@ -638,12 +638,12 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
         <div className="pb-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Smartphone className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B]" />
-              <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
+              <Smartphone className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995]" />
+              <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                 Android &amp; Offline App
               </h2>
             </div>
-            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
               Install HourBank to your home screen for full-screen standalone launch, touch-first
               navigation, and offline session tracking.
             </p>
@@ -655,12 +655,12 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
           <div className="py-5 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1 min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <HelpCircle className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
-                <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                <HelpCircle className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
+                <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                   Guide &amp; Quick Help
                 </h2>
               </div>
-              <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
+              <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
                 Quick-start steps, Mastery Bank science, mobile offline tips, and desktop shortcuts.
               </p>
             </div>
@@ -680,12 +680,12 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
         <div className="pt-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1 min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
-              <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9]">
+              <BookOpen className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
+              <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                 Interactive Tutorial
               </h2>
             </div>
-            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
+            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
               Revisit the 5-step first-time walkthrough covering Mastery Banks, timers, Wrap-Up, and
               Insights.
             </p>

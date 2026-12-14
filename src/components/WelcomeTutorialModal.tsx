@@ -7,13 +7,13 @@ import {
   CheckCircle2,
   Clock,
   CornerDownRight,
-  Flame,
+  TrendingUp,
   Layers,
   ListChecks,
   Plus,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Hourglass,
   Timer,
   X,
 } from 'lucide-react';
@@ -129,13 +129,13 @@ export function WelcomeTutorialModal() {
       <GlassDialogContent
         tint={0.86}
         blur={20}
-        className="!w-[min(36rem,calc(100%-1.5rem))] !rounded-[28px] sm:!rounded-[32px] !p-5 sm:!p-6"
+        className="hb-tutorial !w-[min(36rem,calc(100%-1.5rem))] !h-[min(46rem,calc(100svh-1.5rem))] !rounded-2xl !p-4 sm:!p-6 !gap-3"
       >
         {/* Top Bar: Step Counter + Skip / Close */}
         <div className="space-y-3 shrink-0">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs">
-              <span className="font-display tabular-nums font-semibold text-[#1F5E4B] dark:text-[#34A07B]">
+              <span className="font-display tabular-nums font-semibold text-[#1C5A45] dark:text-[#63B995]">
                 Step {step + 1} of {TOTAL_STEPS}
               </span>
               <span aria-hidden="true" className="opacity-35">
@@ -149,7 +149,7 @@ export function WelcomeTutorialModal() {
                 <button
                   type="button"
                   onClick={closeTutorial}
-                  className="inline-flex h-9 items-center px-3.5 text-[13px] font-medium rounded-full text-current/70 hover:text-current hover:bg-current/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+                  className="inline-flex h-9 items-center px-3.5 text-[13px] font-medium rounded-lg text-current/70 hover:text-current hover:bg-current/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/40 dark:focus-visible:ring-[#63B995]/40 transition-colors"
                 >
                   Skip
                 </button>
@@ -159,7 +159,7 @@ export function WelcomeTutorialModal() {
                 type="button"
                 onClick={closeTutorial}
                 aria-label="Close tutorial"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-current/60 hover:text-current hover:bg-current/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-current/60 hover:text-current hover:bg-current/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/40 dark:focus-visible:ring-[#63B995]/40 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -180,14 +180,14 @@ export function WelcomeTutorialModal() {
                   aria-selected={isCurrent}
                   aria-label={`Step ${idx + 1}: ${label}`}
                   onClick={() => setStep(idx)}
-                  className="group py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 rounded"
+                  className="group py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/40 dark:focus-visible:ring-[#63B995]/40 rounded"
                 >
                   <span
-                    className={`block h-1.5 w-full rounded-full transition-colors ${
+                    className={`block h-[3px] w-full rounded-full transition-colors ${
                       isCurrent
-                        ? 'bg-[#1F5E4B] dark:bg-[#34A07B]'
+                        ? 'bg-[#1C5A45] dark:bg-[#63B995]'
                         : isDone
-                          ? 'bg-[#1F5E4B]/45 dark:bg-[#34A07B]/45 group-hover:bg-[#1F5E4B]/70'
+                          ? 'bg-[#1C5A45]/45 dark:bg-[#63B995]/45 group-hover:bg-[#1C5A45]/70'
                           : 'bg-current/12 group-hover:bg-current/25'
                     }`}
                   />
@@ -198,63 +198,58 @@ export function WelcomeTutorialModal() {
         </div>
 
         {/* Scrollable Step Body */}
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y pr-0.5 py-1">
+        <div ref={scrollRef} className="hb-tut-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y pr-0.5">
           {step === 0 ? (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div className="space-y-2.5">
                 <div className="flex items-center gap-3">
                   <HourBankMark className="w-10 h-10 rounded-[22%] shadow-xs" />
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#1F5E4B] dark:text-[#34A07B]">
-                      Welcome to HourBank
-                    </p>
+                    <p className="hb-eyebrow">Welcome to HourBank</p>
                     <p className="text-xs opacity-70">
-                      Mastery Bank &amp; Deliberate Practice Studio
+                      Mastery banks &amp; deliberate practice
                     </p>
                   </div>
                 </div>
-                <GlassDialogTitle className="!text-xl sm:!text-2xl tracking-tight">
+                <GlassDialogTitle className="!font-serif !font-normal !text-[30px] sm:!text-[34px] !leading-[1.12] tracking-normal">
                   Build real mastery, without streak anxiety
                 </GlassDialogTitle>
                 <p className="text-sm opacity-75 leading-relaxed">
-                  HourBank is a calm time studio for learning skills and shipping long-term
-                  projects. Every focused minute permanently fills a finite{' '}
+                  A calm time studio for skills and long-term projects. Every focused minute fills a finite{' '}
                   <strong className="font-semibold opacity-100">Mastery Bank</strong>—never
                   resetting when life gets busy.
                 </p>
               </div>
 
               <ul className="space-y-2.5">
-                <li className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/55 dark:bg-black/20 border border-black/8 dark:border-white/10">
-                  <Layers className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
+                <li className="flex items-start gap-3 py-3 border-t border-[#E2DFD4] dark:border-[#2C2A24]">
+                  <Layers className="w-4 h-4 mt-0.5 shrink-0 text-[#1C5A45] dark:text-[#63B995]" />
                   <div className="space-y-0.5">
                     <div className="text-sm font-medium">
-                      Finite Hour Banks &amp; Small Milestone Sprints
+                      Finite banks, small milestone sprints
                     </div>
                     <p className="text-xs opacity-70 leading-relaxed">
-                      Start with approachable 20h, 30h, or 50h banks broken into fast 5h, 10h, or
-                      20h checkpoints.
+                      20h, 30h, or 50h banks, broken into 5h–20h checkpoints.
                     </p>
                   </div>
                 </li>
 
-                <li className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/55 dark:bg-black/20 border border-black/8 dark:border-white/10">
-                  <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
+                <li className="flex items-start gap-3 py-3 border-t border-[#E2DFD4] dark:border-[#2C2A24]">
+                  <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-[#1C5A45] dark:text-[#63B995]" />
                   <div className="space-y-0.5">
                     <div className="text-sm font-medium">
-                      Built-In Buffer Days &amp; Zero Missed-Day Guilt
+                      Buffer days, zero missed-day guilt
                     </div>
                     <p className="text-xs opacity-70 leading-relaxed">
-                      Aim for a flexible weekly rhythm (like 4 days/week) with guilt-free off days—
-                      and returning after a break is celebrated as a Bounce-Back.
+                      A flexible weekly rhythm with guilt-free off days. Returning is a Bounce-Back.
                     </p>
                   </div>
                 </li>
 
-                <li className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/55 dark:bg-black/20 border border-black/8 dark:border-white/10">
-                  <Flame className="w-4 h-4 mt-0.5 shrink-0 text-[#15803D] dark:text-[#4ADE80]" />
+                <li className="flex items-start gap-3 py-3 border-t border-[#E2DFD4] dark:border-[#2C2A24]">
+                  <TrendingUp className="w-4 h-4 mt-0.5 shrink-0 text-[#2A7A5E] dark:text-[#63B995]" />
                   <div className="space-y-0.5">
-                    <div className="text-sm font-medium">Purposeful Practice Quality</div>
+                    <div className="text-sm font-medium">Practice quality, tagged honestly</div>
                     <p className="text-xs opacity-70 leading-relaxed">
                       Distinguish active <em>Stretch Work</em> from passive tutorials so your hours
                       actually build skill.
@@ -266,12 +261,12 @@ export function WelcomeTutorialModal() {
           ) : null}
 
           {step === 1 ? (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#1F5E4B] dark:text-[#34A07B]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#1C5A45] dark:text-[#63B995]">
                   1. Organize Your Goals
                 </p>
-                <GlassDialogTitle className="!text-xl sm:!text-2xl tracking-tight">
+                <GlassDialogTitle className="!font-serif !font-normal !text-[30px] sm:!text-[34px] !leading-[1.12] tracking-normal">
                   Pick a Blueprint with the right timing built in
                 </GlassDialogTitle>
                 <p className="text-sm opacity-75 leading-relaxed">
@@ -290,7 +285,7 @@ export function WelcomeTutorialModal() {
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       aria-hidden="true"
-                      className="w-2.5 h-2.5 rounded-full bg-[#1F5E4B] dark:bg-[#34A07B] shrink-0"
+                      className="w-2.5 h-2.5 rounded-full bg-[#1C5A45] dark:bg-[#63B995] shrink-0"
                     />
                     <span className="text-sm font-semibold truncate">
                       Client Outreach Campaign
@@ -303,10 +298,10 @@ export function WelcomeTutorialModal() {
 
                 {/* 4-segment 5h sprint bar */}
                 <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
-                  <div className="h-2 rounded-full bg-[#1F5E4B] dark:bg-[#34A07B]" />
-                  <div className="h-2 rounded-full bg-[#1F5E4B] dark:bg-[#34A07B]" />
+                  <div className="h-2 rounded-full bg-[#1C5A45] dark:bg-[#63B995]" />
+                  <div className="h-2 rounded-full bg-[#1C5A45] dark:bg-[#63B995]" />
                   <div className="h-2 rounded-full bg-current/12 overflow-hidden">
-                    <div className="h-full w-1/2 bg-[#1F5E4B] dark:bg-[#34A07B] rounded-full" />
+                    <div className="h-full w-1/2 bg-[#1C5A45] dark:bg-[#63B995] rounded-full" />
                   </div>
                   <div className="h-2 rounded-full bg-current/12" />
                 </div>
@@ -320,8 +315,8 @@ export function WelcomeTutorialModal() {
                       7.5h <span className="text-xs font-sans font-normal opacity-70">banked</span>
                     </div>
                   </div>
-                  <div className="rounded-xl bg-[#1F5E4B]/[0.07] dark:bg-[#34A07B]/[0.12] border border-[#1F5E4B]/30 dark:border-[#34A07B]/35 px-3 py-2.5 space-y-0.5">
-                    <div className="text-xs font-medium text-[#1F5E4B] dark:text-[#34A07B]">
+                  <div className="rounded-xl bg-[#1C5A45]/[0.07] dark:bg-[#63B995]/[0.12] border border-[#1C5A45]/30 dark:border-[#63B995]/35 px-3 py-2.5 space-y-0.5">
+                    <div className="text-xs font-medium text-[#1C5A45] dark:text-[#63B995]">
                       From 50% Onward — Counts Down
                     </div>
                     <div className="text-sm font-display tabular-nums font-semibold">
@@ -335,12 +330,12 @@ export function WelcomeTutorialModal() {
           ) : null}
 
           {step === 2 ? (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#1F5E4B] dark:text-[#34A07B]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#1C5A45] dark:text-[#63B995]">
                   2. Track Your Time
                 </p>
-                <GlassDialogTitle className="!text-xl sm:!text-2xl tracking-tight">
+                <GlassDialogTitle className="!font-serif !font-normal !text-[30px] sm:!text-[34px] !leading-[1.12] tracking-normal">
                   Start in seconds inside Focus Studio
                 </GlassDialogTitle>
                 <p className="text-sm opacity-75 leading-relaxed">
@@ -350,49 +345,46 @@ export function WelcomeTutorialModal() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="p-3.5 rounded-2xl bg-[#1F5E4B]/[0.07] dark:bg-[#34A07B]/[0.12] border border-[#1F5E4B]/30 dark:border-[#34A07B]/35 space-y-1">
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+                <div className="p-3 rounded-xl bg-[#1C5A45]/[0.07] dark:bg-[#63B995]/[0.12] border border-[#1C5A45]/30 dark:border-[#63B995]/35 space-y-1">
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <Timer className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
+                    <Timer className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
                     <span>15m Starter</span>
                   </div>
                   <p className="text-xs opacity-75 leading-relaxed">
-                    Low-friction entry when starting feels hard. At 0:00, stop guilt-free or tap{' '}
+                    Start small. At 0:00, stop guilt-free or tap{' '}
                     <strong className="font-semibold">Keep Going</strong> to roll straight into
                     Stopwatch.
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-white/55 dark:bg-black/20 border border-black/8 dark:border-white/10 space-y-1">
+                <div className="py-3 border-t border-[#E2DFD4] dark:border-[#2C2A24] space-y-1">
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <Clock className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
+                    <Clock className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
                     <span>Stopwatch</span>
                   </div>
                   <p className="text-xs opacity-70 leading-relaxed">
-                    Open-ended deep work. Tracks real wall-clock timestamps so your timer stays
-                    accurate even if your screen locks.
+                    Open-ended deep work, accurate even if your screen locks.
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-white/55 dark:bg-black/20 border border-black/8 dark:border-white/10 space-y-1">
+                <div className="py-3 border-t border-[#E2DFD4] dark:border-[#2C2A24] space-y-1">
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <Sparkles className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
+                    <Hourglass className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
                     <span>Pomodoro</span>
                   </div>
                   <p className="text-xs opacity-70 leading-relaxed">
-                    Structured focus blocks with automatic short &amp; long breaks. Customize
-                    durations anytime in Settings.
+                    Focus blocks with automatic breaks. Customize in Settings.
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-white/55 dark:bg-black/20 border border-black/8 dark:border-white/10 space-y-1">
+                <div className="py-3 border-t border-[#E2DFD4] dark:border-[#2C2A24] space-y-1">
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <Plus className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
+                    <Plus className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
                     <span>+ Log Time</span>
                   </div>
                   <p className="text-xs opacity-70 leading-relaxed">
-                    Forgot to hit start? Tap <strong className="font-semibold">+ Log Time</strong>{' '}
-                    in the top bar to log past or offline blocks in seconds.
+                    Forgot to start? Log past blocks in seconds.
                   </p>
                 </div>
               </div>
@@ -400,12 +392,12 @@ export function WelcomeTutorialModal() {
           ) : null}
 
           {step === 3 ? (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#1F5E4B] dark:text-[#34A07B]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#1C5A45] dark:text-[#63B995]">
                   3. Close the Loop
                 </p>
-                <GlassDialogTitle className="!text-xl sm:!text-2xl tracking-tight">
+                <GlassDialogTitle className="!font-serif !font-normal !text-[30px] sm:!text-[34px] !leading-[1.12] tracking-normal">
                   5-second Wrap-Up &amp; Guilt-Free Insights
                 </GlassDialogTitle>
                 <p className="text-sm opacity-75 leading-relaxed">
@@ -415,17 +407,17 @@ export function WelcomeTutorialModal() {
               </div>
 
               <ul className="space-y-2.5">
-                <li className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/55 dark:bg-black/20 border border-black/8 dark:border-white/10">
-                  <Flame className="w-4 h-4 mt-0.5 shrink-0 text-[#15803D] dark:text-[#4ADE80]" />
+                <li className="flex items-start gap-3 py-3 border-t border-[#E2DFD4] dark:border-[#2C2A24]">
+                  <TrendingUp className="w-4 h-4 mt-0.5 shrink-0 text-[#2A7A5E] dark:text-[#63B995]" />
                   <div className="space-y-0.5">
                     <div className="text-sm font-medium">Tag Stretch vs. Passive Work</div>
                     <p className="text-xs opacity-70 leading-relaxed">
                       Mark{' '}
-                      <span className="text-[#15803D] dark:text-[#4ADE80] font-medium">
+                      <span className="text-[#2A7A5E] dark:text-[#63B995] font-medium">
                         Stretch Work
                       </span>{' '}
                       when tackling an active challenge with feedback, or{' '}
-                      <span className="text-[#B45309] dark:text-[#FBBF24] font-medium">
+                      <span className="text-[#9A6A1F] dark:text-[#D9A441] font-medium">
                         Passive
                       </span>{' '}
                       for tutorials and routine review.
@@ -433,8 +425,8 @@ export function WelcomeTutorialModal() {
                   </div>
                 </li>
 
-                <li className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/55 dark:bg-black/20 border border-black/8 dark:border-white/10">
-                  <CornerDownRight className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
+                <li className="flex items-start gap-3 py-3 border-t border-[#E2DFD4] dark:border-[#2C2A24]">
+                  <CornerDownRight className="w-4 h-4 mt-0.5 shrink-0 text-[#1C5A45] dark:text-[#63B995]" />
                   <div className="space-y-0.5">
                     <div className="text-sm font-medium">Leave a Next Tiny Step</div>
                     <p className="text-xs opacity-70 leading-relaxed">
@@ -444,8 +436,8 @@ export function WelcomeTutorialModal() {
                   </div>
                 </li>
 
-                <li className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/55 dark:bg-black/20 border border-black/8 dark:border-white/10">
-                  <BarChart3 className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
+                <li className="flex items-start gap-3 py-3 border-t border-[#E2DFD4] dark:border-[#2C2A24]">
+                  <BarChart3 className="w-4 h-4 mt-0.5 shrink-0 text-[#1C5A45] dark:text-[#63B995]" />
                   <div className="space-y-0.5">
                     <div className="text-sm font-medium">
                       Time Log, Bounce-Backs &amp; Projections
@@ -463,17 +455,17 @@ export function WelcomeTutorialModal() {
           ) : null}
 
           {step === 4 ? (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#1F5E4B] dark:text-[#34A07B]">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#1C5A45] dark:text-[#63B995]">
                   Ready to Begin
                 </p>
-                <GlassDialogTitle className="!text-xl sm:!text-2xl tracking-tight">
+                <GlassDialogTitle className="!font-serif !font-normal !text-[30px] sm:!text-[34px] !leading-[1.12] tracking-normal">
                   Choose how you want to start
                 </GlassDialogTitle>
                 <p className="text-sm opacity-75 leading-relaxed">
                   {hasExistingLocalSample
-                    ? 'HourBank comes pre-loaded with 3 sample Mastery Banks so you can test the timer and Insights right away—or clear them to start with your own goals.'
+                    ? 'Try the 3 sample banks, or clear them and start with your own goals.'
                     : 'Jump into Focus Studio to start your first session, or open Mastery Banks to create a new goal.'}
                 </p>
               </div>
@@ -483,7 +475,7 @@ export function WelcomeTutorialModal() {
                   type="button"
                   data-glass-pick=""
                   onClick={handleExploreSampleData}
-                  className="flex flex-col items-start justify-between gap-3 p-4 rounded-2xl bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 transition-colors"
+                  className="flex flex-col items-start justify-between gap-2 p-3.5 rounded-xl bg-[#1C5A45] hover:bg-[#164A39] dark:bg-[#226B52] dark:hover:bg-[#2A7A5E] text-white text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/50 dark:focus-visible:ring-[#63B995]/50 transition-colors"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-sm font-semibold">
@@ -508,14 +500,14 @@ export function WelcomeTutorialModal() {
                   type="button"
                   data-glass-pick=""
                   onClick={handleStartCleanSlate}
-                  className="flex flex-col items-start justify-between gap-3 p-4 rounded-2xl bg-white/65 dark:bg-black/25 hover:bg-white/85 dark:hover:bg-black/35 border border-black/10 dark:border-white/15 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+                  className="flex flex-col items-start justify-between gap-2 p-3.5 rounded-xl bg-white dark:bg-[#23221D] border border-[#DDD9CC] dark:border-[#37342C] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/40 dark:focus-visible:ring-[#63B995]/40 transition-colors"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-sm font-semibold">
                       {hasExistingLocalSample ? (
-                        <RefreshCw className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
+                        <RefreshCw className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
                       ) : (
-                        <Layers className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
+                        <Layers className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
                       )}
                       <span>
                         {hasExistingLocalSample ? 'Start with a Clean Slate' : 'Manage Mastery Banks'}
@@ -527,15 +519,15 @@ export function WelcomeTutorialModal() {
                         : 'Create or organize your 20h, 30h, and 50h Mastery Banks with guided blueprints.'}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1F5E4B] dark:text-[#34A07B]">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1C5A45] dark:text-[#63B995]">
                     <span>Open Mastery Banks</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </button>
               </div>
 
-              <div className="flex items-start gap-2.5 px-3.5 py-3 rounded-2xl bg-white/55 dark:bg-black/20 border border-black/8 dark:border-white/10 text-xs opacity-75 leading-relaxed">
-                <BookOpen className="w-4 h-4 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
+              <div className="flex items-start gap-2.5 px-3.5 py-3 rounded-xl bg-[#F6F5F1] dark:bg-[#23221D] border border-[#E2DFD4] dark:border-[#2C2A24] text-xs opacity-75 leading-relaxed">
+                <BookOpen className="w-4 h-4 mt-0.5 shrink-0 text-[#1C5A45] dark:text-[#63B995]" />
                 <p>
                   Sign in with Google anytime to sync across devices, install HourBank on Android
                   from <strong className="font-semibold">Settings</strong>, or replay this
@@ -554,14 +546,14 @@ export function WelcomeTutorialModal() {
               type="button"
               data-glass-pick=""
               onClick={() => setStep((prev) => Math.max(0, prev - 1))}
-              className="inline-flex h-10 items-center gap-1.5 px-4 text-xs font-semibold rounded-full bg-current/10 hover:bg-current/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+              className="inline-flex h-10 items-center gap-1.5 px-4 text-xs font-semibold rounded-[10px] bg-current/10 hover:bg-current/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/40 dark:focus-visible:ring-[#63B995]/40 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back</span>
             </button>
           ) : (
             <div className="flex items-center gap-1.5 text-xs opacity-70">
-              <ListChecks className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
+              <ListChecks className="w-3.5 h-3.5 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
               <span>Takes ~45 seconds</span>
             </div>
           )}
@@ -571,7 +563,7 @@ export function WelcomeTutorialModal() {
               type="button"
               data-glass-pick=""
               onClick={() => setStep((prev) => Math.min(TOTAL_STEPS - 1, prev + 1))}
-              className="inline-flex h-10 items-center gap-1.5 px-5 text-xs font-semibold rounded-full bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 transition-colors"
+              className="inline-flex h-10 items-center gap-1.5 px-5 text-xs font-semibold rounded-[10px] bg-[#1C5A45] hover:bg-[#164A39] dark:bg-[#226B52] dark:hover:bg-[#2A7A5E] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/50 dark:focus-visible:ring-[#63B995]/50 transition-colors"
             >
               <span>Next</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -581,7 +573,7 @@ export function WelcomeTutorialModal() {
               type="button"
               data-glass-pick=""
               onClick={handleExploreSampleData}
-              className="h-10 px-4 text-xs font-semibold rounded-full bg-current/10 hover:bg-current/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+              className="h-10 px-4 text-xs font-semibold rounded-[10px] bg-current/10 hover:bg-current/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/40 dark:focus-visible:ring-[#63B995]/40 transition-colors"
             >
               Done
             </button>

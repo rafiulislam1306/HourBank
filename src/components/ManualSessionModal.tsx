@@ -246,7 +246,7 @@ export function ManualSessionModal() {
       <GlassDialogContent
         tint={0.86}
         blur={20}
-        className="!w-[min(32rem,calc(100%-1.5rem))] !rounded-[28px] sm:!rounded-[32px] !p-5 sm:!p-6"
+        className="!w-[min(32rem,calc(100%-1.5rem))] !rounded-2xl sm:!rounded-2xl !p-5 sm:!p-6"
       >
         <div className="flex items-center justify-between gap-4">
           <GlassDialogTitle className="!text-lg">
@@ -258,7 +258,7 @@ export function ManualSessionModal() {
             icon={<X />}
             aria-label="Close modal"
             onClick={closeManualModal}
-            className="w-10 !h-10 !px-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
+            className="w-10 !h-10 !px-0 bg-[#EAE7DE] dark:bg-[#2C2A24] text-[#1B1A17] dark:text-[#ECE9E1]"
           />
         </div>
 
@@ -267,14 +267,14 @@ export function ManualSessionModal() {
             {error ? (
               <div
                 role="alert"
-                className="px-3.5 py-2.5 rounded-xl bg-[#B91C1C]/10 border border-[#B91C1C]/25 text-xs font-medium text-[#B91C1C] dark:text-[#F87171]"
+                className="px-3.5 py-2.5 rounded-xl bg-[#B3402E]/10 border border-[#B3402E]/25 text-xs font-medium text-[#B3402E] dark:text-[#E08A7A]"
               >
                 {error}
               </div>
             ) : null}
 
             <GlassSelect
-              label={<span className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">Mastery Bank</span>}
+              label={<span className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">Mastery Bank</span>}
               value={projectId || null}
               options={bankSelectOptions}
               placeholder="Select a Mastery Bank..."
@@ -293,7 +293,7 @@ export function ManualSessionModal() {
               <div className="space-y-1.5 col-span-2 sm:col-span-1">
                 <label
                   htmlFor="manual-date"
-                  className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                  className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
                   Date
                 </label>
@@ -308,7 +308,7 @@ export function ManualSessionModal() {
                     setDateKey(val);
                     syncDurationFromTimes(val, startTime, endTime);
                   }}
-                  className="!w-full bg-[#F3F1EB] dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                  className="!w-full bg-white dark:bg-[#1B1A17] text-[#1B1A17] dark:text-[#ECE9E1]"
                   inputClassName="font-display tabular-nums"
                 />
               </div>
@@ -316,7 +316,7 @@ export function ManualSessionModal() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="manual-start"
-                  className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                  className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
                   Start Time
                 </label>
@@ -331,7 +331,7 @@ export function ManualSessionModal() {
                     setStartTime(val);
                     syncDurationFromTimes(dateKey, val, endTime);
                   }}
-                  className="!w-full bg-[#F3F1EB] dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                  className="!w-full bg-white dark:bg-[#1B1A17] text-[#1B1A17] dark:text-[#ECE9E1]"
                   inputClassName="font-display tabular-nums"
                 />
               </div>
@@ -339,11 +339,11 @@ export function ManualSessionModal() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="manual-end"
-                  className="flex items-center justify-between text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                  className="flex items-center justify-between text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
                   <span>End Time</span>
                   {crossesMidnight ? (
-                    <span className="text-xs font-medium text-[#1F5E4B] dark:text-[#34A07B]">
+                    <span className="text-xs font-medium text-[#1C5A45] dark:text-[#63B995]">
                       Next day
                     </span>
                   ) : null}
@@ -359,7 +359,7 @@ export function ManualSessionModal() {
                     setEndTime(val);
                     syncDurationFromTimes(dateKey, startTime, val);
                   }}
-                  className="!w-full bg-[#F3F1EB] dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                  className="!w-full bg-white dark:bg-[#1B1A17] text-[#1B1A17] dark:text-[#ECE9E1]"
                   inputClassName="font-display tabular-nums"
                 />
               </div>
@@ -370,7 +370,7 @@ export function ManualSessionModal() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="manual-hours"
-                  className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                  className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
                   Duration Hours
                 </label>
@@ -387,7 +387,7 @@ export function ManualSessionModal() {
                     setDurationHours(val);
                     syncEndTimeFromDuration(startTime, val, durationMinutes);
                   }}
-                  className="!w-full bg-[#F3F1EB] dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                  className="!w-full bg-white dark:bg-[#1B1A17] text-[#1B1A17] dark:text-[#ECE9E1]"
                   inputClassName="font-display tabular-nums"
                 />
               </div>
@@ -395,7 +395,7 @@ export function ManualSessionModal() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="manual-minutes"
-                  className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                  className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
                   Duration Minutes
                 </label>
@@ -412,7 +412,7 @@ export function ManualSessionModal() {
                     setDurationMinutes(val);
                     syncEndTimeFromDuration(startTime, durationHours, val);
                   }}
-                  className="!w-full bg-[#F3F1EB] dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                  className="!w-full bg-white dark:bg-[#1B1A17] text-[#1B1A17] dark:text-[#ECE9E1]"
                   inputClassName="font-display tabular-nums"
                 />
               </div>
@@ -421,7 +421,7 @@ export function ManualSessionModal() {
             {/* Quality + Mode */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+                <span className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">
                   Practice Quality
                 </span>
                 <GlassTabs
@@ -440,7 +440,7 @@ export function ManualSessionModal() {
               </div>
 
               <GlassSelect
-                label={<span className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">Tracking Mode</span>}
+                label={<span className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">Tracking Mode</span>}
                 value={mode}
                 options={modeSelectOptions}
                 onValueChange={(val) => {
@@ -453,7 +453,7 @@ export function ManualSessionModal() {
             <div className="space-y-1.5">
               <label
                 htmlFor="manual-microgoal"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
                 Session Micro-Goal (optional)
               </label>
@@ -467,14 +467,14 @@ export function ManualSessionModal() {
                 onValueChange={setMicroGoal}
                 clearLabel="Clear session micro-goal"
                 placeholder="Specific milestone tackled in this session"
-                className="!w-full bg-[#F3F1EB] dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                className="!w-full bg-white dark:bg-[#1B1A17] text-[#1B1A17] dark:text-[#ECE9E1]"
               />
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="manual-note"
-                className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
                 Notes (optional)
               </label>
@@ -485,7 +485,7 @@ export function ManualSessionModal() {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Key takeaways, breakthroughs, or context"
-                className="w-full px-4 py-2.5 text-sm rounded-2xl bg-[#F3F1EB] dark:bg-[#24231E] border border-black/10 dark:border-white/15 text-[#191816] dark:text-[#F2EFE9] placeholder:text-[#8E897F] focus:outline-none focus:border-[#1F5E4B] dark:focus:border-[#34A07B] resize-none transition-colors"
+                className="w-full px-4 py-2.5 text-sm rounded-[10px] bg-white dark:bg-[#1B1A17] border border-black/10 dark:border-white/15 text-[#1B1A17] dark:text-[#ECE9E1] placeholder:text-[#736E60] focus:outline-none focus:border-[#1C5A45] dark:focus:border-[#63B995] resize-none transition-colors"
               />
             </div>
 
@@ -493,7 +493,7 @@ export function ManualSessionModal() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="manual-next-step"
-                  className="flex items-center justify-between text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                  className="flex items-center justify-between text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
                   <span>Next Tiny Step for future you (optional)</span>
                   <span className="font-display tabular-nums text-xs">
@@ -510,7 +510,7 @@ export function ManualSessionModal() {
                   onValueChange={setNextTinyStep}
                   clearLabel="Clear next tiny step"
                   placeholder="Concrete 2-minute starting action for your next session"
-                  className="!w-full bg-[#F3F1EB] dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                  className="!w-full bg-white dark:bg-[#1B1A17] text-[#1B1A17] dark:text-[#ECE9E1]"
                 />
               </div>
             ) : null}
@@ -524,7 +524,7 @@ export function ManualSessionModal() {
             form="manual-session-form"
             data-glass-pick=""
             disabled={saving}
-            className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5E4B] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white"
+            className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C5A45] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 bg-[#1C5A45] hover:bg-[#164A39] dark:bg-[#226B52] dark:hover:bg-[#2A7A5E] text-white"
           >
             {saving ? 'Saving...' : manualModalSession ? 'Save Changes' : 'Save Entry'}
           </button>

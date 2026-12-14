@@ -166,7 +166,7 @@ export interface SanitizedWorkspace {
   sessions: TimeSession[];
 }
 
-const FALLBACK_COLOR = '#1F5E4B';
+const FALLBACK_COLOR = '#1C5A45';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
