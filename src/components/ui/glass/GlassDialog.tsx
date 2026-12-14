@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, type ComponentProps, type HTMLAttributes, type ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from 'react';
+import { lockDocumentScroll } from '@/lib/scrollLock';
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -18,26 +19,42 @@ import {
   type DialogProps,
 } from '@ui-sdk/react/dialog';
 
-const AlertCtx = createContext(false);
+const DialogCtx = createContext<{ alert: boolean; open: boolean }>({
+  alert: false,
+  open: false,
+});
 
 export type GlassDialogProps =
   | (Omit<DialogProps, 'presentation'> & { alert?: false })
   | (AlertDialogProps & { alert: true });
 
 export function GlassDialog(props: GlassDialogProps) {
+  // Track open state here (controlled or not) so GlassDialogContent can lock
+  // background scroll ONLY while the dialog is actually open. The content
+  // wrapper stays mounted while closed in several views; locking on mount
+  // froze page scrolling app-wide (see lib/scrollLock.ts).
+  const [internalOpen, setInternalOpen] = useState(props.defaultOpen ?? false);
+  const open = props.open ?? internalOpen;
+  const handleOpenChange = (next: boolean, details: unknown) => {
+    setInternalOpen(next);
+    (props.onOpenChange as ((open: boolean, details: unknown) => void) | undefined)?.(
+      next,
+      details,
+    );
+  };
   if (props.alert) {
     const { alert: _, ...rest } = props;
     return (
-      <AlertCtx.Provider value={true}>
-        <AlertDialog {...rest} />
-      </AlertCtx.Provider>
+      <DialogCtx.Provider value={{ alert: true, open }}>
+        <AlertDialog {...rest} open={open} onOpenChange={handleOpenChange} />
+      </DialogCtx.Provider>
     );
   }
   const { alert: _, ...rest } = props;
   return (
-    <AlertCtx.Provider value={false}>
-      <Dialog {...rest} />
-    </AlertCtx.Provider>
+    <DialogCtx.Provider value={{ alert: false, open }}>
+      <Dialog {...rest} open={open} onOpenChange={handleOpenChange} />
+    </DialogCtx.Provider>
   );
 }
 
@@ -68,22 +85,17 @@ export function GlassDialogContent({
   blur: _blur,
   ...rest
 }: GlassDialogContentProps) {
-  const isAlert = useContext(AlertCtx);
-  // Lock background scroll while a dialog is open: without this, touch
-  // scrolling inside the dialog chains to the page behind it on mobile,
-  // which feels like the dialog is fighting the finger.
+  const { alert: isAlert, open } = useContext(DialogCtx);
+  // Lock background scroll ONLY while open: without this, touch scrolling
+  // inside the dialog chains to the page behind it on mobile, which feels
+  // like the dialog is fighting the finger. This wrapper stays mounted
+  // while closed in several views, so locking on mount (the old behavior)
+  // froze page scrolling everywhere. Shared ref-counted lock composes
+  // across nested dialogs and the guide drawer.
   useEffect(() => {
-    const root = document.documentElement;
-    const prev = root.style.overflow;
-    const count = Number(root.dataset.hbDialogs ?? '0') + 1;
-    root.dataset.hbDialogs = String(count);
-    root.style.overflow = 'hidden';
-    return () => {
-      const next = Number(root.dataset.hbDialogs ?? '1') - 1;
-      root.dataset.hbDialogs = String(Math.max(0, next));
-      if (next <= 0) root.style.overflow = prev;
-    };
-  }, []);
+    if (!open) return;
+    return lockDocumentScroll();
+  }, [open]);
   const Backdrop = isAlert ? AlertDialogBackdrop : DialogBackdrop;
   const Content = isAlert ? AlertDialogContent : DialogContent;
   const defaultWidth = isAlert
@@ -107,7 +119,7 @@ export function GlassDialogTitle({
   className = '',
   ...rest
 }: ComponentProps<typeof DialogTitle>) {
-  const isAlert = useContext(AlertCtx);
+  const { alert: isAlert } = useContext(DialogCtx);
   const Title = isAlert ? AlertDialogTitle : DialogTitle;
   return (
     <Title
@@ -121,7 +133,7 @@ export function GlassDialogDescription({
   className = '',
   ...rest
 }: ComponentProps<typeof DialogDescription>) {
-  const isAlert = useContext(AlertCtx);
+  const { alert: isAlert } = useContext(DialogCtx);
   const Description = isAlert ? AlertDialogDescription : DialogDescription;
   return (
     <Description
@@ -162,7 +174,7 @@ export function GlassDialogClose({
   className = '',
   ...rest
 }: GlassDialogCloseProps) {
-  const isAlert = useContext(AlertCtx);
+  const { alert: isAlert } = useContext(DialogCtx);
   const Close = isAlert ? AlertDialogClose : DialogClose;
   return (
     <Close
