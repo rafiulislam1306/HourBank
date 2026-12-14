@@ -113,6 +113,8 @@ interface CadenceContextValue {
   hasLocalDataToImport: boolean;
   localImportMissing: MissingWorkspaceRecords;
   isImportingLocalData: boolean;
+  /** Cloud writes queued offline, waiting to sync. */
+  pendingCloudWrites: number;
   signInWithGoogle: () => Promise<void>;
   signOutUser: () => Promise<void>;
   importLocalToCloud: () => Promise<void>;
@@ -137,6 +139,8 @@ interface CadenceContextValue {
   finishActiveTimer: () => void;
   skipBreakPhase: () => void;
   launchBankInFocus: (projectId: string, mode?: TimerMode, microGoal?: string) => void;
+  /** One tap: select bank, adopt micro-goal, start the timer, go to Focus. */
+  startBankNow: (projectId: string, mode?: TimerMode, microGoal?: string) => void;
   completeWrapUp: (payload: {
     quality: SessionQuality;
     note: string;
@@ -338,6 +342,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   const [cloudLoaded, setCloudLoaded] = useState({ cats: false, banks: false, sessions: false });
   const [importDismissedFor, setImportDismissedFor] = useState<string | null>(null);
   const [isImportingLocalData, setIsImportingLocalData] = useState(false);
+  const [pendingCloudWrites, setPendingCloudWrites] = useState(0);
+  const pendingCloudWritesRef = useRef(0);
 
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadLocalPreferences());
   const [deviceAlerts, setDeviceAlerts] = useState<DeviceAlertSettings>(() =>
@@ -432,6 +438,47 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         'error',
       );
       return handleFirestoreError(error, operationType, path);
+    },
+    [pushToast],
+  );
+
+  /**
+   * Run a cloud write with honest offline feedback. Firestore queues writes
+   * in its persistent cache while offline, but the returned promise only
+   * resolves on server acknowledgement — awaiting it directly makes save
+   * UI look hung forever. While offline we therefore return immediately,
+   * count the write as pending (surfaced by the offline indicator and
+   * Settings), and toast once everything queued has synced. A later
+   * failure is surfaced with an error toast; ids are client-generated, so
+   * retrying can never duplicate.
+   */
+  const runCloudWrite = useCallback(
+    async (task: Promise<void>, queuedMessage?: string): Promise<'done' | 'queued'> => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        pendingCloudWritesRef.current += 1;
+        setPendingCloudWrites(pendingCloudWritesRef.current);
+        task.then(
+          () => {
+            pendingCloudWritesRef.current = Math.max(0, pendingCloudWritesRef.current - 1);
+            setPendingCloudWrites(pendingCloudWritesRef.current);
+            if (pendingCloudWritesRef.current === 0) {
+              pushToast('Back online — queued changes synced to your account.', 'success');
+            }
+          },
+          () => {
+            pendingCloudWritesRef.current = Math.max(0, pendingCloudWritesRef.current - 1);
+            setPendingCloudWrites(pendingCloudWritesRef.current);
+            pushToast(
+              'A queued cloud save could not complete. Reconnect and try again — nothing was duplicated.',
+              'error',
+            );
+          },
+        );
+        if (queuedMessage) pushToast(queuedMessage);
+        return 'queued';
+      }
+      await task;
+      return 'done';
     },
     [pushToast],
   );
@@ -883,6 +930,23 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     [timerDraft.mode, timerDraft.status, timerDraft.projectId, timerDraft.microGoal, banks, preferences, pushToast],
   );
 
+  const startBankNow = useCallback(
+    (projectId: string, mode: TimerMode = 'starter15', microGoal?: string) => {
+      if (timerDraft.status !== 'idle') {
+        launchBankInFocus(projectId, mode, microGoal);
+        return;
+      }
+      if (preferences.soundEnabled) unlockStudioAudio();
+      const draft = {
+        ...createIdleTimerDraft(mode, projectId, preferences),
+        microGoal: (microGoal ?? '').slice(0, LIMITS.MICRO_GOAL_MAX),
+      };
+      setTimerDraft(startTimer(draft, preferences, Date.now()));
+      setActiveView('focus');
+    },
+    [timerDraft.status, preferences, launchBankInFocus],
+  );
+
   // CRUD Implementations (Unified Cloud + Local Guest)
   const createCategory = useCallback(
     async (input: { name: string; color: string }): Promise<Category> => {
@@ -902,13 +966,13 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/categories/${id}`;
         try {
-          await (await loadCloud()).createDoc(path, {
+          await runCloudWrite((await loadCloud()).createDoc(path, {
             id,
             ownerId: uid,
             name,
             color: input.color,
             sortOrder,
-          });
+          }));
         } catch (error) {
           reportCloudSyncError(error, OperationType.CREATE, path);
         }
@@ -928,10 +992,10 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/categories/${id}`;
         try {
-          await (await loadCloud()).updateDocFields(path, {
+          await runCloudWrite((await loadCloud()).updateDocFields(path, {
             name,
             color: input.color,
-          });
+          }));
         } catch (error) {
           reportCloudSyncError(error, OperationType.UPDATE, path);
         }
@@ -958,7 +1022,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/categories/${id}`;
         try {
-          await (await loadCloud()).deleteDocAt(path);
+          await runCloudWrite((await loadCloud()).deleteDocAt(path));
         } catch (error) {
           reportCloudSyncError(error, OperationType.DELETE, path);
         }
@@ -1010,7 +1074,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/projects/${id}`;
         try {
-          await (await loadCloud()).createDoc(path, {
+          await runCloudWrite((await loadCloud()).createDoc(path, {
             id,
             ownerId: uid,
             categoryId: input.categoryId,
@@ -1021,7 +1085,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             sprintSizeMinutes,
             nextTinyStep,
             archived: false,
-          });
+          }));
         } catch (error) {
           reportCloudSyncError(error, OperationType.CREATE, path);
         }
@@ -1059,7 +1123,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/projects/${id}`;
         try {
-          await (await loadCloud()).updateDocFields(path, {
+          await runCloudWrite((await loadCloud()).updateDocFields(path, {
             categoryId: input.categoryId,
             name,
             kind: input.kind,
@@ -1068,7 +1132,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             sprintSizeMinutes,
             nextTinyStep,
             archived: input.archived,
-          });
+          }));
         } catch (error) {
           reportCloudSyncError(error, OperationType.UPDATE, path);
         }
@@ -1110,9 +1174,9 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/projects/${id}`;
         try {
-          await (await loadCloud()).updateDocFields(path, {
+          await runCloudWrite((await loadCloud()).updateDocFields(path, {
             archived,
-          });
+          }));
         } catch (error) {
           reportCloudSyncError(error, OperationType.UPDATE, path);
         }
@@ -1206,10 +1270,10 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         try {
           const cloud = await loadCloud();
           // Sessions first, bank last, so a partial failure cannot orphan sessions.
-          await cloud.deleteDocs([
+          await runCloudWrite(cloud.deleteDocs([
             ...relatedSessions.map((sess) => `users/${uid}/sessions/${sess.id}`),
             path,
-          ]);
+          ]));
         } catch (error) {
           reportCloudSyncError(error, OperationType.DELETE, path);
         }
@@ -1269,7 +1333,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/sessions/${id}`;
         try {
-          await (await loadCloud()).createDoc(path, {
+          await runCloudWrite((await loadCloud()).createDoc(path, {
             id,
             ownerId: uid,
             projectId: bank.id,
@@ -1281,11 +1345,11 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             startedAt: input.startedAt,
             endedAt: input.endedAt,
             durationSeconds: Math.round(input.durationSeconds),
-          });
+          }));
           if (nextStepClean !== undefined && nextStepClean !== bank.nextTinyStep) {
-            await (await loadCloud()).updateDocFields(`users/${uid}/projects/${bank.id}`, {
+            await runCloudWrite((await loadCloud()).updateDocFields(`users/${uid}/projects/${bank.id}`, {
               nextTinyStep: nextStepClean,
-            });
+            }));
           }
         } catch (error) {
           reportCloudSyncError(error, OperationType.CREATE, path);
@@ -1330,7 +1394,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/sessions/${id}`;
         try {
-          await (await loadCloud()).updateDocFields(path, {
+          await runCloudWrite((await loadCloud()).updateDocFields(path, {
             projectId: bank.id,
             categoryId: bank.categoryId,
             mode: input.mode,
@@ -1340,7 +1404,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             startedAt: input.startedAt,
             endedAt: input.endedAt,
             durationSeconds: Math.round(input.durationSeconds),
-          });
+          }));
         } catch (error) {
           reportCloudSyncError(error, OperationType.UPDATE, path);
         }
@@ -1378,7 +1442,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/sessions/${sess.id}`;
         try {
-          await (await loadCloud()).createDoc(path, {
+          await runCloudWrite((await loadCloud()).createDoc(path, {
             id: sess.id,
             ownerId: uid,
             projectId: sess.projectId,
@@ -1390,7 +1454,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             startedAt: sess.startedAt,
             endedAt: sess.endedAt,
             durationSeconds: sess.durationSeconds,
-          });
+          }));
         } catch (error) {
           reportCloudSyncError(error, OperationType.CREATE, path);
         }
@@ -1414,7 +1478,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/sessions/${id}`;
         try {
-          await (await loadCloud()).deleteDocAt(path);
+          await runCloudWrite((await loadCloud()).deleteDocAt(path));
         } catch (error) {
           reportCloudSyncError(error, OperationType.DELETE, path);
         }
@@ -1509,10 +1573,10 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/settings/preferences`;
         try {
-          await (await loadCloud()).setDocFields(path, {
+          await runCloudWrite((await loadCloud()).setDocFields(path, {
             ownerId: uid,
             ...next,
-          });
+          }));
         } catch (error) {
           reportCloudSyncError(error, OperationType.WRITE, path);
         }
@@ -1601,30 +1665,6 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       clearCloudImportMarker();
     }
   }, [uid, isLoadingData, localImportMissing.total]);
-
-  /**
-   * Run a cloud write with honest offline feedback: Firestore queues writes
-   * in its persistent cache while offline, so instead of a spinner that
-   * looks hung forever we say "queued" immediately and surface any later
-   * failure with a retryable error toast.
-   */
-  const runCloudWrite = useCallback(
-    async (task: Promise<void>, queuedMessage: string): Promise<'done' | 'queued'> => {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        task.catch(() => {
-          pushToast(
-            'A queued cloud save could not complete. Reconnect and try again — nothing was duplicated.',
-            'error',
-          );
-        });
-        pushToast(queuedMessage);
-        return 'queued';
-      }
-      await task;
-      return 'done';
-    },
-    [pushToast],
-  );
 
   const importLocalToCloud = useCallback(async () => {
     if (!uid || isImportingLocalData) return;
@@ -1753,7 +1793,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             const incomingSessionIds = new Set(incoming.sessions.map((s) => s.id));
             // Sessions first, then banks, then categories: a partial
             // failure leaves no orphans and retrying replace is safe.
-            await cloud.deleteDocs([
+            await runCloudWrite(cloud.deleteDocs([
               ...cloudSessions
                 .filter((s) => !incomingSessionIds.has(s.id))
                 .map((s) => `users/${uid}/sessions/${s.id}`),
@@ -1763,7 +1803,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
               ...cloudCategories
                 .filter((c) => !incomingCategoryIds.has(c.id))
                 .map((c) => `users/${uid}/categories/${c.id}`),
-            ]);
+            ]));
             if (request.preferences) {
               await cloud.setDocFields(`users/${uid}/settings/preferences`, {
                 ownerId: uid,
@@ -1870,6 +1910,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       hasLocalDataToImport,
       localImportMissing,
       isImportingLocalData,
+      pendingCloudWrites,
       signInWithGoogle,
       signOutUser,
       importLocalToCloud,
@@ -1890,6 +1931,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       finishActiveTimer,
       skipBreakPhase,
       launchBankInFocus,
+      startBankNow,
       completeWrapUp,
       keepGoingFromWrapUp,
       discardWrapUp,
@@ -1928,6 +1970,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       hasLocalDataToImport,
       localImportMissing,
       isImportingLocalData,
+      pendingCloudWrites,
       signInWithGoogle,
       signOutUser,
       importLocalToCloud,
@@ -1948,6 +1991,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       finishActiveTimer,
       skipBreakPhase,
       launchBankInFocus,
+      startBankNow,
       completeWrapUp,
       keepGoingFromWrapUp,
       discardWrapUp,

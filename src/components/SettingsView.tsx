@@ -63,6 +63,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
     hasLocalDataToImport,
     localImportMissing,
     isImportingLocalData,
+    pendingCloudWrites,
     signInWithGoogle,
     signOutUser,
     importLocalToCloud,
@@ -503,12 +504,16 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             </div>
             <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
               {isCloudMode
-                ? `Synced to your Google account (${user?.email ?? 'Signed in'}). Offline sessions queue locally and sync automatically when reconnected.`
-                : 'Currently saving locally in this browser. Sign in with Google to sync across devices with automatic offline queueing.'}
+                ? pendingCloudWrites > 0
+                  ? `Signed in as ${user?.email ?? 'your Google account'}. ${pendingCloudWrites} change${pendingCloudWrites === 1 ? ' is' : 's are'} queued on this device and will sync automatically when reconnected — nothing is lost.`
+                  : `Synced to your Google account (${user?.email ?? 'Signed in'}). Offline sessions queue locally and sync automatically when reconnected.`
+                : user
+                  ? `Signed in as ${user.email ?? 'your Google account'}, but the email is not verified yet, so cloud sync is off and this workspace is saving locally in this browser. Verify the email, then sign in again to sync.`
+                  : 'Currently saving locally in this browser. Sign in with Google to sync across devices with automatic offline queueing.'}
             </p>
           </div>
 
-          {isCloudMode ? (
+          {user ? (
             <GlassButton
               size="md"
               material="tinted"

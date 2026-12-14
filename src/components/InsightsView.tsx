@@ -11,6 +11,7 @@ import { formatDurationHuman, formatHours } from '../lib/timerEngine';
 import { SprintBar } from './SprintBar';
 import { StudioCard } from './StudioCard';
 import { GlassButton } from '@/components/ui/glass/GlassButton';
+import { NextMoveCard } from './NextMoveCard';
 
 export function InsightsView() {
   const { banks, sessions, preferences, setActiveView } = useCadence();
@@ -95,6 +96,8 @@ export function InsightsView() {
           Progress, practice quality, and recovery — no streak penalties.
         </p>
       </div>
+
+      <NextMoveCard />
 
       {/* 4-Column Monotonic & Recovery KPI Strip */}
       <StudioCard

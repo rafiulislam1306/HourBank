@@ -224,6 +224,11 @@ export function subscribeWorkspace(uid: string, handlers: WorkspaceHandlers): ()
     },
   );
 
+  // NOTE (scale): sessions load unbounded because bank totals, insights,
+  // and backup export must stay exact. At ~2 sessions/day that is ~730
+  // docs/year — fine for years. Before adding a limit(), introduce
+  // server-side aggregates (per-bank totals + monthly rollups) so totals
+  // stay correct; a bare limit would silently corrupt progress.
   const unsubSessions = onSnapshot(
     query(collection(db, sessionsPath), where('ownerId', '==', uid)),
     (snap) => {
