@@ -170,7 +170,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
               icon={<X />}
               onClick={onClose}
               aria-label="Close guide"
-              className="w-8 !px-0 shrink-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
+              className="w-10 !h-10 !px-0 shrink-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
             />
           </div>
 
@@ -201,7 +201,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                     <div className="text-xs font-semibold text-[#191816] dark:text-[#F2EFE9]">
                       New to HourBank?
                     </div>
-                    <p className="text-[11px] text-[#5F5B53] dark:text-[#A39E93] leading-snug">
+                    <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-snug">
                       Take the 5-step interactive walkthrough anytime.
                     </p>
                   </div>
@@ -450,25 +450,25 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                   <ul className="space-y-1.5 text-xs text-[#5F5B53] dark:text-[#A39E93]">
                     <li className="flex items-center justify-between gap-2">
                       <span>Start or pause timer in Focus Studio</span>
-                      <kbd className="px-1.5 py-0.5 rounded bg-[#F2F0EB] dark:bg-[#24221E] font-mono text-[11px] text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap shrink-0">
+                      <kbd className="px-1.5 py-0.5 rounded bg-[#F2F0EB] dark:bg-[#24221E] font-mono text-xs text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap shrink-0">
                         Space
                       </kbd>
                     </li>
                     <li className="flex items-center justify-between gap-2">
                       <span>Close any modal or guide</span>
-                      <kbd className="px-1.5 py-0.5 rounded bg-[#F2F0EB] dark:bg-[#24221E] font-mono text-[11px] text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap shrink-0">
+                      <kbd className="px-1.5 py-0.5 rounded bg-[#F2F0EB] dark:bg-[#24221E] font-mono text-xs text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap shrink-0">
                         Esc
                       </kbd>
                     </li>
                     <li className="flex items-center justify-between gap-2">
                       <span>Bank session inside Wrap-Up</span>
-                      <kbd className="px-1.5 py-0.5 rounded bg-[#F2F0EB] dark:bg-[#24221E] font-mono text-[11px] text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap shrink-0">
+                      <kbd className="px-1.5 py-0.5 rounded bg-[#F2F0EB] dark:bg-[#24221E] font-mono text-xs text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap shrink-0">
                         Ctrl / ⌘ + Enter
                       </kbd>
                     </li>
                     <li className="flex items-center justify-between gap-2">
                       <span>Save edited interval in Settings</span>
-                      <kbd className="px-1.5 py-0.5 rounded bg-[#F2F0EB] dark:bg-[#24221E] font-mono text-[11px] text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap shrink-0">
+                      <kbd className="px-1.5 py-0.5 rounded bg-[#F2F0EB] dark:bg-[#24221E] font-mono text-xs text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap shrink-0">
                         Enter
                       </kbd>
                     </li>

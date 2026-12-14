@@ -122,13 +122,13 @@ export function WelcomeTutorialModal() {
       <GlassDialogContent
         tint={0.86}
         blur={20}
-        className="!w-[min(36rem,calc(100%-2rem))] !rounded-[32px] !p-6"
+        className="!w-[min(36rem,calc(100%-1.5rem))] !rounded-[28px] sm:!rounded-[32px] !p-5 sm:!p-6"
       >
         {/* Top Bar: Step Counter + Skip / Close */}
         <div className="space-y-3 shrink-0">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs">
-              <span className="font-mono tabular-nums font-semibold text-[#1F5E4B] dark:text-[#34A07B]">
+              <span className="font-display tabular-nums font-semibold text-[#1F5E4B] dark:text-[#34A07B]">
                 Step {step + 1} of {TOTAL_STEPS}
               </span>
               <span aria-hidden="true" className="opacity-35">
@@ -142,19 +142,21 @@ export function WelcomeTutorialModal() {
                 <button
                   type="button"
                   onClick={closeTutorial}
-                  className="px-3 py-1 text-xs font-medium rounded-full text-current/70 hover:text-current hover:bg-current/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+                  className="inline-flex h-9 items-center px-3.5 text-[13px] font-medium rounded-full text-current/70 hover:text-current hover:bg-current/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
                 >
                   Skip
                 </button>
               ) : null}
+              {isLast ? (
               <button
                 type="button"
                 onClick={closeTutorial}
                 aria-label="Close tutorial"
-                className="p-1.5 rounded-full text-current/60 hover:text-current hover:bg-current/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-current/60 hover:text-current hover:bg-current/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
+              ) : null}
             </div>
           </div>
 
@@ -199,7 +201,7 @@ export function WelcomeTutorialModal() {
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#1F5E4B] dark:text-[#34A07B]">
                       Welcome to HourBank
                     </p>
-                    <p className="text-[11px] opacity-70">
+                    <p className="text-xs opacity-70">
                       Mastery Bank &amp; Deliberate Practice Studio
                     </p>
                   </div>
@@ -267,10 +269,10 @@ export function WelcomeTutorialModal() {
                 </GlassDialogTitle>
                 <p className="text-sm opacity-75 leading-relaxed">
                   Open <strong className="font-semibold">Mastery Banks</strong> to pick a goal
-                  blueprint—<span className="font-mono">20h</span> for a New Skill or Client
-                  Outreach, <span className="font-mono">30h</span> for a Project / MVP, or{' '}
-                  <span className="font-mono">50h</span> for Deep Craft—with recommended{' '}
-                  <span className="font-mono">5h</span> or <span className="font-mono">10h</span>{' '}
+                  blueprint—<span className="font-display">20h</span> for a New Skill or Client
+                  Outreach, <span className="font-display">30h</span> for a Project / MVP, or{' '}
+                  <span className="font-display">50h</span> for Deep Craft—with recommended{' '}
+                  <span className="font-display">5h</span> or <span className="font-display">10h</span>{' '}
                   sprints and pace guidance.
                 </p>
               </div>
@@ -287,7 +289,7 @@ export function WelcomeTutorialModal() {
                       Client Outreach Campaign
                     </span>
                   </div>
-                  <span className="text-xs font-mono tabular-nums opacity-70 shrink-0">
+                  <span className="text-xs font-display tabular-nums opacity-70 shrink-0">
                     20h bank · 4 × 5h sprints
                   </span>
                 </div>
@@ -304,18 +306,18 @@ export function WelcomeTutorialModal() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   <div className="rounded-xl bg-white/75 dark:bg-black/25 border border-black/8 dark:border-white/10 px-3 py-2.5 space-y-0.5">
-                    <div className="text-[11px] font-medium opacity-70">
+                    <div className="text-xs font-medium opacity-70">
                       Below 50% — Counts Up
                     </div>
-                    <div className="text-sm font-mono tabular-nums font-semibold">
+                    <div className="text-sm font-display tabular-nums font-semibold">
                       7.5h <span className="text-xs font-sans font-normal opacity-70">banked</span>
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#1F5E4B]/[0.07] dark:bg-[#34A07B]/[0.12] border border-[#1F5E4B]/30 dark:border-[#34A07B]/35 px-3 py-2.5 space-y-0.5">
-                    <div className="text-[11px] font-medium text-[#1F5E4B] dark:text-[#34A07B]">
+                    <div className="text-xs font-medium text-[#1F5E4B] dark:text-[#34A07B]">
                       From 50% Onward — Counts Down
                     </div>
-                    <div className="text-sm font-mono tabular-nums font-semibold">
+                    <div className="text-sm font-display tabular-nums font-semibold">
                       7.5h{' '}
                       <span className="text-xs font-sans font-normal opacity-70">remaining</span>
                     </div>
@@ -551,7 +553,7 @@ export function WelcomeTutorialModal() {
               <span>Back</span>
             </button>
           ) : (
-            <div className="flex items-center gap-1.5 text-[11px] opacity-70">
+            <div className="flex items-center gap-1.5 text-xs opacity-70">
               <ListChecks className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
               <span>Takes ~45 seconds</span>
             </div>

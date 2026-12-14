@@ -1,8 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
-  doc,
-  getDocFromServer,
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
@@ -50,21 +48,34 @@ export enum OperationType {
 
 export interface FirestoreErrorInfo {
   error: string;
+  code: string | null;
   operationType: OperationType;
+  /** Document path with the user id segment redacted, safe to log. */
   path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  };
 }
 
+export function getFirestoreErrorCode(error: unknown): string | null {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = (error as { code?: unknown }).code;
+    return typeof code === 'string' ? code : null;
+  }
+  return null;
+}
+
+function redactPath(path: string | null): string | null {
+  if (!path) return null;
+  // users/<uid>/... -> users/<uid-redacted>/... so logs never carry account ids.
+  return path.replace(/^users\/[^/]+/, 'users/<uid-redacted>');
+}
+
+/**
+ * Logs and rethrows a Firestore failure without account details.
+ *
+ * The previous version embedded the signed-in user's email, uid, and provider
+ * info in both the console log and the thrown error message. None of that is
+ * needed to debug a failed read/write, and error text has a way of ending up
+ * in screenshots and bug reports.
+ */
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
@@ -72,36 +83,12 @@ export function handleFirestoreError(
 ): never {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
+    code: getFirestoreErrorCode(error),
     operationType,
-    path,
+    path: redactPath(path),
   };
   console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
-}
-
-let connectionTested = false;
-
-export async function testFirestoreConnection(): Promise<void> {
-  if (connectionTested) return;
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-  connectionTested = true;
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
+  throw new Error(
+    `Firestore ${operationType} failed${errInfo.code ? ` (${errInfo.code})` : ''}: ${errInfo.error}`,
+  );
 }

@@ -60,7 +60,7 @@ export function InsightsView() {
     return (
       <div className="max-w-3xl mx-auto py-12">
         <StudioCard className="px-6 py-12 text-center space-y-4">
-          <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">
+          <h1 className="hb-page-title">
             Guilt-Free Insights
           </h1>
           <p className="text-sm text-[#5F5B53] dark:text-[#A39E93] max-w-md mx-auto leading-relaxed">
@@ -85,14 +85,14 @@ export function InsightsView() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-7">
+    <div className="max-w-5xl mx-auto space-y-5 sm:space-y-7">
       {/* Header */}
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">
+        <h1 className="hb-page-title">
           Guilt-Free Insights
         </h1>
-        <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
-          Monotonic progress, purposeful practice quality, and recovery momentum — zero streak
+        <p className="hb-page-sub">
+          Steady progress, purposeful practice quality, and recovery momentum — zero streak
           penalties.
         </p>
       </div>
@@ -107,7 +107,7 @@ export function InsightsView() {
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
             Total Banked
           </div>
-          <div className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
+          <div className="text-2xl font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
             {formatHours(totals.totalMinutes)}
           </div>
           <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums leading-snug">
@@ -121,11 +121,11 @@ export function InsightsView() {
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
             Stretch Ratio
           </div>
-          <div className="text-2xl font-mono tabular-nums font-semibold text-[#15803D] dark:text-[#4ADE80] whitespace-nowrap">
+          <div className="text-2xl font-display tabular-nums font-semibold text-[#15803D] dark:text-[#4ADE80] whitespace-nowrap">
             {totals.stretchPct}%
           </div>
           <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums leading-snug whitespace-nowrap">
-            <span className="font-mono">{formatHours(totals.stretchMinutes)}</span> stretch
+            <span className="font-display">{formatHours(totals.stretchMinutes)}</span> stretch
           </div>
         </div>
 
@@ -134,7 +134,7 @@ export function InsightsView() {
             <RefreshCw className="w-3.5 h-3.5 text-[#1F5E4B] dark:text-[#34A07B] shrink-0" />
             <span>Bounce-Backs</span>
           </div>
-          <div className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
+          <div className="text-2xl font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
             {bounceStats.bounceBackCount}
           </div>
           <div className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-snug">
@@ -146,7 +146,7 @@ export function InsightsView() {
           <div className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
             Recovery Speed
           </div>
-          <div className="text-2xl font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
+          <div className="text-2xl font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
             {bounceStats.medianRecoveryDays !== null
               ? `${bounceStats.medianRecoveryDays}d`
               : bounceStats.activeDaysCount >= 2 && bounceStats.pauseCount === 0
@@ -177,16 +177,16 @@ export function InsightsView() {
                 Weekly Rhythm
               </h2>
             </div>
-            <p className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
+            <p className="text-[13px] leading-relaxed text-[#5F5B53] dark:text-[#A39E93]">
               Aiming for {weeklyRhythm.targetDays} active day
               {weeklyRhythm.targetDays === 1 ? '' : 's'}/week with{' '}
               {weeklyRhythm.bufferDays} guilt-free buffer day
               {weeklyRhythm.bufferDays === 1 ? '' : 's'} built in — adjust anytime in Settings.
             </p>
           </div>
-          <div className="flex items-baseline gap-2 font-mono tabular-nums whitespace-nowrap">
+          <div className="flex items-baseline gap-2 font-display tabular-nums whitespace-nowrap">
             <span className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
-              {weeklyRhythm.activeDaysThisWeek} / {weeklyRhythm.targetDays} days
+              {weeklyRhythm.activeDaysThisWeek} active {weeklyRhythm.activeDaysThisWeek === 1 ? 'day' : 'days'}
             </span>
             <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
               · {formatHours(weeklyRhythm.totalMinutesThisWeek)} this week
@@ -219,7 +219,7 @@ export function InsightsView() {
                 }`}
               >
                 <div
-                  className={`text-[10px] sm:text-[11px] font-medium ${
+                  className={`text-xs sm:text-xs font-medium ${
                     d.hasSession || d.isToday
                       ? 'text-[#1F5E4B] dark:text-[#34A07B]'
                       : 'text-[#5F5B53] dark:text-[#A39E93]'
@@ -227,7 +227,7 @@ export function InsightsView() {
                 >
                   {d.label}
                 </div>
-                <div className="mt-1 text-[10px] sm:text-xs font-mono tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
+                <div className="mt-1 text-xs sm:text-xs font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap">
                   {d.hasSession ? compactDuration : d.isFuture ? '·' : 'Rest'}
                 </div>
               </div>
@@ -252,7 +252,7 @@ export function InsightsView() {
               maintenance.
             </p>
           </div>
-          <span className="text-xs font-mono tabular-nums text-[#5F5B53] dark:text-[#A39E93]">
+          <span className="text-xs font-display tabular-nums text-[#5F5B53] dark:text-[#A39E93]">
             Target guide: 70%+ Stretch
           </span>
         </div>
@@ -279,7 +279,7 @@ export function InsightsView() {
               <Flame className="w-4 h-4 text-[#15803D] dark:text-[#4ADE80] shrink-0" />
               <span className="font-medium text-[#191816] dark:text-[#F2EFE9]">Stretch Work</span>
             </div>
-            <span className="font-mono tabular-nums text-[#191816] dark:text-[#F2EFE9] shrink-0">
+            <span className="font-display tabular-nums text-[#191816] dark:text-[#F2EFE9] shrink-0">
               {formatHours(totals.stretchMinutes)}{' '}
               <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
                 ({totals.stretchPct}%)
@@ -294,7 +294,7 @@ export function InsightsView() {
                 Passive / Maintenance
               </span>
             </div>
-            <span className="font-mono tabular-nums text-[#191816] dark:text-[#F2EFE9] shrink-0">
+            <span className="font-display tabular-nums text-[#191816] dark:text-[#F2EFE9] shrink-0">
               {formatHours(totals.passiveMinutes)}{' '}
               <span className="text-xs text-[#5F5B53] dark:text-[#A39E93]">
                 ({totals.passivePct}%)
@@ -344,7 +344,7 @@ export function InsightsView() {
                           {bank.name}
                         </span>
                       </div>
-                      <span className="text-sm font-mono tabular-nums font-medium text-[#191816] dark:text-[#F2EFE9] shrink-0 whitespace-nowrap">
+                      <span className="text-sm font-display tabular-nums font-medium text-[#191816] dark:text-[#F2EFE9] shrink-0 whitespace-nowrap">
                         {metrics.smallArea.fullText}
                       </span>
                     </div>
@@ -353,16 +353,16 @@ export function InsightsView() {
 
                     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
                       <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                        <span className="text-[#15803D] dark:text-[#4ADE80] font-medium font-mono">
+                        <span className="text-[#15803D] dark:text-[#4ADE80] font-medium font-display">
                           {metrics.stretchRatioPercent}% stretch
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono">
+                        <span className="font-display">
                           {metrics.completedSprints}/{metrics.sprints.length} sprints
                         </span>
                       </span>
 
-                      <span className="font-mono whitespace-nowrap">
+                      <span className="font-display whitespace-nowrap">
                         {metrics.smallArea.mode === 'completed'
                           ? 'Bank completed'
                           : metrics.estimatedFinishDate
@@ -432,7 +432,7 @@ export function InsightsView() {
                       ) : null}
                     </div>
                   </div>
-                  <time className="text-xs font-mono tabular-nums text-[#5F5B53] dark:text-[#A39E93] shrink-0 whitespace-nowrap pt-0.5">
+                  <time className="text-xs font-display tabular-nums text-[#5F5B53] dark:text-[#A39E93] shrink-0 whitespace-nowrap pt-0.5">
                     {new Date(ev.completedAt).toLocaleDateString(undefined, {
                       month: 'short',
                       day: 'numeric',

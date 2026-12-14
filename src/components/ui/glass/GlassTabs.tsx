@@ -21,9 +21,9 @@ export type GlassTabsProps<T extends string> = {
 };
 
 const sizes = {
-  sm: 'h-7 px-3 text-xs gap-1.5 [&_svg]:size-3.5',
-  md: 'h-8 px-3.5 text-[13px] gap-1.5 [&_svg]:size-4',
-  lg: 'h-10 px-4 text-sm gap-2 [&_svg]:size-4',
+  sm: 'h-9 px-3 text-[13px] gap-1.5 [&_svg]:size-4',
+  md: 'h-10 px-3.5 text-sm gap-1.5 [&_svg]:size-4',
+  lg: 'h-11 px-4 text-sm gap-2 [&_svg]:size-4',
 };
 
 const stacked = {

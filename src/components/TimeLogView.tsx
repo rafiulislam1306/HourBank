@@ -94,7 +94,7 @@ export function TimeLogView() {
     const opts: GlassSelectOption[] = [
       {
         value: 'all',
-        label: categoryFilter === 'all' ? 'All Mastery Banks' : 'All Banks in Category',
+        label: categoryFilter === 'all' ? 'All Banks' : 'All in Category',
       },
     ];
 
@@ -110,7 +110,7 @@ export function TimeLogView() {
 
   const qualityOptions = useMemo<GlassSelectOption[]>(
     () => [
-      { value: 'all', label: 'All Quality Tags' },
+      { value: 'all', label: 'All Quality' },
       { value: 'stretch', label: 'Stretch Work' },
       { value: 'passive', label: 'Passive / Maintenance' },
     ],
@@ -198,14 +198,14 @@ export function TimeLogView() {
   );
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-5 sm:space-y-6">
       {/* Header & Summary */}
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold text-[#191816] dark:text-[#F2EFE9]">Time Log</h1>
-        <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
+        <h1 className="hb-page-title">Time Log</h1>
+        <p className="text-sm text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
           <span>{filteredSessions.length} entries</span>
           <span aria-hidden="true"> · </span>
-          <span className="font-mono font-medium text-[#191816] dark:text-[#F2EFE9]">
+          <span className="font-display font-medium text-[#191816] dark:text-[#F2EFE9]">
             {formatHours(summary.totalMinutes)}
           </span>
           <span> total</span>
@@ -250,7 +250,7 @@ export function TimeLogView() {
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-center">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 items-center">
           <GlassSelect
             label={<span className="sr-only">Filter by category</span>}
             value={categoryFilter}
@@ -341,7 +341,7 @@ export function TimeLogView() {
                       · {daySessions.length} {daySessions.length === 1 ? 'session' : 'sessions'}
                     </span>
                   </h2>
-                  <span className="text-xs font-mono tabular-nums font-medium text-[#191816] dark:text-[#F2EFE9]">
+                  <span className="text-xs font-display tabular-nums font-medium text-[#191816] dark:text-[#F2EFE9]">
                     {formatDurationHuman(dayTotalSec)}
                   </span>
                 </div>
@@ -400,7 +400,7 @@ export function TimeLogView() {
                               <span aria-hidden="true" className="hidden sm:inline">
                                 ·
                               </span>
-                              <span className="w-full sm:w-auto font-mono tabular-nums whitespace-nowrap text-[#78736A] dark:text-[#8E897F]">
+                              <span className="w-full sm:w-auto font-display tabular-nums whitespace-nowrap text-[#78736A] dark:text-[#A39E93]">
                                 {formatTimeRange(sess.startedAt, sess.endedAt)}
                               </span>
                             </div>
@@ -413,7 +413,7 @@ export function TimeLogView() {
                           </div>
 
                           <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-4 sm:pl-0 pt-0.5 sm:pt-0">
-                            <span className="font-mono tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap sm:mr-1">
+                            <span className="font-display tabular-nums text-sm font-medium text-[#191816] dark:text-[#F2EFE9] whitespace-nowrap sm:mr-1">
                               {formatDurationHuman(sess.durationSeconds)}
                             </span>
                             <GlassButtonGroup
@@ -428,7 +428,7 @@ export function TimeLogView() {
                                 }
                                 aria-label={`Continue ${bank?.name ?? 'session'}`}
                                 title="Continue in Focus Studio"
-                                className="!px-0 w-7"
+                                className="!px-0 w-10"
                               >
                                 <Play />
                               </GlassButtonGroupItem>
@@ -437,7 +437,7 @@ export function TimeLogView() {
                                 onClick={() => openManualModal(sess)}
                                 aria-label={`Edit entry for ${bank?.name ?? 'bank'}`}
                                 title="Edit entry"
-                                className="!px-0 w-7"
+                                className="!px-0 w-10"
                               >
                                 <Pencil />
                               </GlassButtonGroupItem>
@@ -446,7 +446,7 @@ export function TimeLogView() {
                                 onClick={() => setSessionToDelete(sess)}
                                 aria-label={`Delete entry for ${bank?.name ?? 'bank'}`}
                                 title="Delete entry"
-                                className="!px-0 w-7 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                                className="!px-0 w-10 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
                               >
                                 <Trash2 />
                               </GlassButtonGroupItem>

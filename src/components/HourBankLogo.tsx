@@ -94,7 +94,7 @@ export function HourBankLogo({
           HourBank
         </span>
         {showTagline ? (
-          <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
+          <span className="mt-1 text-xs font-medium uppercase tracking-[0.14em] text-[#5F5B53] dark:text-[#A39E93] whitespace-nowrap">
             Mastery Studio
           </span>
         ) : null}

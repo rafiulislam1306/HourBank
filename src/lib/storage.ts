@@ -4,7 +4,11 @@ import {
   type UserPreferences,
 } from '../types/cadence';
 import { createSeedWorkspace, type WorkspaceSnapshot } from './seedData';
-import { sanitizePreferences } from './validation';
+import {
+  sanitizeActiveTimerDraft,
+  sanitizePreferences,
+  sanitizeWorkspaceSnapshot,
+} from './validation';
 
 export interface DeviceAlertSettings {
   keepScreenAwake: boolean;
@@ -30,14 +34,9 @@ export function loadGuestWorkspace(): WorkspaceSnapshot {
   try {
     const raw = localStorage.getItem(KEYS.GUEST_DATA);
     if (raw) {
-      const parsed = JSON.parse(raw) as WorkspaceSnapshot;
-      if (
-        parsed &&
-        Array.isArray(parsed.categories) &&
-        Array.isArray(parsed.banks) &&
-        Array.isArray(parsed.sessions)
-      ) {
-        return parsed;
+      const sanitized = sanitizeWorkspaceSnapshot(JSON.parse(raw));
+      if (sanitized) {
+        return sanitized;
       }
     }
   } catch {
@@ -80,10 +79,7 @@ export function loadActiveTimerDraft(): ActiveTimerDraft | null {
   try {
     const raw = localStorage.getItem(KEYS.ACTIVE_TIMER);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as ActiveTimerDraft;
-    if (parsed && typeof parsed.mode === 'string' && typeof parsed.status === 'string') {
-      return parsed;
-    }
+    return sanitizeActiveTimerDraft(JSON.parse(raw));
   } catch {
     // Ignore corrupt timer draft
   }
