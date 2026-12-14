@@ -57,7 +57,7 @@ export function GlassSelect({
     <div className={`flex w-64 flex-col gap-1.5 ${className}`}>
       <label
         htmlFor={id}
-        className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+        className="text-[13px] font-medium text-[#5E5A4F] dark:text-[#A8A294]"
       >
         {label}
       </label>
@@ -69,7 +69,7 @@ export function GlassSelect({
           {...controlled}
           {...initial}
           onChange={(e) => onValueChange?.(e.target.value === '' ? null : e.target.value)}
-          className="h-11 w-full cursor-pointer appearance-none truncate rounded-full border border-black/[0.1] bg-[#F3F1EB] pr-10 pl-4 text-sm font-medium text-[#191816] shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_1px_3px_rgba(0,0,0,0.05)] outline-none select-none transition-[border-color,background-color,box-shadow] duration-150 hover:border-black/[0.18] focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/45 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/[0.13] dark:bg-[#161513] dark:text-[#F2EFE9] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_6px_rgba(0,0,0,0.3)] dark:hover:border-white/[0.22] dark:focus-visible:ring-[#34A07B]/50"
+          className="h-11 w-full cursor-pointer appearance-none truncate rounded-[10px] border border-[#DDD9CC] bg-white pr-10 pl-3.5 text-sm font-medium text-[#1B1A17] shadow-[0_1px_2px_rgba(27,26,23,0.04)] outline-none select-none transition-[border-color,background-color,box-shadow] duration-150 hover:border-black/[0.18] focus-visible:ring-2 focus-visible:ring-[#1C5A45]/45 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#37342C] dark:bg-[#1B1A17] dark:text-[#ECE9E1] dark:shadow-none dark:hover:border-white/[0.22] dark:focus-visible:ring-[#63B995]/50"
         >
           {placeholder ? (
             <option value="" disabled>

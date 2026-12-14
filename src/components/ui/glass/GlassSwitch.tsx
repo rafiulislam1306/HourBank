@@ -15,7 +15,7 @@ export type GlassSwitchProps = {
 };
 
 /**
- * Pure GPU-composited iOS Liquid Glass switch — silky translate3d thumb glide,
+ * Pure GPU-composited iOS switch — silky translate3d thumb glide,
  * subtle specular rim, zero canvas or WebGL overhead.
  */
 export function Switch({
@@ -23,7 +23,7 @@ export function Switch({
   onChange,
   label,
   description,
-  color = '#1F5E4B',
+  color = '#1C5A45',
   disabled = false,
   name,
 }: GlassSwitchProps) {
@@ -38,9 +38,9 @@ export function Switch({
             disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
           }`}
         >
-          <span className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">{label}</span>
+          <span className="text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1]">{label}</span>
           {description ? (
-            <span className="text-xs text-[#5F5B53] dark:text-[#A39E93] leading-relaxed">
+            <span className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
               {description}
             </span>
           ) : null}
@@ -54,16 +54,16 @@ export function Switch({
         disabled={disabled}
         onCheckedChange={(next: boolean) => onChange?.(next)}
         style={checked ? { backgroundColor: color } : undefined}
-        className={`group relative inline-flex h-[30px] w-[52px] shrink-0 cursor-pointer items-center rounded-full p-[3px] border transition-[background-color,border-color,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 ${
+        className={`group relative inline-flex h-[31px] w-[51px] shrink-0 cursor-pointer items-center rounded-full p-[3px] border transition-[background-color,border-color,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/50 dark:focus-visible:ring-[#63B995]/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 ${
           checked
-            ? 'border-black/10 dark:border-white/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.16)]'
-            : 'border-black/10 dark:border-white/14 bg-black/[0.12] dark:bg-white/[0.16] shadow-[inset_0_1px_2px_rgba(0,0,0,0.08)]'
+            ? 'border-black/10 dark:border-white/15'
+            : 'border-transparent bg-[#D8D4C8] dark:bg-[#3A382F]'
         }`}
       >
         <span
           aria-hidden="true"
-          className={`pointer-events-none block h-[22px] w-[26px] rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.95)] transition-[transform,width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-active:w-[30px] ${
-            checked ? 'translate-x-[18px] group-active:translate-x-[14px]' : 'translate-x-0'
+          className={`pointer-events-none block h-[25px] w-[25px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-[transform,width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-active:w-[29px] ${
+            checked ? 'translate-x-[20px] group-active:translate-x-[16px]' : 'translate-x-0'
           }`}
         />
       </SwitchControl>

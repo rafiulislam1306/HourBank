@@ -161,7 +161,7 @@ test('Milestone ledger and bank metrics compute stretch ratio, milestones, and E
     categoryId: 'cat_eng',
     name: 'Rust Systems',
     kind: 'skill',
-    color: '#1F5E4B',
+    color: '#1C5A45',
     targetTotalMinutes: 40 * 60,
     sprintSizeMinutes: 20 * 60,
     nextTinyStep: 'Implement async channel',
@@ -221,7 +221,7 @@ test('Validation guards reject invalid bank targets and inverted session timesta
       name: '',
       categoryId: 'cat_1',
       kind: 'skill',
-      color: '#1F5E4B',
+      color: '#1C5A45',
       targetHours: 100,
       sprintHours: 20,
       nextTinyStep: '',
@@ -232,7 +232,7 @@ test('Validation guards reject invalid bank targets and inverted session timesta
       name: 'Piano Improvisation',
       categoryId: 'cat_1',
       kind: 'skill',
-      color: '#1F5E4B',
+      color: '#1C5A45',
       targetHours: 100,
       sprintHours: 20,
       nextTinyStep: 'Practice ii-V-I in F major',
@@ -330,7 +330,7 @@ test('Next-sprint distance, recommended sprint sizing, and Round 2 naming work c
     categoryId: 'cat_1',
     name: 'Client Outreach',
     kind: 'project',
-    color: '#1F5E4B',
+    color: '#1C5A45',
     targetTotalMinutes: 20 * 60,
     sprintSizeMinutes: 5 * 60,
     nextTinyStep: 'Send 2 personalized emails',
@@ -375,8 +375,8 @@ test('local workspace sanitizer drops malformed records and clamps out-of-range 
   const sanitized = sanitizeWorkspaceSnapshot({
     categories: [
       { id: 'cat_ok', name: '  Engineering  ', color: 'not-a-color', sortOrder: -5 },
-      { id: 'bad id!', name: 'Broken', color: '#1F5E4B', sortOrder: 1 },
-      { id: 'cat_ok', name: 'Duplicate', color: '#1F5E4B', sortOrder: 2 },
+      { id: 'bad id!', name: 'Broken', color: '#1C5A45', sortOrder: 1 },
+      { id: 'cat_ok', name: 'Duplicate', color: '#1C5A45', sortOrder: 2 },
       'garbage',
     ],
     banks: [
@@ -413,7 +413,7 @@ test('local workspace sanitizer drops malformed records and clamps out-of-range 
   assert.ok(sanitized);
   assert.equal(sanitized.categories.length, 1);
   assert.equal(sanitized.categories[0]?.name, 'Engineering');
-  assert.equal(sanitized.categories[0]?.color, '#1F5E4B');
+  assert.equal(sanitized.categories[0]?.color, '#1C5A45');
   assert.equal(sanitized.categories[0]?.sortOrder, 0);
   assert.equal(sanitized.banks.length, 1);
   assert.equal(sanitized.banks[0]?.targetTotalMinutes, 600000);

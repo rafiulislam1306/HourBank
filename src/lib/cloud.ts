@@ -178,7 +178,7 @@ export function subscribeWorkspace(uid: string, handlers: WorkspaceHandlers): ()
           return {
             id: d.id,
             name: String(data.name ?? ''),
-            color: String(data.color ?? '#1F5E4B'),
+            color: String(data.color ?? '#1C5A45'),
             sortOrder: Number(data.sortOrder ?? 0),
             createdAtMs: tsToMs(data.createdAt, Date.now()),
             updatedAtMs: tsToMs(data.updatedAt, Date.now()),
@@ -205,7 +205,7 @@ export function subscribeWorkspace(uid: string, handlers: WorkspaceHandlers): ()
             categoryId: String(data.categoryId ?? ''),
             name: String(data.name ?? ''),
             kind: (data.kind === 'skill' ? 'skill' : 'project') as BankKind,
-            color: String(data.color ?? '#1F5E4B'),
+            color: String(data.color ?? '#1C5A45'),
             targetTotalMinutes: Number(data.targetTotalMinutes ?? 6000),
             sprintSizeMinutes: Number(data.sprintSizeMinutes ?? 1200),
             nextTinyStep: String(data.nextTinyStep ?? ''),

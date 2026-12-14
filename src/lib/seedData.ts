@@ -21,7 +21,7 @@ export function createSeedWorkspace(nowMs: number = Date.now()): WorkspaceSnapsh
     {
       id: 'cat_engineering',
       name: 'Engineering',
-      color: '#1F5E4B',
+      color: '#1C5A45',
       sortOrder: 0,
       createdAtMs: nowMs - 45 * dayMs,
       updatedAtMs: nowMs - 45 * dayMs,
@@ -29,7 +29,7 @@ export function createSeedWorkspace(nowMs: number = Date.now()): WorkspaceSnapsh
     {
       id: 'cat_skills',
       name: 'Skill Practice',
-      color: '#3B5284',
+      color: '#4A5D7E',
       sortOrder: 1,
       createdAtMs: nowMs - 45 * dayMs,
       updatedAtMs: nowMs - 45 * dayMs,
@@ -37,7 +37,7 @@ export function createSeedWorkspace(nowMs: number = Date.now()): WorkspaceSnapsh
     {
       id: 'cat_creative',
       name: 'Creative Studio',
-      color: '#A6722E',
+      color: '#9A6A1F',
       sortOrder: 2,
       createdAtMs: nowMs - 40 * dayMs,
       updatedAtMs: nowMs - 40 * dayMs,
@@ -50,7 +50,7 @@ export function createSeedWorkspace(nowMs: number = Date.now()): WorkspaceSnapsh
       categoryId: 'cat_skills',
       name: 'Rust Systems Architecture',
       kind: 'skill',
-      color: '#1F5E4B',
+      color: '#1C5A45',
       targetTotalMinutes: 100 * 60, // 100h bank -> >=50% banked to show Small-Area countdown ("38.5h remaining")
       sprintSizeMinutes: 20 * 60,
       nextTinyStep: 'Write non-blocking ring buffer unit test in src/channel.rs',
@@ -63,7 +63,7 @@ export function createSeedWorkspace(nowMs: number = Date.now()): WorkspaceSnapsh
       categoryId: 'cat_engineering',
       name: 'Distributed Task Engine',
       kind: 'project',
-      color: '#3B5284',
+      color: '#4A5D7E',
       targetTotalMinutes: 50 * 60, // 50h bank -> <50% banked to show Small-Area count-up ("14.5h banked")
       sprintSizeMinutes: 20 * 60,
       nextTinyStep: 'Add exponential backoff retry queue for failed worker jobs',
@@ -76,7 +76,7 @@ export function createSeedWorkspace(nowMs: number = Date.now()): WorkspaceSnapsh
       categoryId: 'cat_skills',
       name: 'Japanese N3 Reading',
       kind: 'skill',
-      color: '#A6722E',
+      color: '#9A6A1F',
       targetTotalMinutes: 20 * 60, // 20h starter bank broken into four 5h sprints
       sprintSizeMinutes: 5 * 60,
       nextTinyStep: 'Read 2 short news essays without furigana and mine 5 sentences',

@@ -1,43 +1,51 @@
 @import "tailwindcss";
+@import "./fonts.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #F8F7F4;
-  --color-canvas-dark: #141311;
+  /* Semantic palette — warm paper/ink neutrals, one pine accent.
+     Light: canvas #F6F5F1, surface #FFFFFF, subtle #EFEDE6, hairline #E2DFD4,
+     ink #1B1A17, secondary #5E5A4F, faint #736E60, accent #1C5A45.
+     Dark: canvas #121110, surface #1B1A17, subtle #23221D, hairline #2C2A24,
+     ink #ECE9E1, secondary #A8A294, faint #8A8474, accent #63B995. */
+  --color-canvas: #F6F5F1;
+  --color-canvas-dark: #121110;
   --color-surface: #FFFFFF;
-  --color-surface-dark: #1C1B18;
-  --color-surface-subtle: #F2F0EB;
-  --color-surface-subtle-dark: #24221E;
-  --color-hairline: #E6E3DC;
-  --color-hairline-dark: #2D2B26;
-  --color-ink: #191816;
-  --color-ink-dark: #F2EFE9;
-  --color-ink-muted: #5F5B53;
-  --color-ink-muted-dark: #A39E93;
-  --color-pine: #1F5E4B;
-  --color-pine-hover: #184B3C;
-  --color-pine-dark: #34A07B;
-  --color-pine-dark-hover: #2C8A69;
+  --color-surface-dark: #1B1A17;
+  --color-surface-subtle: #EFEDE6;
+  --color-surface-subtle-dark: #23221D;
+  --color-hairline: #E2DFD4;
+  --color-hairline-dark: #2C2A24;
+  --color-ink: #1B1A17;
+  --color-ink-dark: #ECE9E1;
+  --color-ink-muted: #5E5A4F;
+  --color-ink-muted-dark: #A8A294;
+  --color-pine: #1C5A45;
+  --color-pine-hover: #164A39;
+  --color-pine-dark: #63B995;
+  --color-pine-dark-hover: #74C4A2;
 
-  /* Shape / elevation / focus tokens (single source for the glass system) */
-  --radius-card: 28px;
-  --radius-control: 999px;
-  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 10px 28px rgba(25, 24, 22, 0.06),
-    0 2px 6px rgba(25, 24, 22, 0.03);
-  --shadow-card-dark: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(0, 0, 0, 0.36);
-  --shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 14px 38px rgba(25, 24, 22, 0.12);
-  --shadow-float-dark: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 16px 42px rgba(0, 0, 0, 0.55);
-  --color-focus-ring: rgba(31, 94, 75, 0.5);
-  --color-focus-ring-dark: rgba(52, 160, 123, 0.55);
+  /* Shape scale: 10px controls, 16px panels, 20px dialogs. No pills except
+     true chips/dots; no glass, no glow, hairlines instead of shadows. */
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --shadow-card: 0 1px 2px rgba(27, 26, 23, 0.04);
+  --shadow-card-dark: none;
+  --shadow-float: 0 12px 32px rgba(27, 26, 23, 0.14), 0 2px 8px rgba(27, 26, 23, 0.08);
+  --shadow-float-dark: 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --color-focus-ring: rgba(28, 90, 69, 0.55);
+  --color-focus-ring-dark: rgba(99, 185, 149, 0.6);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
+    font-size: 16px;
     color-scheme: light;
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
@@ -49,37 +57,36 @@
 
   body {
     line-height: 1.5;
+    letter-spacing: 0;
+    word-spacing: 0.012em;
     text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.018em;
+    letter-spacing: -0.014em;
     text-wrap: balance;
   }
 
   ::selection {
-    background: rgba(31, 94, 75, 0.16);
+    background: rgba(28, 90, 69, 0.16);
   }
 
   .dark ::selection {
-    background: rgba(52, 160, 123, 0.32);
+    background: rgba(99, 185, 149, 0.3);
   }
 
-  /* Calm, consistent keyboard focus for plain links/controls that don't
-     define their own ring. Component-level rings still take precedence. */
   a:focus-visible {
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: 4px;
   }
 
   .dark a:focus-visible {
     outline-color: var(--color-focus-ring-dark);
   }
 
-  /* Numeric settings fields read cleaner without spinner chrome;
-     values are still typed/stepped with arrow keys. */
   input[type='number']::-webkit-outer-spin-button,
   input[type='number']::-webkit-inner-spin-button {
     -webkit-appearance: none;
@@ -89,10 +96,6 @@
   input[type='number'] {
     -moz-appearance: textfield;
     appearance: textfield;
-  }
-
-  .dark body {
-    letter-spacing: 0.005em;
   }
 
   button,
@@ -113,35 +116,46 @@
   [role="tab"]:not(:disabled) {
     cursor: pointer;
   }
+
+  /* Consistent, quiet scrollbars on desktop */
+  @media (pointer: fine) {
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(94, 90, 79, 0.35);
+      border: 3px solid transparent;
+      background-clip: padding-box;
+      border-radius: 8px;
+    }
+    .dark ::-webkit-scrollbar-thumb { background-color: rgba(168, 162, 148, 0.35); }
+    ::-webkit-scrollbar-track { background: transparent; }
+  }
 }
 
 @keyframes hb-view-enter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 .hb-view-enter {
-  animation: hb-view-enter 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hb-view-enter 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Shared page-header type scale so every view opens with the same rhythm */
+/* Page header rhythm — restrained, tool-like. Title 24/28, sub 14. */
 .hb-page-title {
   font-family: var(--font-display);
-  font-size: 1.75rem;
-  line-height: 1.15;
-  font-weight: 650;
-  letter-spacing: -0.022em;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.018em;
   color: var(--color-ink);
+}
+
+@media (min-width: 640px) {
+  .hb-page-title { font-size: 1.75rem; }
 }
 
 .dark .hb-page-title {
@@ -159,47 +173,26 @@
   color: var(--color-ink-muted-dark);
 }
 
+/* Section label: small, neutral, never accent-colored */
 .hb-eyebrow {
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--color-pine);
+  color: #736E60;
 }
 
 .dark .hb-eyebrow {
-  color: var(--color-pine-dark);
+  color: #8A8474;
 }
 
+/* Flat canvas. No aurora gradients, no decorative background art. */
 .hb-studio-canvas {
-  position: relative;
-  isolation: isolate;
-  background-color: #F6F4EE;
-}
-
-.hb-studio-canvas::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-color: #F6F4EE;
-  background-image:
-    radial-gradient(64% 48% at 12% 6%, rgba(31, 94, 75, 0.11) 0%, rgba(31, 94, 75, 0) 70%),
-    radial-gradient(52% 46% at 88% 10%, rgba(196, 152, 92, 0.12) 0%, rgba(196, 152, 92, 0) 68%),
-    radial-gradient(58% 52% at 54% 94%, rgba(45, 118, 96, 0.08) 0%, rgba(45, 118, 96, 0) 72%);
+  background-color: #F6F5F1;
 }
 
 .dark .hb-studio-canvas {
-  background-color: #12110F;
-}
-
-.dark .hb-studio-canvas::before {
-  background-color: #12110F;
-  background-image:
-    radial-gradient(62% 48% at 14% 8%, rgba(52, 160, 123, 0.16) 0%, rgba(52, 160, 123, 0) 68%),
-    radial-gradient(50% 44% at 88% 12%, rgba(180, 128, 64, 0.12) 0%, rgba(180, 128, 64, 0) 66%),
-    radial-gradient(58% 52% at 50% 96%, rgba(30, 110, 86, 0.13) 0%, rgba(30, 110, 86, 0) 70%);
+  background-color: #121110;
 }
 
 .no-scrollbar {
@@ -211,18 +204,19 @@
   display: none;
 }
 
+/* Loader: five quiet segments (sprint motif), opacity only */
 .hb-sprint-loader-seg {
   position: relative;
   display: inline-block;
-  width: 24px;
-  height: 4px;
-  border-radius: 999px;
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
   overflow: hidden;
-  background-color: #E6E3DC;
+  background-color: #E2DFD4;
 }
 
 .dark .hb-sprint-loader-seg {
-  background-color: #2A2823;
+  background-color: #2C2A24;
 }
 
 .hb-sprint-loader-seg::after {
@@ -230,13 +224,13 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background-color: #1F5E4B;
-  opacity: 0.18;
+  background-color: #1C5A45;
+  opacity: 0.15;
   animation: hb-loader-wave 1.35s ease-in-out infinite;
 }
 
 .dark .hb-sprint-loader-seg::after {
-  background-color: #34A07B;
+  background-color: #63B995;
 }
 
 .hb-sprint-loader-seg:nth-child(1)::after { animation-delay: 0s; }
@@ -246,7 +240,7 @@
 .hb-sprint-loader-seg:nth-child(5)::after { animation-delay: 0.56s; }
 
 @keyframes hb-loader-wave {
-  0%, 100% { opacity: 0.18; }
+  0%, 100% { opacity: 0.15; }
   42% { opacity: 1; }
 }
 
@@ -256,4 +250,36 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Tutorial: steps are sized to fit the viewport without inner scrolling on
+   typical phones. On short screens, tighten type/spacing instead of
+   introducing a small, rubber-banding inner scroll region. */
+@media (max-height: 800px) {
+  .hb-tutorial .hb-tut-scroll p,
+  .hb-tutorial .hb-tut-scroll li {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .hb-tutorial .hb-tut-scroll ul {
+    gap: 0;
+  }
+}
+
+@media (max-height: 800px) {
+  .hb-tutorial .hb-tut-scroll > div > * + * { margin-top: 12px; }
+  .hb-tutorial .hb-tut-scroll li { padding-block: 10px; }
+  .hb-tutorial [role="heading"], .hb-tutorial h2 { font-size: 26px !important; }
+}
+
+/* Guide: skip rendering off-screen sections while scrolling. */
+.hb-guide-scroll > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}
+
+/* Settings is the heaviest view; skip off-screen sections while scrolling. */
+.hb-settings > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
 }

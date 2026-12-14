@@ -1,24 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <defs>
-    <linearGradient id="hb-bg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#256F58" />
-      <stop offset="100%" stop-color="#154436" />
-    </linearGradient>
-    <linearGradient id="hb-cream" x1="256" y1="120" x2="256" y2="390" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#EAE5DC" />
-    </linearGradient>
-  </defs>
-  <!-- Studio Squircle Frame -->
-  <rect width="512" height="512" rx="116" fill="url(#hb-bg)" />
-  <rect x="20" y="20" width="472" height="472" rx="98" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="4" />
-  <!-- Upper Hourglass Funnel: Time Flowing In -->
-  <path
-    d="M 164 122 H 348 Q 366 122 354 136 L 268 232 Q 256 245 244 232 L 158 136 Q 146 122 164 122 Z"
-    fill="url(#hb-cream)"
-  />
-  <!-- Lower Banked-Hour Layers: Monotonic Mastery Sprints -->
-  <rect x="210" y="262" width="92" height="28" rx="14" fill="#86EFAC" />
-  <rect x="176" y="306" width="160" height="30" rx="15" fill="url(#hb-cream)" fill-opacity="0.88" />
-  <rect x="144" y="352" width="224" height="34" rx="17" fill="url(#hb-cream)" />
+  <rect width="512" height="512" rx="112" fill="#1C5A45"/>
+  <path d="M156 118h200l-72 104a16 16 0 0 1-24 0L156 118Z" fill="#F4F1E8"/>
+  <rect x="216" y="268" width="80" height="30" rx="6" fill="#F4F1E8" fill-opacity="0.55"/>
+  <rect x="184" y="318" width="144" height="32" rx="6" fill="#F4F1E8" fill-opacity="0.78"/>
+  <rect x="148" y="370" width="216" height="34" rx="6" fill="#F4F1E8"/>
 </svg>

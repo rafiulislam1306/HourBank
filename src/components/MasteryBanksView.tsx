@@ -325,7 +325,7 @@ export function MasteryBanksView() {
     try {
       let effectiveCatId = bankCategoryId;
       if (needsAutoGeneralCat) {
-        const created = await createCategory({ name: 'General', color: '#1F5E4B' });
+        const created = await createCategory({ name: 'General', color: '#1C5A45' });
         effectiveCatId = created.id;
       }
       if (editingBank) {
@@ -405,8 +405,7 @@ export function MasteryBanksView() {
             Mastery Banks
           </h1>
           <p className="hb-page-sub">
-            Finite hour banks broken into approachable milestone sprints (5h, 10h, or 20h). Below
-            50% counts up; from 50% onward counts down.
+            Finite banks, broken into milestone sprints. Below halfway counts up; after, counts down.
           </p>
         </div>
 
@@ -427,7 +426,7 @@ export function MasteryBanksView() {
             icon={<Plus />}
             iconPosition="start"
             onClick={openCreateBankModal}
-            className="flex-1 sm:flex-none bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+            className="flex-1 sm:flex-none bg-[#1C5A45] text-white dark:bg-[#226B52]"
           >
             New Mastery Bank
           </GlassButton>
@@ -447,7 +446,7 @@ export function MasteryBanksView() {
           />
         </div>
 
-        {/* Full sliding Liquid Glass category tabs on desktop */}
+        {/* Full sliding category tabs on desktop */}
         <div className="hidden sm:block max-w-full overflow-x-auto no-scrollbar py-0.5">
           <GlassTabs
             key={preferences.theme}
@@ -478,10 +477,10 @@ export function MasteryBanksView() {
       {/* Mastery Bank List */}
       {visibleBanks.length === 0 ? (
         <StudioCard className="px-6 py-12 text-center space-y-3">
-          <p className="text-sm font-medium text-[#191816] dark:text-[#F2EFE9]">
+          <p className="text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
             {showArchived ? 'No archived Mastery Banks' : 'No Mastery Banks in this view'}
           </p>
-          <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] max-w-md mx-auto">
+          <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] max-w-md mx-auto">
             {showArchived
               ? 'Completed or paused banks you archive appear here with their full history preserved.'
               : 'Create a 20h, 30h, or 50h Mastery Bank to start accumulating deliberate hours.'}
@@ -494,7 +493,7 @@ export function MasteryBanksView() {
                 icon={<Plus />}
                 iconPosition="start"
                 onClick={openCreateBankModal}
-                className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+                className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
               >
                 Create Mastery Bank
               </GlassButton>
@@ -520,11 +519,11 @@ export function MasteryBanksView() {
                           className="w-2.5 h-2.5 mt-1.5 rounded-full shrink-0"
                           style={{ backgroundColor: bank.color }}
                         />
-                        <h2 className="text-base font-semibold text-[#191816] dark:text-[#F2EFE9] leading-snug">
+                        <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1] leading-snug">
                           {bank.name}
                         </h2>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#5F5B53] dark:text-[#A39E93] pl-5">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#5E5A4F] dark:text-[#A8A294] pl-5">
                         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                           <span>{cat?.name ?? 'Uncategorized'}</span>
                           <span aria-hidden="true">·</span>
@@ -533,7 +532,7 @@ export function MasteryBanksView() {
                           <span className="font-display tabular-nums">{sprintH}h sprints</span>
                         </span>
                         {metrics.sessionCount > 0 ? (
-                          <span className="text-[#15803D] dark:text-[#4ADE80] font-medium font-display tabular-nums whitespace-nowrap">
+                          <span className="text-[#2A7A5E] dark:text-[#63B995] font-medium font-display tabular-nums whitespace-nowrap">
                             {metrics.stretchRatioPercent}% stretch
                           </span>
                         ) : null}
@@ -543,18 +542,18 @@ export function MasteryBanksView() {
                     {/* Dynamic Small-Area Hero Metric */}
                     <div className="text-left sm:text-right shrink-0 pl-5 sm:pl-0">
                       <div className="flex items-baseline sm:justify-end gap-1.5 whitespace-nowrap">
-                        <span className="text-2xl font-display tabular-nums font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                        <span className="text-2xl font-display tabular-nums font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                           {metrics.smallArea.heroValue}
                         </span>
-                        <span className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+                        <span className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">
                           {metrics.smallArea.heroLabel}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center sm:justify-end gap-x-1.5 gap-y-0.5 text-xs text-[#5F5B53] dark:text-[#A39E93] font-display tabular-nums">
+                      <div className="flex flex-wrap items-center sm:justify-end gap-x-1.5 gap-y-0.5 text-xs text-[#5E5A4F] dark:text-[#A8A294] font-display tabular-nums">
                         <span className="whitespace-nowrap">{metrics.smallArea.progressPercent}%</span>
                         <span aria-hidden="true">·</span>
                         {metrics.smallArea.mode === 'completed' ? (
-                          <span className="text-[#15803D] dark:text-[#4ADE80] font-medium whitespace-nowrap">
+                          <span className="text-[#2A7A5E] dark:text-[#63B995] font-medium whitespace-nowrap">
                             All {metrics.sprints.length} sprints complete
                           </span>
                         ) : metrics.nextSprintIndex !== null && metrics.minutesToNextSprint > 0 ? (
@@ -589,11 +588,11 @@ export function MasteryBanksView() {
 
                   {/* Bottom Row: Next Tiny Step + Quick Actions */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                    <div className="flex items-start gap-2 text-xs text-[#5F5B53] dark:text-[#A39E93] min-w-0 flex-1">
+                    <div className="flex items-start gap-2 text-xs text-[#5E5A4F] dark:text-[#A8A294] min-w-0 flex-1">
                       {bank.nextTinyStep ? (
                         <>
-                          <CornerDownRight className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#1F5E4B] dark:text-[#34A07B]" />
-                          <span className="leading-snug text-[#191816] dark:text-[#F2EFE9]">
+                          <CornerDownRight className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#1C5A45] dark:text-[#63B995]" />
+                          <span className="leading-snug text-[#1B1A17] dark:text-[#ECE9E1]">
                             {bank.nextTinyStep}
                           </span>
                         </>
@@ -611,7 +610,7 @@ export function MasteryBanksView() {
                             icon={<RotateCw />}
                             iconPosition="start"
                             onClick={() => void startNextRoundBank(bank.id)}
-                            className="whitespace-nowrap bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+                            className="whitespace-nowrap bg-[#1C5A45] text-white dark:bg-[#226B52]"
                           >
                             Start Next Round
                           </GlassButton>
@@ -622,7 +621,7 @@ export function MasteryBanksView() {
                             icon={<Play className="fill-current" />}
                             iconPosition="start"
                             onClick={() => launchBankInFocus(bank.id, 'starter15')}
-                            className="whitespace-nowrap bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+                            className="whitespace-nowrap bg-[#1C5A45] text-white dark:bg-[#226B52]"
                           >
                             Just {preferences.starterMinutes}m
                           </GlassButton>
@@ -635,7 +634,7 @@ export function MasteryBanksView() {
                         size="sm"
                         material="tinted"
                         aria-label={`Actions for ${bank.name}`}
-                        className="bg-[#EFECE5] dark:bg-[#262521] text-[#191816] dark:text-[#F2EFE9]"
+                        className="bg-[#EFEDE6] dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                       >
                         <GlassButtonGroupItem
                           onClick={() => openEditBankModal(bank)}
@@ -659,7 +658,7 @@ export function MasteryBanksView() {
                           onClick={() => setBankToDelete(bank)}
                           aria-label={`Delete ${bank.name}`}
                           title="Delete bank"
-                          className="!px-0 w-10 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                          className="!px-0 w-10 hover:text-[#B3402E] dark:hover:text-[#E08A7A]"
                         >
                           <Trash2 />
                         </GlassButtonGroupItem>
@@ -684,7 +683,7 @@ export function MasteryBanksView() {
         <GlassDialogContent
           tint={0.86}
           blur={20}
-          className="!w-[min(34rem,calc(100%-2rem))] !rounded-[32px] !p-6"
+          className="!w-[min(34rem,calc(100%-2rem))] !rounded-2xl !p-6"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-0.5 min-w-0">
@@ -704,7 +703,7 @@ export function MasteryBanksView() {
               icon={<X />}
               aria-label="Close bank modal"
               onClick={() => setBankModalOpen(false)}
-              className="shrink-0 w-10 !h-10 !px-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
+              className="shrink-0 w-10 !h-10 !px-0 bg-[#EAE7DE] dark:bg-[#2C2A24] text-[#1B1A17] dark:text-[#ECE9E1]"
             />
           </div>
 
@@ -713,7 +712,7 @@ export function MasteryBanksView() {
               {bankError ? (
                 <div
                   role="alert"
-                  className="px-3.5 py-2.5 rounded-xl bg-[#B91C1C]/10 border border-[#B91C1C]/25 text-xs font-medium text-[#B91C1C] dark:text-[#F87171]"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#B3402E]/10 border border-[#B3402E]/25 text-xs font-medium text-[#B3402E] dark:text-[#E08A7A]"
                 >
                   {bankError}
                 </div>
@@ -722,7 +721,7 @@ export function MasteryBanksView() {
               {/* 1. Goal Blueprints (New Bank Only) */}
               {!editingBank ? (
                 <div className="space-y-2">
-                  <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+                  <span className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">
                     What are you starting?
                   </span>
                   <div className="grid grid-cols-2 gap-2">
@@ -734,15 +733,15 @@ export function MasteryBanksView() {
                           type="button"
                           onClick={() => applyBlueprint(bp)}
                           aria-pressed={active}
-                          className={`text-left px-3 py-2.5 rounded-2xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
+                          className={`text-left px-3 py-2.5 rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/40 dark:focus-visible:ring-[#63B995]/40 ${
                             active
-                              ? 'border-[#1F5E4B] dark:border-[#34A07B] bg-[#1F5E4B]/[0.1] dark:bg-[#34A07B]/[0.16]'
+                              ? 'border-[#1C5A45] dark:border-[#63B995] bg-[#1C5A45]/[0.1] dark:bg-[#63B995]/[0.16]'
                               : 'border-black/10 dark:border-white/12 bg-white/55 dark:bg-black/20 hover:border-black/20 dark:hover:border-white/25'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-1.5">
                             <span className="text-xs font-semibold leading-snug">{bp.title}</span>
-                            <span className="text-xs font-display tabular-nums font-semibold text-[#1F5E4B] dark:text-[#34A07B] shrink-0 whitespace-nowrap">
+                            <span className="text-xs font-display tabular-nums font-semibold text-[#1C5A45] dark:text-[#63B995] shrink-0 whitespace-nowrap">
                               {bp.targetHours}h
                             </span>
                           </div>
@@ -755,10 +754,10 @@ export function MasteryBanksView() {
               ) : null}
 
               {/* 2. Blueprint Timing Guide Card (with inline Adjust toggle) */}
-              <div className="rounded-2xl border border-[#1F5E4B]/20 dark:border-[#34A07B]/25 bg-[#1F5E4B]/[0.05] dark:bg-[#34A07B]/[0.08] p-3.5 space-y-3">
+              <div className="rounded-2xl border border-[#1C5A45]/20 dark:border-[#63B995]/25 bg-[#1C5A45]/[0.05] dark:bg-[#63B995]/[0.08] p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-medium uppercase tracking-wide text-[#1F5E4B] dark:text-[#34A07B]">
+                    <div className="text-xs font-medium uppercase tracking-wide text-[#1C5A45] dark:text-[#63B995]">
                       {activeBlueprint && !editingBank ? 'Recommended Timing' : 'Custom Timing'}
                     </div>
                     <div className="text-sm font-semibold font-display tabular-nums mt-0.5">
@@ -772,7 +771,7 @@ export function MasteryBanksView() {
                     material="tinted"
                     onClick={() => setShowHourAdjust((prev) => !prev)}
                     aria-expanded={showHourAdjust}
-                    className="shrink-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
+                    className="shrink-0 bg-[#EAE7DE] dark:bg-[#2C2A24] text-[#1B1A17] dark:text-[#ECE9E1]"
                   >
                     {showHourAdjust ? 'Done' : 'Adjust'}
                   </GlassButton>
@@ -807,7 +806,7 @@ export function MasteryBanksView() {
                   <div className="pt-2.5 border-t border-black/[0.08] dark:border-white/[0.1] space-y-2">
                     <label
                       htmlFor="bank-target-hours"
-                      className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                      className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                     >
                       Adjust Total Hour Target
                     </label>
@@ -821,9 +820,9 @@ export function MasteryBanksView() {
                             setBankTargetHours(String(h));
                             setBankSprintHours(String(getRecommendedSprintHours(h)));
                           }}
-                          className={`py-2 text-xs font-display tabular-nums font-medium rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 ${
+                          className={`py-2 text-xs font-display tabular-nums font-medium rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/40 dark:focus-visible:ring-[#63B995]/40 ${
                             Number(bankTargetHours) === h
-                              ? 'border-[#1F5E4B] bg-[#1F5E4B]/15 text-[#1F5E4B] dark:border-[#34A07B] dark:text-[#34A07B]'
+                              ? 'border-[#1C5A45] bg-[#1C5A45]/15 text-[#1C5A45] dark:border-[#63B995] dark:text-[#63B995]'
                               : 'border-black/10 dark:border-white/15 bg-white/70 dark:bg-black/25 opacity-80 hover:opacity-100'
                           }`}
                         >
@@ -852,7 +851,7 @@ export function MasteryBanksView() {
                             );
                           }
                         }}
-                        className="!w-full bg-white/95 dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                        className="!w-full bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                         inputClassName="text-xs font-display tabular-nums"
                       />
                     </div>
@@ -864,7 +863,7 @@ export function MasteryBanksView() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="bank-name-input"
-                  className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                  className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
                   Project or Skill Name
                 </label>
@@ -881,7 +880,7 @@ export function MasteryBanksView() {
                     activeBlueprint?.namePlaceholder ??
                     'e.g., Piano Improvisation, Client Outreach, Go API'
                   }
-                  className="!w-full bg-white/95 dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                  className="!w-full bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                 />
               </div>
 
@@ -889,7 +888,7 @@ export function MasteryBanksView() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="bank-next-step"
-                  className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                  className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
                   First Tiny Step <span className="font-normal opacity-75">(optional)</span>
                 </label>
@@ -903,7 +902,7 @@ export function MasteryBanksView() {
                   onValueChange={setBankNextStep}
                   clearLabel="Clear first tiny step"
                   placeholder="A 2-minute entry point so starting feels effortless"
-                  className="!w-full bg-white/95 dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                  className="!w-full bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                 />
               </div>
 
@@ -913,7 +912,7 @@ export function MasteryBanksView() {
                   type="button"
                   onClick={() => setShowBankDetails((prev) => !prev)}
                   aria-expanded={showBankDetails}
-                  className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left rounded-2xl hover:bg-black/[0.03] dark:hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/40 dark:focus-visible:ring-[#34A07B]/40 transition-colors"
+                  className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left rounded-2xl hover:bg-black/[0.03] dark:hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/40 dark:focus-visible:ring-[#63B995]/40 transition-colors"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
@@ -939,7 +938,7 @@ export function MasteryBanksView() {
                   <div className="px-3.5 pb-4 pt-3 border-t border-black/[0.08] dark:border-white/[0.1] space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <GlassSelect
-                        label={<span className="text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">Category</span>}
+                        label={<span className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">Category</span>}
                         value={bankCategoryId || null}
                         options={categorySelectOptions}
                         onValueChange={(val) => {
@@ -950,7 +949,7 @@ export function MasteryBanksView() {
                       />
 
                       <div className="space-y-1.5">
-                        <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">Kind</span>
+                        <span className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">Kind</span>
                         <GlassTabs
                           key={`${preferences.theme}-kind`}
                           size="lg"
@@ -971,7 +970,7 @@ export function MasteryBanksView() {
                     <div className="space-y-1.5">
                       <label
                         htmlFor="bank-sprint-hours"
-                        className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]"
+                        className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                       >
                         Milestone Sprint Size
                       </label>
@@ -990,7 +989,7 @@ export function MasteryBanksView() {
                               }}
                               className={`py-2 text-xs font-display tabular-nums font-medium rounded-xl border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                                 Number(bankSprintHours) === s
-                                  ? 'border-[#1F5E4B] bg-[#1F5E4B]/15 text-[#1F5E4B] dark:border-[#34A07B] dark:text-[#34A07B]'
+                                  ? 'border-[#1C5A45] bg-[#1C5A45]/15 text-[#1C5A45] dark:border-[#63B995] dark:text-[#63B995]'
                                   : 'border-black/10 dark:border-white/15 bg-white/70 dark:bg-black/25 opacity-80 hover:opacity-100'
                               }`}
                             >
@@ -1014,7 +1013,7 @@ export function MasteryBanksView() {
                             setSelectedBlueprintId(null);
                             setBankSprintHours(val);
                           }}
-                          className="!w-full bg-white/95 dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                          className="!w-full bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                           inputClassName="text-xs font-display tabular-nums"
                         />
                       </div>
@@ -1022,7 +1021,7 @@ export function MasteryBanksView() {
 
                     {/* Studio Ink Swatch */}
                     <div className="space-y-1.5">
-                      <span className="block text-xs font-medium text-[#5F5B53] dark:text-[#A39E93]">
+                      <span className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">
                         Studio Ink Swatch
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
@@ -1035,7 +1034,7 @@ export function MasteryBanksView() {
                             title={swatch.name}
                             className={`w-6 h-6 rounded-full transition-transform ${
                               bankColor === swatch.hex
-                                ? 'ring-2 ring-offset-2 ring-[#191816] dark:ring-[#F2EFE9] dark:ring-offset-[#141311] scale-105'
+                                ? 'ring-2 ring-offset-2 ring-[#1B1A17] dark:ring-[#ECE9E1] dark:ring-offset-[#121110] scale-105'
                                 : 'hover:scale-105'
                             }`}
                             style={{ backgroundColor: swatch.hex }}
@@ -1056,7 +1055,7 @@ export function MasteryBanksView() {
               form="bank-modal-form"
               data-glass-pick=""
               disabled={bankSaving}
-              className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5E4B] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 bg-[#1F5E4B] hover:bg-[#184B3C] dark:bg-[#1E6E56] dark:hover:bg-[#248064] text-white"
+              className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C5A45] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 bg-[#1C5A45] hover:bg-[#164A39] dark:bg-[#226B52] dark:hover:bg-[#2A7A5E] text-white"
             >
               {bankSaving ? 'Saving...' : editingBank ? 'Save Changes' : 'Create Bank'}
             </button>
@@ -1074,7 +1073,7 @@ export function MasteryBanksView() {
         <GlassDialogContent
           tint={0.86}
           blur={20}
-          className="!w-[min(28rem,calc(100%-2rem))] !rounded-[32px] !p-6"
+          className="!w-[min(28rem,calc(100%-2rem))] !rounded-2xl !p-6"
         >
           <div className="flex items-center justify-between gap-4">
             <GlassDialogTitle className="!text-lg">Manage Categories</GlassDialogTitle>
@@ -1084,7 +1083,7 @@ export function MasteryBanksView() {
               icon={<X />}
               aria-label="Close categories modal"
               onClick={() => setCatModalOpen(false)}
-              className="w-10 !h-10 !px-0 bg-[#ECEAE3] dark:bg-[#2A2823] text-[#191816] dark:text-[#F2EFE9]"
+              className="w-10 !h-10 !px-0 bg-[#EAE7DE] dark:bg-[#2C2A24] text-[#1B1A17] dark:text-[#ECE9E1]"
             />
           </div>
 
@@ -1093,7 +1092,7 @@ export function MasteryBanksView() {
               {catError ? (
                 <div
                   role="alert"
-                  className="px-3 py-2 rounded-xl bg-[#B91C1C]/10 border border-[#B91C1C]/25 text-xs text-[#B91C1C] dark:text-[#F87171]"
+                  className="px-3 py-2 rounded-xl bg-[#B3402E]/10 border border-[#B3402E]/25 text-xs text-[#B3402E] dark:text-[#E08A7A]"
                 >
                   {catError}
                 </div>
@@ -1110,13 +1109,13 @@ export function MasteryBanksView() {
                   onValueChange={setCatName}
                   clearLabel="Clear category name"
                   placeholder="New category name..."
-                  className="!w-full flex-1 bg-white/95 dark:bg-[#24231E] text-[#191816] dark:text-[#F2EFE9]"
+                  className="!w-full flex-1 bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                 />
                 <GlassButton
                   type="submit"
                   size="md"
                   material="tinted"
-                  className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56] shrink-0"
+                  className="bg-[#1C5A45] text-white dark:bg-[#226B52] shrink-0"
                 >
                   {editingCat ? 'Update' : 'Add'}
                 </GlassButton>
@@ -1130,7 +1129,7 @@ export function MasteryBanksView() {
                     aria-label={swatch.name}
                     className={`w-5 h-5 rounded-full transition-transform ${
                       catColor === swatch.hex
-                        ? 'ring-2 ring-offset-2 ring-[#191816] dark:ring-[#F2EFE9] dark:ring-offset-[#1C1B18] scale-105'
+                        ? 'ring-2 ring-offset-2 ring-[#1B1A17] dark:ring-[#ECE9E1] dark:ring-offset-[#1B1A17] scale-105'
                         : 'hover:scale-105'
                     }`}
                     style={{ backgroundColor: swatch.hex }}
@@ -1179,7 +1178,7 @@ export function MasteryBanksView() {
                         onClick={() => void deleteCategory(cat.id)}
                         aria-label={`Delete category ${cat.name}`}
                         title="Delete category"
-                        className="!px-0 w-10 hover:text-[#B91C1C] dark:hover:text-[#F87171]"
+                        className="!px-0 w-10 hover:text-[#B3402E] dark:hover:text-[#E08A7A]"
                       >
                         <Trash2 />
                       </GlassButtonGroupItem>

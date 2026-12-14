@@ -393,7 +393,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     localImportMissing.total > 0 &&
     !isSampleOnlyWorkspace(guestData);
 
-  // Toast helpers (bridged directly to Liquid Glass GlassToaster without redundant React state)
+  // Toast helpers (bridged directly to GlassToaster without redundant React state)
   const pushToast = useCallback(
     (text: string, tone: ToastMessage['tone'] = 'default', action?: ToastAction) => {
       const duration = tone === 'error' ? 6500 : action ? 6000 : 3800;
@@ -447,7 +447,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     }
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', isDark ? '#141311' : '#F8F7F4');
+      themeMeta.setAttribute('content', isDark ? '#121110' : '#F6F5F1');
     }
     saveLocalPreferences(preferences);
   }, [preferences]);

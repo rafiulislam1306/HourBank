@@ -26,13 +26,13 @@ const sizes = {
 };
 
 const stacked = {
-  sm: 'rounded-[18px]',
-  md: 'rounded-[20px]',
-  lg: 'rounded-[24px]',
+  sm: 'rounded-xl',
+  md: 'rounded-xl',
+  lg: 'rounded-[14px]',
 };
 
 /**
- * Sliding Liquid Glass segmented control on native buttons (radiogroup
+ * Sliding segmented control on native buttons (radiogroup
  * semantics, arrow-key navigation, transform-only pill motion).
  */
 export function GlassTabs<T extends string>({
@@ -42,7 +42,7 @@ export function GlassTabs<T extends string>({
   orientation = 'horizontal',
   name,
   size = 'md',
-  highlightClassName = 'bg-white dark:bg-[#2C2A24]',
+  highlightClassName = 'bg-white dark:bg-[#33312A]',
   className = '',
   ...aria
 }: GlassTabsProps<T>) {
@@ -51,7 +51,7 @@ export function GlassTabs<T extends string>({
     ? ''
     : vertical
       ? stacked[size]
-      : 'rounded-full';
+      : 'rounded-[12px]';
 
   const trackRef = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
@@ -109,7 +109,7 @@ export function GlassTabs<T extends string>({
       aria-orientation={orientation}
       data-name={name}
       onKeyDown={handleKeyDown}
-      className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} bg-black/[0.055] dark:bg-white/[0.08] p-1 border border-black/[0.05] dark:border-white/[0.07] shadow-[inset_0_1px_2px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)] ${className}`}
+      className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-0.5 ${corners} bg-[#EAE7DE] dark:bg-[#23221D] p-1 ${className}`}
     >
       {pill ? (
         <span
@@ -119,7 +119,7 @@ export function GlassTabs<T extends string>({
             height: pill.height,
             transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
           }}
-          className={`pointer-events-none absolute left-0 top-0 z-0 rounded-full shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_8px_rgba(0,0,0,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_10px_rgba(0,0,0,0.35)] border border-black/[0.05] dark:border-white/[0.1] ${
+          className={`pointer-events-none absolute left-0 top-0 z-0 rounded-[8px] shadow-[0_1px_3px_rgba(27,26,23,0.1),0_0_0_0.5px_rgba(27,26,23,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.4)] ${
             hasMeasuredRef.current
               ? 'transition-[transform,width,height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
               : ''
@@ -138,10 +138,10 @@ export function GlassTabs<T extends string>({
             key={o.value}
             onClick={() => onValueChange(o.value)}
             aria-label={o['aria-label']}
-            className={`relative z-10 inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 [&_svg]:shrink-0 ${sizes[size]} ${
+            className={`relative z-10 inline-flex cursor-pointer items-center justify-center rounded-[8px] font-[550] whitespace-nowrap transition-colors duration-200 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/50 dark:focus-visible:ring-[#63B995]/50 [&_svg]:shrink-0 ${sizes[size]} ${
               selected
-                ? 'text-[#191816] dark:text-[#F2EFE9]'
-                : 'text-[#5F5B53] hover:text-[#191816] dark:text-[#A39E93] dark:hover:text-[#F2EFE9]'
+                ? 'text-[#1B1A17] dark:text-[#ECE9E1]'
+                : 'text-[#5E5A4F] hover:text-[#1B1A17] dark:text-[#A8A294] dark:hover:text-[#ECE9E1]'
             }`}
           >
             {o.icon ? <span className="flex">{o.icon}</span> : null}

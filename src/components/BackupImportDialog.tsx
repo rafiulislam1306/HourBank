@@ -58,9 +58,9 @@ const BackupImportDialogInner = lazy(async () => {
         : 'an older HourBank export';
 
       const optionClass = (selected: boolean) =>
-        `flex w-full cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 ${
+        `flex w-full cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#1C5A45]/50 dark:focus-visible:ring-[#63B995]/50 ${
           selected
-            ? 'border-[#1F5E4B]/50 bg-[#E9EFEA] dark:border-[#34A07B]/50 dark:bg-[#22332B]'
+            ? 'border-[#1C5A45]/50 bg-[#E7EFEA] dark:border-[#63B995]/50 dark:bg-[#1E2E27]'
             : 'border-black/[0.09] bg-white/60 hover:bg-white/90 dark:border-white/[0.12] dark:bg-white/[0.05] dark:hover:bg-white/[0.09]'
         }`;
 
@@ -90,19 +90,19 @@ const BackupImportDialogInner = lazy(async () => {
                   aria-hidden
                   className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${
                     mode === 'merge'
-                      ? 'border-[#1F5E4B] dark:border-[#34A07B]'
+                      ? 'border-[#1C5A45] dark:border-[#63B995]'
                       : 'border-black/25 dark:border-white/30'
                   }`}
                 >
                   {mode === 'merge' ? (
-                    <span className="size-2.5 rounded-full bg-[#1F5E4B] dark:bg-[#34A07B]" />
+                    <span className="size-2.5 rounded-full bg-[#1C5A45] dark:bg-[#63B995]" />
                   ) : null}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                  <span className="block text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                     Merge — recommended
                   </span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-[#5F5B53] dark:text-[#A39E93]">
+                  <span className="mt-0.5 block text-xs leading-relaxed text-[#5E5A4F] dark:text-[#A8A294]">
                     Adds {mergePlan.added.total} missing record
                     {mergePlan.added.total === 1 ? '' : 's'} and keeps everything you already
                     have. Records that already exist are never overwritten
@@ -125,19 +125,19 @@ const BackupImportDialogInner = lazy(async () => {
                   aria-hidden
                   className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${
                     mode === 'replace'
-                      ? 'border-[#B91C1C] dark:border-[#F87171]'
+                      ? 'border-[#B3402E] dark:border-[#E08A7A]'
                       : 'border-black/25 dark:border-white/30'
                   }`}
                 >
                   {mode === 'replace' ? (
-                    <span className="size-2.5 rounded-full bg-[#B91C1C] dark:bg-[#F87171]" />
+                    <span className="size-2.5 rounded-full bg-[#B3402E] dark:bg-[#E08A7A]" />
                   ) : null}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-[#B91C1C] dark:text-[#F87171]">
+                  <span className="block text-sm font-semibold text-[#B3402E] dark:text-[#E08A7A]">
                     Replace everything
                   </span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-[#5F5B53] dark:text-[#A39E93]">
+                  <span className="mt-0.5 block text-xs leading-relaxed text-[#5E5A4F] dark:text-[#A8A294]">
                     Your workspace becomes exactly this backup. This removes{' '}
                     {replacePlan.removed.banks} bank{replacePlan.removed.banks === 1 ? '' : 's'},{' '}
                     {replacePlan.removed.sessions} session
@@ -155,7 +155,7 @@ const BackupImportDialogInner = lazy(async () => {
                 type="button"
                 onClick={onExportFirst}
                 disabled={busy}
-                className="mr-auto inline-flex h-11 cursor-pointer items-center justify-center rounded-full px-4 text-sm font-semibold text-[#1F5E4B] outline-none transition-colors hover:bg-[#E9EFEA] focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 disabled:opacity-40 dark:text-[#6EE7B7] dark:hover:bg-[#22332B]"
+                className="mr-auto inline-flex h-11 cursor-pointer items-center justify-center rounded-[10px] px-4 text-sm font-semibold text-[#1C5A45] outline-none transition-colors hover:bg-[#E7EFEA] focus-visible:ring-2 focus-visible:ring-[#1C5A45]/50 disabled:opacity-40 dark:text-[#7CC7A6] dark:hover:bg-[#1E2E27]"
               >
                 Export current first
               </button>
@@ -164,7 +164,7 @@ const BackupImportDialogInner = lazy(async () => {
                 material="tinted"
                 onClick={onCancel}
                 disabled={busy}
-                className="bg-[#ECE9E1] text-[#191816] dark:bg-[#272622] dark:text-[#F2EFE9]"
+                className="bg-[#EFEDE6] text-[#1B1A17] dark:bg-[#23221D] dark:text-[#ECE9E1]"
               >
                 Cancel
               </GlassButton>
@@ -175,8 +175,8 @@ const BackupImportDialogInner = lazy(async () => {
                 disabled={busy}
                 className={
                   mode === 'replace'
-                    ? 'bg-[#B91C1C] text-white dark:bg-[#991B1B]'
-                    : 'bg-[#1F5E4B] text-white dark:bg-[#1E6E56]'
+                    ? 'bg-[#B3402E] text-white dark:bg-[#991B1B]'
+                    : 'bg-[#1C5A45] text-white dark:bg-[#226B52]'
                 }
               >
                 {busy ? 'Importing…' : mode === 'merge' ? 'Merge Backup' : 'Replace Workspace'}

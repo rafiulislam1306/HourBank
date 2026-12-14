@@ -95,13 +95,13 @@ export interface StudioSwatch {
 }
 
 export const STUDIO_SWATCHES: StudioSwatch[] = [
-  { name: 'Forest Pine', hex: '#1F5E4B' },
-  { name: 'Indigo Ink', hex: '#3B5284' },
-  { name: 'Ochre Brass', hex: '#A6722E' },
-  { name: 'Plum Slate', hex: '#6F4E7C' },
-  { name: 'Moss Sage', hex: '#4D7358' },
-  { name: 'Steel Blue', hex: '#3B6E8C' },
-  { name: 'Cedar Umber', hex: '#8A5240' },
+  { name: 'Pine', hex: '#1C5A45' },
+  { name: 'Slate', hex: '#4A5D7E' },
+  { name: 'Ochre', hex: '#9A6A1F' },
+  { name: 'Plum', hex: '#6F4E7C' },
+  { name: 'Moss', hex: '#4D7358' },
+  { name: 'Steel', hex: '#3B6E8C' },
+  { name: 'Cedar', hex: '#8A5240' },
   { name: 'Graphite', hex: '#52504A' },
 ];
 

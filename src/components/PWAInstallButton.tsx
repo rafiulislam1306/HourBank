@@ -23,7 +23,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
   if (isInstalled) {
     if (variant === 'settings') {
       return (
-        <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#15803D] dark:text-[#4ADE80]">
+        <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2A7A5E] dark:text-[#63B995]">
           <Check className="w-3.5 h-3.5" />
           <span>Installed on this device</span>
         </div>
@@ -42,7 +42,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
           icon={<Download />}
           iconPosition="start"
           onClick={() => void install()}
-          className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+          className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
         >
           Install HourBank App
         </GlassButton>
@@ -56,7 +56,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
         icon={<Download />}
         iconPosition="start"
         onClick={() => void install()}
-        className="w-full bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+        className="w-full bg-[#1C5A45] text-white dark:bg-[#226B52]"
       >
         Install App
       </GlassButton>
@@ -76,7 +76,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
         <GlassButton
           size={variant === 'settings' ? 'md' : 'sm'}
           material="tinted"
-          icon={<Smartphone className="text-[#1F5E4B] dark:text-[#34A07B]" />}
+          icon={<Smartphone className="text-[#1C5A45] dark:text-[#63B995]" />}
           iconPosition="start"
           onClick={() => setShowGuide(true)}
           className={`${SECONDARY_GLASS_BTN} ${variant === 'sidebar' ? 'w-full' : ''}`}
@@ -93,7 +93,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
           <GlassDialogContent
             tint={0.86}
             blur={20}
-            className="!w-[min(24rem,calc(100%-2rem))] !rounded-[32px] !p-6"
+            className="!w-[min(24rem,calc(100%-2rem))] !rounded-2xl !p-6"
           >
             <div className="flex items-center justify-between gap-3">
               <GlassDialogTitle className="!text-base">
@@ -141,7 +141,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
             <GlassDialogFooter>
               <GlassDialogClose
                 variant="solid"
-                className="!bg-[#1F5E4B] hover:!bg-[#184B3C] dark:!bg-[#1E6E56] dark:hover:!bg-[#248064] !text-white"
+                className="!bg-[#1C5A45] hover:!bg-[#164A39] dark:!bg-[#226B52] dark:hover:!bg-[#2A7A5E] !text-white"
               >
                 Got it
               </GlassDialogClose>
