@@ -40,6 +40,7 @@ import { GlassSelect, type GlassSelectOption } from '@/components/ui/glass/Glass
 import { GlassInput } from '@/components/ui/glass/GlassInput';
 import type { ActiveTimerDraft, TimerMode, TimeSession } from '../types/cadence';
 import { preloadWrapUpModal } from './lazyModals';
+import { NextMoveCard } from './NextMoveCard';
 
 function FocusClockReadout({
   timerDraft,
@@ -391,6 +392,8 @@ export function FocusStudioView() {
           />
         </StudioCard>
       ) : null}
+
+      {!showComebackBanner ? <NextMoveCard /> : null}
 
       {/* Primary Focal Anchor: Precision Timer Instrument */}
       <StudioCard
