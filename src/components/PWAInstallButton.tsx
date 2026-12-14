@@ -25,7 +25,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
       return (
         <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2A7A5E] dark:text-[#63B995]">
           <Check className="w-3.5 h-3.5" />
-          <span>Installed on this device</span>
+          <span>Installed</span>
         </div>
       );
     }
@@ -44,7 +44,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
           onClick={() => void install()}
           className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
         >
-          Install HourBank App
+          Install app
         </GlassButton>
       );
     }
@@ -97,7 +97,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
           >
             <div className="flex items-center justify-between gap-3">
               <GlassDialogTitle className="!text-base">
-                {isIOS ? 'Install HourBank on iPhone / iPad' : 'Install HourBank on Android'}
+                {isIOS ? 'Install on iPhone / iPad' : 'Install on Android'}
               </GlassDialogTitle>
               <button
                 type="button"
@@ -115,11 +115,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
                   Open HourBank in <strong className="font-semibold">Safari</strong>.
                 </li>
                 <li>
-                  Tap the <strong className="font-semibold">Share</strong> icon in the bottom
-                  toolbar.
-                </li>
-                <li>
-                  Scroll down and tap <strong className="font-semibold">Add to Home Screen</strong>.
+                  Tap <strong className="font-semibold">Share</strong>, then{' '}
+                  <strong className="font-semibold">Add to Home Screen</strong>.
                 </li>
               </ol>
             ) : (
@@ -128,8 +125,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
                   Open HourBank in <strong className="font-semibold">Chrome on Android</strong>.
                 </li>
                 <li>
-                  Tap the <strong className="font-semibold">three-dot menu</strong> in the top right
-                  corner.
+                  Tap the <strong className="font-semibold">three-dot menu</strong>.
                 </li>
                 <li>
                   Tap <strong className="font-semibold">Install app</strong> or{' '}

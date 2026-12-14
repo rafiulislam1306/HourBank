@@ -65,7 +65,7 @@ export function NextMoveCard() {
             {move.microGoal ? (
               <>
                 {' '}
-                Next tiny step: <span className="text-[#1B1A17] dark:text-[#ECE9E1]">{move.microGoal}</span>
+                <span className="text-[#1B1A17] dark:text-[#ECE9E1]">→ {move.microGoal}</span>
               </>
             ) : null}
           </p>

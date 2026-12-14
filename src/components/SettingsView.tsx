@@ -109,18 +109,18 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       pushToast(
-        `Backup downloaded — ${banks.length} banks and ${sessions.length} sessions. Keep it somewhere safe.`,
+        `Backup downloaded — ${banks.length} banks, ${sessions.length} sessions.`,
         'success',
       );
     } catch {
-      pushToast('Backup download failed in this browser. Nothing was changed.', 'error');
+      pushToast('Backup failed. Nothing changed.', 'error');
     }
   };
 
   const handleImportFile = async (file: File | undefined) => {
     if (!file) return;
     if (file.size > MAX_BACKUP_BYTES) {
-      pushToast('That file is too large to be an HourBank backup (25 MB limit). Nothing was imported.', 'error');
+      pushToast('File too large for a backup (25 MB max). Nothing imported.', 'error');
       return;
     }
     try {
@@ -131,7 +131,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
       }
       setPendingBackup(result.backup);
     } catch {
-      pushToast('That file could not be read. Nothing was imported.', 'error');
+      pushToast('Could not read that file. Nothing imported.', 'error');
     }
   };
 
@@ -204,24 +204,11 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
 
   return (
     <div className="hb-settings max-w-3xl mx-auto space-y-6">
-      <div className="space-y-1">
-        <h1 className="hb-page-title">Settings</h1>
-        <p className="hb-page-sub">
-          Timers, appearance, backup, and cloud sync.
-        </p>
-      </div>
+      <h1 className="hb-page-title">Settings</h1>
 
       {/* Timer &amp; weekly rhythm */}
       <StudioCard className="p-5 sm:p-6 space-y-5">
-        <div className="space-y-0.5">
-          <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-            Timer &amp; weekly rhythm
-          </h2>
-          <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-            Values save automatically when you finish editing and apply to new sessions without
-            disturbing a running timer.
-          </p>
-        </div>
+        <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">Timer</h2>
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-4 sm:gap-4 items-start">
@@ -230,10 +217,11 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 htmlFor="pref-starter"
                 className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294] leading-snug"
               >
-                Starter Block (min)
+                Starter
               </label>
               <GlassInput
                 id="pref-starter"
+                aria-label="Starter minutes"
                 size="md"
                 material="tinted"
                 type="number"
@@ -247,9 +235,6 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
                 inputClassName="font-display tabular-nums"
               />
-              <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-                Low-friction comeback floor
-              </p>
             </div>
 
             <div className="space-y-1.5">
@@ -257,10 +242,11 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 htmlFor="pref-weekly-days"
                 className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294] leading-snug"
               >
-                Weekly Rhythm (days)
+                Active days
               </label>
               <GlassInput
                 id="pref-weekly-days"
+                aria-label="Active days per week"
                 size="md"
                 material="tinted"
                 type="number"
@@ -276,8 +262,8 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               />
               <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
                 {7 - preferences.weeklyTargetDays > 0
-                  ? `${7 - preferences.weeklyTargetDays} guilt-free buffer day${7 - preferences.weeklyTargetDays === 1 ? '' : 's'}/wk`
-                  : 'Daily rhythm (0 buffer days)'}
+                  ? `${7 - preferences.weeklyTargetDays} buffer days`
+                  : 'no buffer days'}
               </p>
             </div>
 
@@ -286,10 +272,11 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 htmlFor="pref-pomo-cycles"
                 className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294] leading-snug"
               >
-                Long Break After
+                Long break after
               </label>
               <GlassInput
                 id="pref-pomo-cycles"
+                aria-label="Focus blocks before long break"
                 size="md"
                 material="tinted"
                 type="number"
@@ -305,19 +292,17 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
                 inputClassName="font-display tabular-nums"
               />
-              <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-                Focus blocks before long break
-              </p>
             </div>
             <div className="space-y-1.5">
               <label
                 htmlFor="pref-pomo-focus"
                 className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
-                Pomodoro Focus (min)
+                Focus
               </label>
               <GlassInput
                 id="pref-pomo-focus"
+                aria-label="Pomodoro focus minutes"
                 size="md"
                 material="tinted"
                 type="number"
@@ -340,10 +325,11 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 htmlFor="pref-pomo-short"
                 className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
-                Short Break (min)
+                Short break
               </label>
               <GlassInput
                 id="pref-pomo-short"
+                aria-label="Short break minutes"
                 size="md"
                 material="tinted"
                 type="number"
@@ -366,10 +352,11 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
                 htmlFor="pref-pomo-long"
                 className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
-                Long Break (min)
+                Long break
               </label>
               <GlassInput
                 id="pref-pomo-long"
+                aria-label="Long break minutes"
                 size="md"
                 material="tinted"
                 type="number"
@@ -393,14 +380,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
       {/* Appearance & Audio */}
       <StudioCard className="p-5 sm:p-6 divide-y divide-black/[0.08] dark:divide-white/[0.1]">
         <div className="pb-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-0.5">
-            <h2 className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-              Appearance
-            </h2>
-            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-              Choose light or dark appearance.
-            </p>
-          </div>
+          <h2 className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">Appearance</h2>
           <GlassTabs
             key={preferences.theme}
             size="md"
@@ -420,8 +400,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             <Switch
               checked={preferences.soundEnabled}
               onChange={(checked) => void updatePreferences({ soundEnabled: checked })}
-              label="Completion Chime & Vibration"
-              description="Play a gentle chime (and subtle mobile vibration) when a starter or Pomodoro block completes."
+              label="Chime & vibration"
               labelSide="left"
               size="md"
               theme={preferences.theme}
@@ -437,7 +416,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               onClick={() => playStudioChime()}
               className={SECONDARY_GLASS_BTN}
             >
-              Preview Chime
+              Preview
             </GlassButton>
           </div>
         </div>
@@ -448,11 +427,9 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               checked={wakeLockSupported && deviceAlerts.keepScreenAwake}
               onChange={(checked) => void updateDeviceAlerts({ keepScreenAwake: checked })}
               disabled={!wakeLockSupported}
-              label="Keep Screen Awake"
+              label="Keep screen awake"
               description={
-                wakeLockSupported
-                  ? 'Prevent your phone screen from sleeping while a focus timer is running. Releases automatically when paused.'
-                  : 'Your browser does not support Screen Wake Lock; timers still track real clock time accurately.'
+                wakeLockSupported ? undefined : 'Not supported in this browser.'
               }
               labelSide="left"
               size="md"
@@ -470,13 +447,13 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               disabled={
                 notificationPermission === 'unsupported' || notificationPermission === 'denied'
               }
-              label="Timer Notifications"
+              label="Timer notifications"
               description={
                 notificationPermission === 'unsupported'
-                  ? 'Notifications are not supported in this browser.'
+                  ? 'Not supported in this browser.'
                   : notificationPermission === 'denied'
-                    ? 'Blocked in browser site settings — allow notifications for HourBank in your browser address bar to enable.'
-                    : 'Show a device notification when a starter or Pomodoro countdown completes.'
+                    ? 'Blocked — allow notifications in browser site settings.'
+                    : undefined
               }
               labelSide="left"
               size="md"
@@ -484,11 +461,6 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               color={preferences.theme === 'dark' ? '#63B995' : '#1C5A45'}
             />
           </div>
-          {notificationPermission === 'denied' ? (
-            <p className="text-xs font-medium text-[#9A6A1F] dark:text-[#D9A441]">
-              Blocked by browser permissions
-            </p>
-          ) : null}
         </div>
       </StudioCard>
 
@@ -499,17 +471,17 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             <div className="flex items-center gap-2">
               <Cloud className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995]" />
               <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                Cloud Sync &amp; Data
+                Cloud sync
               </h2>
             </div>
             <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
               {isCloudMode
                 ? pendingCloudWrites > 0
-                  ? `Signed in as ${user?.email ?? 'your Google account'}. ${pendingCloudWrites} change${pendingCloudWrites === 1 ? ' is' : 's are'} queued on this device and will sync automatically when reconnected — nothing is lost.`
-                  : `Synced to your Google account (${user?.email ?? 'Signed in'}). Offline sessions queue locally and sync automatically when reconnected.`
+                  ? `${user?.email ?? 'Signed in'} · ${pendingCloudWrites} change${pendingCloudWrites === 1 ? '' : 's'} queued here, syncing when reconnected.`
+                  : `Synced · ${user?.email ?? 'Signed in'}`
                 : user
-                  ? `Signed in as ${user.email ?? 'your Google account'}, but the email is not verified yet, so cloud sync is off and this workspace is saving locally in this browser. Verify the email, then sign in again to sync.`
-                  : 'Currently saving locally in this browser. Sign in with Google to sync across devices with automatic offline queueing.'}
+                  ? `Signed in as ${user.email ?? 'your Google account'}, email not verified — saving on this device. Verify, then sign in again to sync.`
+                  : 'Saving on this device. Sign in to sync across devices.'}
             </p>
           </div>
 
@@ -541,10 +513,9 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
         {hasLocalDataToImport ? (
           <div className="p-4 rounded-xl bg-[#F6F5F1]/90 dark:bg-[#121110]/90 border border-[#E2DFD4]/90 dark:border-[#2C2A24]/90 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs leading-relaxed text-[#1B1A17] dark:text-[#ECE9E1]">
-              {localImportMissing.total} local record{localImportMissing.total === 1 ? ' is' : 's are'}{' '}
-              not in your cloud account yet ({localImportMissing.banks.length} banks,{' '}
-              {localImportMissing.sessions.length} sessions). Importing is safe to retry — it only
-              adds what is missing and never duplicates.
+              {localImportMissing.total} local record{localImportMissing.total === 1 ? '' : 's'} not
+              in your account yet ({localImportMissing.banks.length} banks,{' '}
+              {localImportMissing.sessions.length} sessions). Import adds only what's missing.
             </p>
             <GlassButton
               size="sm"
@@ -555,7 +526,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               onClick={() => void importLocalToCloud()}
               className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
             >
-              {isImportingLocalData ? 'Importing…' : 'Continue Import'}
+              {isImportingLocalData ? 'Importing…' : 'Import'}
             </GlassButton>
           </div>
         ) : null}
@@ -570,10 +541,8 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               </h3>
             </div>
             <p className="text-xs leading-relaxed text-[#5E5A4F] dark:text-[#A8A294]">
-              Download a portable JSON backup of your {banks.length} Mastery Banks and{' '}
-              {sessions.length} sessions, or restore one here. Backups contain your banks,
-              sessions, and preferences — never passwords or sign-in tokens. Importing shows a
-              preview first and merges by default, so existing records are never overwritten.
+              JSON backup of {banks.length} banks and {sessions.length} sessions — no passwords
+              or tokens. Import previews first; merge never overwrites.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -586,7 +555,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               onClick={exportBackup}
               className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
             >
-              Export Backup
+              Export
             </GlassButton>
             <GlassButton
               size="md"
@@ -597,7 +566,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               onClick={() => importFileRef.current?.click()}
               className={SECONDARY_GLASS_BTN}
             >
-              Import Backup
+              Import
             </GlassButton>
             <input
               ref={importFileRef}
@@ -624,7 +593,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               onClick={() => setConfirmRestoreOpen(true)}
               className={SECONDARY_GLASS_BTN}
             >
-              Restore Sample Data
+              Restore samples
             </GlassButton>
             <GlassButton
               size="md"
@@ -632,7 +601,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               onClick={() => setConfirmClearOpen(true)}
               className="bg-[#EFEDE6] dark:bg-[#23221D] text-[#B3402E] dark:text-[#E08A7A]"
             >
-              Clear Local Workspace
+              Clear workspace
             </GlassButton>
           </div>
         ) : null}
@@ -645,13 +614,9 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             <div className="flex items-center gap-2">
               <Smartphone className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995]" />
               <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                Android &amp; Offline App
+                Install app
               </h2>
             </div>
-            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-              Install HourBank to your home screen for full-screen standalone launch, touch-first
-              navigation, and offline session tracking.
-            </p>
           </div>
           <PWAInstallButton variant="settings" />
         </div>
@@ -662,12 +627,9 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               <div className="flex items-center gap-2">
                 <HelpCircle className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
                 <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                  Guide &amp; Quick Help
+                  Guide
                 </h2>
               </div>
-              <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                Quick-start steps, Mastery Bank science, mobile offline tips, and desktop shortcuts.
-              </p>
             </div>
             <GlassButton
               size="md"
@@ -677,7 +639,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               onClick={onOpenGuide}
               className={`shrink-0 whitespace-nowrap ${SECONDARY_GLASS_BTN}`}
             >
-              Open Guide
+              Open
             </GlassButton>
           </div>
         ) : null}
@@ -687,13 +649,9 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             <div className="flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
               <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                Interactive Tutorial
+                Tutorial
               </h2>
             </div>
-            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-              Revisit the 5-step first-time walkthrough covering Mastery Banks, timers, Wrap-Up, and
-              Insights.
-            </p>
           </div>
           <GlassButton
             size="md"
@@ -703,7 +661,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
             onClick={openTutorial}
             className={`shrink-0 whitespace-nowrap ${SECONDARY_GLASS_BTN}`}
           >
-            Replay Tutorial
+            Replay
           </GlassButton>
         </div>
       </StudioCard>
@@ -711,8 +669,8 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
       <ConfirmDialog
         open={confirmRestoreOpen}
         title="Restore sample data?"
-        description={`This replaces your local workspace (${banks.length} banks, ${sessions.length} sessions) with the sample Mastery Banks. Your current local data will be gone unless you export a backup first.`}
-        confirmLabel="Replace with Samples"
+        description={`Replaces your workspace (${banks.length} banks, ${sessions.length} sessions) with samples. Current data is gone unless you export first.`}
+        confirmLabel="Replace"
         destructive
         secondaryLabel="Export backup first"
         onSecondary={exportBackup}
@@ -726,8 +684,8 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
       <ConfirmDialog
         open={confirmClearOpen}
         title="Clear local workspace?"
-        description={`This permanently removes all ${banks.length} local Mastery Banks, ${categories.length} categories, and ${sessions.length} sessions from this browser. Export a backup first if you might want them back.`}
-        confirmLabel="Clear Everything"
+        description={`Permanently removes ${banks.length} banks, ${categories.length} categories, and ${sessions.length} sessions from this browser. Export first if you might want them back.`}
+        confirmLabel="Clear everything"
         destructive
         secondaryLabel="Export backup first"
         onSecondary={exportBackup}

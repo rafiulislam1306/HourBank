@@ -64,9 +64,8 @@ export function InsightsView() {
           <h1 className="hb-page-title">
             Insights
           </h1>
-          <p className="text-sm text-[#5E5A4F] dark:text-[#A8A294] max-w-md mx-auto leading-relaxed">
-            Log your first session to unlock deliberate practice stretch ratios, recovery speed,
-            weekly rhythm, and your sprint milestone ledger.
+          <p className="text-sm text-[#5E5A4F] dark:text-[#A8A294]">
+            Log a session to see your progress here.
           </p>
           <div className="flex justify-center">
             <GlassButton
@@ -77,7 +76,7 @@ export function InsightsView() {
               onClick={() => setActiveView('focus')}
               className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
             >
-              Open Focus Studio
+              Open Focus
             </GlassButton>
           </div>
         </StudioCard>
@@ -88,14 +87,7 @@ export function InsightsView() {
   return (
     <div className="max-w-5xl mx-auto space-y-5 sm:space-y-7">
       {/* Header */}
-      <div className="space-y-1">
-        <h1 className="hb-page-title">
-          Insights
-        </h1>
-        <p className="hb-page-sub">
-          Progress, practice quality, and recovery — no streak penalties.
-        </p>
-      </div>
+      <h1 className="hb-page-title">Insights</h1>
 
       <NextMoveCard />
 
@@ -107,27 +99,25 @@ export function InsightsView() {
       >
         <div className="p-4 sm:p-5 space-y-1 border-b border-r lg:border-b-0 border-black/[0.06] dark:border-white/[0.08]">
           <div className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294] whitespace-nowrap">
-            Total Banked
+            Banked
           </div>
           <div className="text-2xl font-display tabular-nums font-semibold text-[#1B1A17] dark:text-[#ECE9E1] whitespace-nowrap">
             {formatHours(totals.totalMinutes)}
           </div>
-          <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294] tabular-nums leading-snug">
-            <span className="whitespace-nowrap">{sessions.length} sessions</span>
-            <span aria-hidden="true"> · </span>
-            <span className="whitespace-nowrap">{bounceStats.activeDaysCount} active days</span>
+          <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294] tabular-nums leading-snug whitespace-nowrap">
+            {bounceStats.activeDaysCount} active days
           </div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1 border-b lg:border-b-0 lg:border-r border-black/[0.06] dark:border-white/[0.08]">
           <div className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294] whitespace-nowrap">
-            Stretch Ratio
+            Stretch
           </div>
           <div className="text-2xl font-display tabular-nums font-semibold text-[#1B1A17] dark:text-[#ECE9E1] whitespace-nowrap">
             {totals.stretchPct}%
           </div>
           <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294] tabular-nums leading-snug whitespace-nowrap">
-            <span className="font-display">{formatHours(totals.stretchMinutes)}</span> stretch
+            <span className="font-display">{formatHours(totals.stretchMinutes)}</span>
           </div>
         </div>
 
@@ -139,14 +129,14 @@ export function InsightsView() {
           <div className="text-2xl font-display tabular-nums font-semibold text-[#1B1A17] dark:text-[#ECE9E1] whitespace-nowrap">
             {bounceStats.bounceBackCount}
           </div>
-          <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-snug">
-            Returns after 2+ missed days
+          <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-snug whitespace-nowrap">
+            returns after gaps
           </div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294] whitespace-nowrap">
-            Recovery Speed
+            Recovery
           </div>
           <div className="text-2xl font-display tabular-nums font-semibold text-[#1B1A17] dark:text-[#ECE9E1] whitespace-nowrap">
             {bounceStats.medianRecoveryDays !== null
@@ -157,10 +147,10 @@ export function InsightsView() {
           </div>
           <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294] tabular-nums leading-snug">
             {bounceStats.averageRecoveryDays !== null
-              ? `Avg ${bounceStats.averageRecoveryDays}d off before returning`
+              ? `avg gap ${bounceStats.averageRecoveryDays}d`
               : bounceStats.activeDaysCount >= 2 && bounceStats.pauseCount === 0
-                ? 'Zero missed days so far'
-                : 'Building your rhythm'}
+                ? 'no gaps yet'
+                : 'building'}
           </div>
         </div>
       </StudioCard>
@@ -172,26 +162,16 @@ export function InsightsView() {
         className="p-5 sm:p-6 space-y-4"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
-              <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                Weekly rhythm
-              </h2>
-            </div>
-            <p className="text-[13px] leading-relaxed text-[#5E5A4F] dark:text-[#A8A294]">
-              Aiming for {weeklyRhythm.targetDays} active day
-              {weeklyRhythm.targetDays === 1 ? '' : 's'}/week with{' '}
-              {weeklyRhythm.bufferDays} guilt-free buffer day
-              {weeklyRhythm.bufferDays === 1 ? '' : 's'} built in — adjust anytime in Settings.
-            </p>
+          <div className="flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
+            <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">Week</h2>
           </div>
           <div className="flex items-baseline gap-2 font-display tabular-nums whitespace-nowrap">
             <span className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-              {weeklyRhythm.activeDaysThisWeek} active {weeklyRhythm.activeDaysThisWeek === 1 ? 'day' : 'days'}
+              {weeklyRhythm.activeDaysThisWeek} of {weeklyRhythm.targetDays} days
             </span>
             <span className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-              · {formatHours(weeklyRhythm.totalMinutesThisWeek)} this week
+              · {formatHours(weeklyRhythm.totalMinutesThisWeek)}
             </span>
           </div>
         </div>
@@ -245,16 +225,11 @@ export function InsightsView() {
         className="p-6 space-y-4"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-              Practice balance
-            </h2>
-            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-              Stretch work with feedback vs. passive tutorials and maintenance.
-            </p>
-          </div>
+          <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
+            Practice balance
+          </h2>
           <span className="text-xs font-display tabular-nums text-[#5E5A4F] dark:text-[#A8A294]">
-            Target guide: 70%+ Stretch
+            Goal 70%+ stretch
           </span>
         </div>
 
@@ -278,7 +253,7 @@ export function InsightsView() {
           <div className="flex items-center justify-between gap-3 text-sm sm:pr-6">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-[#2A7A5E] dark:text-[#63B995] shrink-0" />
-              <span className="font-medium text-[#1B1A17] dark:text-[#ECE9E1]">Stretch Work</span>
+              <span className="font-medium text-[#1B1A17] dark:text-[#ECE9E1]">Stretch</span>
             </div>
             <span className="font-display tabular-nums text-[#1B1A17] dark:text-[#ECE9E1] shrink-0">
               {formatHours(totals.stretchMinutes)}{' '}
@@ -291,9 +266,7 @@ export function InsightsView() {
           <div className="flex items-center justify-between gap-3 text-sm sm:pl-6">
             <div className="flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-[#9A6A1F] dark:text-[#D9A441] shrink-0" />
-              <span className="font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
-                Passive / Maintenance
-              </span>
+              <span className="font-medium text-[#1B1A17] dark:text-[#ECE9E1]">Passive</span>
             </div>
             <span className="font-display tabular-nums text-[#1B1A17] dark:text-[#ECE9E1] shrink-0">
               {formatHours(totals.passiveMinutes)}{' '}
@@ -312,19 +285,10 @@ export function InsightsView() {
           aria-label="Active banks pace and projections"
           className="lg:col-span-7 p-6 space-y-5"
         >
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-              Active Banks &amp; Rolling Pace
-            </h2>
-            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-              Estimated finish dates use your rolling 30-day pace and hide gently when paused.
-            </p>
-          </div>
+          <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">Banks</h2>
 
           {activeBankMetrics.length === 0 ? (
-            <p className="text-sm text-[#5E5A4F] dark:text-[#A8A294] py-4">
-              No active Mastery Banks yet.
-            </p>
+            <p className="text-sm text-[#5E5A4F] dark:text-[#A8A294] py-4">No active banks.</p>
           ) : (
             <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
               {activeBankMetrics.map(({ bank, metrics }) => {
@@ -353,25 +317,19 @@ export function InsightsView() {
                     <SprintBar sprints={metrics.sprints} color={bank.color} compact />
 
                     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[#5E5A4F] dark:text-[#A8A294] tabular-nums">
-                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                        <span className="text-[#2A7A5E] dark:text-[#63B995] font-medium font-display">
-                          {metrics.stretchRatioPercent}% stretch
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-display">
-                          {metrics.completedSprints}/{metrics.sprints.length} sprints
-                        </span>
+                      <span className="font-display whitespace-nowrap">
+                        {metrics.completedSprints}/{metrics.sprints.length} sprints
                       </span>
 
                       <span className="font-display whitespace-nowrap">
                         {metrics.smallArea.mode === 'completed'
-                          ? 'Bank completed'
+                          ? 'Complete'
                           : metrics.estimatedFinishDate
                             ? `${weeklyPaceText} · Est. ${metrics.estimatedFinishDate.toLocaleDateString(
                                 undefined,
                                 { month: 'short', day: 'numeric', year: 'numeric' },
                               )}`
-                            : 'Ready whenever you return'}
+                            : 'Paused'}
                       </span>
                     </div>
                   </li>
@@ -387,23 +345,15 @@ export function InsightsView() {
           aria-label="Milestone ledger"
           className="lg:col-span-5 p-6 space-y-4"
         >
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-              Milestone Ledger
-            </h2>
-            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-              Permanent record of every completed sprint block.
-            </p>
-          </div>
+          <h2 className="text-base font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
+            Milestones
+          </h2>
 
           {milestones.length === 0 ? (
             <div className="py-6 text-center space-y-1.5">
               <Award className="w-6 h-6 mx-auto text-[#736E60]" />
-              <p className="text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
-                First sprint milestone ahead
-              </p>
-              <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-                Each completed sprint milestone is permanently etched here.
+              <p className="text-sm text-[#5E5A4F] dark:text-[#A8A294]">
+                First sprint ahead.
               </p>
             </div>
           ) : (
@@ -423,12 +373,12 @@ export function InsightsView() {
                     </div>
                     <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294] pl-4 mt-0.5 leading-snug">
                       <span className="whitespace-nowrap">
-                        Sprint {ev.sprintNumber} ({ev.milestoneHours}h mark)
+                        Sprint {ev.sprintNumber} · {ev.milestoneHours}h
                       </span>
                       {ev.isFullBankComplete ? (
                         <span className="text-[#2A7A5E] dark:text-[#63B995] font-medium whitespace-nowrap">
                           {' '}
-                          · Bank Complete
+                          · Complete
                         </span>
                       ) : null}
                     </div>

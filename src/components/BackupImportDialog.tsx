@@ -16,7 +16,7 @@ export interface BackupImportDialogProps {
 }
 
 function countLine(counts: { categories: number; banks: number; sessions: number }): string {
-  return `${counts.banks} Mastery Bank${counts.banks === 1 ? '' : 's'} · ${counts.sessions} session${counts.sessions === 1 ? '' : 's'} · ${counts.categories} categor${counts.categories === 1 ? 'y' : 'ies'}`;
+  return `${counts.banks} bank${counts.banks === 1 ? '' : 's'} · ${counts.sessions} session${counts.sessions === 1 ? '' : 's'} · ${counts.categories} categor${counts.categories === 1 ? 'y' : 'ies'}`;
 }
 
 // Heavy dialog primitive loads only when an import preview is first shown.
@@ -72,10 +72,10 @@ const BackupImportDialogInner = lazy(async () => {
           }}
         >
           <GlassDialogContent className="w-[min(28rem,calc(100%-2rem))]">
-            <GlassDialogTitle>Import this backup?</GlassDialogTitle>
+            <GlassDialogTitle>Import backup?</GlassDialogTitle>
             <GlassDialogDescription>
-              Backup from {exportedLabel}: {countLine(backup.counts)}. Your current{' '}
-              {isCloudMode ? 'cloud' : 'local'} workspace has {countLine(currentCounts)}.
+              From {exportedLabel}: {countLine(backup.counts)}. Current{' '}
+              {isCloudMode ? 'cloud' : 'local'} workspace: {countLine(currentCounts)}.
             </GlassDialogDescription>
 
             <div role="radiogroup" aria-label="Import mode" className="space-y-2.5">
@@ -104,12 +104,11 @@ const BackupImportDialogInner = lazy(async () => {
                   </span>
                   <span className="mt-0.5 block text-xs leading-relaxed text-[#5E5A4F] dark:text-[#A8A294]">
                     Adds {mergePlan.added.total} missing record
-                    {mergePlan.added.total === 1 ? '' : 's'} and keeps everything you already
-                    have. Records that already exist are never overwritten
+                    {mergePlan.added.total === 1 ? '' : 's'}
                     {mergePlan.skipped.categories + mergePlan.skipped.banks + mergePlan.skipped.sessions > 0
                       ? ` (${mergePlan.skipped.categories + mergePlan.skipped.banks + mergePlan.skipped.sessions} already present)`
                       : ''}
-                    . Current preferences stay as they are.
+                    . Existing records and preferences stay untouched.
                   </span>
                 </span>
               </button>
@@ -138,13 +137,12 @@ const BackupImportDialogInner = lazy(async () => {
                     Replace everything
                   </span>
                   <span className="mt-0.5 block text-xs leading-relaxed text-[#5E5A4F] dark:text-[#A8A294]">
-                    Your workspace becomes exactly this backup. This removes{' '}
-                    {replacePlan.removed.banks} bank{replacePlan.removed.banks === 1 ? '' : 's'},{' '}
-                    {replacePlan.removed.sessions} session
-                    {replacePlan.removed.sessions === 1 ? '' : 's'}, and{' '}
+                    Workspace becomes this backup. Removes {replacePlan.removed.banks} bank
+                    {replacePlan.removed.banks === 1 ? '' : 's'}, {replacePlan.removed.sessions}{' '}
+                    session{replacePlan.removed.sessions === 1 ? '' : 's'}, and{' '}
                     {replacePlan.removed.categories} categor
-                    {replacePlan.removed.categories === 1 ? 'y' : 'ies'} that are not in the
-                    backup, and applies the backup&apos;s preferences. This cannot be undone.
+                    {replacePlan.removed.categories === 1 ? 'y' : 'ies'} not in it, and applies
+                    its preferences. Cannot be undone.
                   </span>
                 </span>
               </button>
@@ -157,7 +155,7 @@ const BackupImportDialogInner = lazy(async () => {
                 disabled={busy}
                 className="mr-auto inline-flex h-11 cursor-pointer items-center justify-center rounded-[10px] px-4 text-sm font-semibold text-[#1C5A45] outline-none transition-colors hover:bg-[#E7EFEA] focus-visible:ring-2 focus-visible:ring-[#1C5A45]/50 disabled:opacity-40 dark:text-[#7CC7A6] dark:hover:bg-[#1E2E27]"
               >
-                Export current first
+                Export first
               </button>
               <GlassButton
                 size="md"
@@ -179,7 +177,7 @@ const BackupImportDialogInner = lazy(async () => {
                     : 'bg-[#1C5A45] text-white dark:bg-[#226B52]'
                 }
               >
-                {busy ? 'Importing…' : mode === 'merge' ? 'Merge Backup' : 'Replace Workspace'}
+                {busy ? 'Importing…' : mode === 'merge' ? 'Merge' : 'Replace'}
               </GlassButton>
             </GlassDialogFooter>
           </GlassDialogContent>

@@ -63,7 +63,7 @@ export function ManualSessionModal() {
   const bankSelectOptions = useMemo<GlassSelectOption[]>(() => {
     const opts: GlassSelectOption[] = [];
     const seen = new Set<string>();
-    const renderBankOption = (b: (typeof availableBanks)[number], groupName: string) => (
+    const renderBankOption = (b: (typeof availableBanks)[number]) => (
       <span className="inline-flex items-center min-w-0">
         <span
           aria-hidden="true"
@@ -71,10 +71,6 @@ export function ManualSessionModal() {
           style={{ backgroundColor: b.color }}
         />
         <span className="truncate">{b.name}</span>
-        <span className="text-xs opacity-55 shrink-0 font-display whitespace-pre">
-          {' · '}
-          {groupName} · {Math.round(b.targetTotalMinutes / 60)}h
-        </span>
       </span>
     );
     for (const cat of categories) {
@@ -83,7 +79,7 @@ export function ManualSessionModal() {
         seen.add(b.id);
         opts.push({
           value: b.id,
-          label: renderBankOption(b, cat.name),
+          label: renderBankOption(b),
         });
       }
     }
@@ -91,7 +87,7 @@ export function ManualSessionModal() {
       if (!seen.has(b.id)) {
         opts.push({
           value: b.id,
-          label: renderBankOption(b, 'Uncategorized'),
+          label: renderBankOption(b),
         });
       }
     }
@@ -100,7 +96,7 @@ export function ManualSessionModal() {
 
   const modeSelectOptions = useMemo<GlassSelectOption[]>(
     () => [
-      { value: 'manual', label: 'Manual Entry' },
+      { value: 'manual', label: 'Manual' },
       { value: 'starter15', label: `${preferences.starterMinutes}m Starter` },
       { value: 'stopwatch', label: 'Stopwatch' },
       { value: 'pomodoro', label: 'Pomodoro' },
@@ -177,7 +173,7 @@ export function ManualSessionModal() {
     const h = parseInt(durationHours || '0', 10);
     const m = parseInt(durationMinutes || '0', 10);
     if (Number.isNaN(h) || Number.isNaN(m) || h < 0 || m < 0) {
-      setError('Duration must be a positive number of hours and minutes.');
+      setError('Duration must be positive.');
       return;
     }
     const durationSeconds = (h * 60 + m) * 60;
@@ -250,7 +246,7 @@ export function ManualSessionModal() {
       >
         <div className="flex items-center justify-between gap-4">
           <GlassDialogTitle className="!text-lg">
-            {manualModalSession ? 'Edit Logged Session' : 'Log Time Manually'}
+            {manualModalSession ? 'Edit session' : 'Log time'}
           </GlassDialogTitle>
           <GlassButton
             size="sm"
@@ -274,10 +270,10 @@ export function ManualSessionModal() {
             ) : null}
 
             <GlassSelect
-              label={<span className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">Mastery Bank</span>}
+              label={<span className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">Bank</span>}
               value={projectId || null}
               options={bankSelectOptions}
-              placeholder="Select a Mastery Bank..."
+              placeholder="Select bank"
               onValueChange={(nextId) => {
                 if (!nextId) return;
                 setProjectId(nextId);
@@ -318,7 +314,7 @@ export function ManualSessionModal() {
                   htmlFor="manual-start"
                   className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
-                  Start Time
+                  Start
                 </label>
                 <GlassInput
                   id="manual-start"
@@ -341,7 +337,7 @@ export function ManualSessionModal() {
                   htmlFor="manual-end"
                   className="flex items-center justify-between text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
-                  <span>End Time</span>
+                  <span>End</span>
                   {crossesMidnight ? (
                     <span className="text-xs font-medium text-[#1C5A45] dark:text-[#63B995]">
                       Next day
@@ -372,7 +368,7 @@ export function ManualSessionModal() {
                   htmlFor="manual-hours"
                   className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
-                  Duration Hours
+                  Hours
                 </label>
                 <GlassInput
                   id="manual-hours"
@@ -397,7 +393,7 @@ export function ManualSessionModal() {
                   htmlFor="manual-minutes"
                   className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
-                  Duration Minutes
+                  Minutes
                 </label>
                 <GlassInput
                   id="manual-minutes"
@@ -422,7 +418,7 @@ export function ManualSessionModal() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <span className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">
-                  Practice Quality
+                  Quality
                 </span>
                 <GlassTabs
                   key={preferences.theme}
@@ -433,14 +429,14 @@ export function ManualSessionModal() {
                   highlightClassName="bg-white dark:bg-[#2C2A24]"
                   className="w-full [&_[role=radio]]:flex-1"
                   options={[
-                    { value: 'stretch', label: 'Stretch Work' },
+                    { value: 'stretch', label: 'Stretch' },
                     { value: 'passive', label: 'Passive' },
                   ]}
                 />
               </div>
 
               <GlassSelect
-                label={<span className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">Tracking Mode</span>}
+                label={<span className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">Mode</span>}
                 value={mode}
                 options={modeSelectOptions}
                 onValueChange={(val) => {
@@ -455,7 +451,7 @@ export function ManualSessionModal() {
                 htmlFor="manual-microgoal"
                 className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
-                Session Micro-Goal (optional)
+                Goal (optional)
               </label>
               <GlassInput
                 id="manual-microgoal"
@@ -466,7 +462,6 @@ export function ManualSessionModal() {
                 value={microGoal}
                 onValueChange={setMicroGoal}
                 clearLabel="Clear session micro-goal"
-                placeholder="Specific milestone tackled in this session"
                 className="!w-full bg-white dark:bg-[#1B1A17] text-[#1B1A17] dark:text-[#ECE9E1]"
               />
             </div>
@@ -476,7 +471,7 @@ export function ManualSessionModal() {
                 htmlFor="manual-note"
                 className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
-                Notes (optional)
+                Note (optional)
               </label>
               <textarea
                 id="manual-note"
@@ -484,7 +479,6 @@ export function ManualSessionModal() {
                 maxLength={LIMITS.NOTE_MAX}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Key takeaways, breakthroughs, or context"
                 className="w-full px-4 py-2.5 text-sm rounded-[10px] bg-white dark:bg-[#1B1A17] border border-black/10 dark:border-white/15 text-[#1B1A17] dark:text-[#ECE9E1] placeholder:text-[#736E60] focus:outline-none focus:border-[#1C5A45] dark:focus:border-[#63B995] resize-none transition-colors"
               />
             </div>
@@ -495,7 +489,7 @@ export function ManualSessionModal() {
                   htmlFor="manual-next-step"
                   className="flex items-center justify-between text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
-                  <span>Next Tiny Step for future you (optional)</span>
+                  <span>Next step (optional)</span>
                   <span className="font-display tabular-nums text-xs">
                     {nextTinyStep.length}/{LIMITS.NEXT_TINY_STEP_MAX}
                   </span>
@@ -509,7 +503,6 @@ export function ManualSessionModal() {
                   value={nextTinyStep}
                   onValueChange={setNextTinyStep}
                   clearLabel="Clear next tiny step"
-                  placeholder="Concrete 2-minute starting action for your next session"
                   className="!w-full bg-white dark:bg-[#1B1A17] text-[#1B1A17] dark:text-[#ECE9E1]"
                 />
               </div>
@@ -526,7 +519,7 @@ export function ManualSessionModal() {
             disabled={saving}
             className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C5A45] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 bg-[#1C5A45] hover:bg-[#164A39] dark:bg-[#226B52] dark:hover:bg-[#2A7A5E] text-white"
           >
-            {saving ? 'Saving...' : manualModalSession ? 'Save Changes' : 'Save Entry'}
+            {saving ? 'Saving…' : 'Save'}
           </button>
         </GlassDialogFooter>
       </GlassDialogContent>

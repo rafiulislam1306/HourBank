@@ -42,7 +42,6 @@ import {
   GlassDialog,
   GlassDialogClose,
   GlassDialogContent,
-  GlassDialogDescription,
   GlassDialogFooter,
   GlassDialogTitle,
 } from '@/components/ui/glass/GlassDialog';
@@ -68,15 +67,15 @@ const GOAL_BLUEPRINTS: GoalBlueprint[] = [
   {
     id: 'new_skill',
     title: 'New Skill',
-    subtitle: 'Beat the beginner wall',
+    subtitle: 'Past the beginner wall',
     kind: 'skill',
     targetHours: 20,
     sprintHours: 5,
     sessionSweetSpot: '30–45m',
     avgSessionMinutes: 45,
-    rationale: 'Crosses the awkward beginner wall fast, with a 5h milestone win every ~2 weeks.',
-    namePlaceholder: 'e.g., Piano Improvisation, Spanish Reading, Rust',
-    sampleTinyStep: 'Do 15m of hands-on practice on one core drill',
+    rationale: 'A 5h win every ~2 weeks.',
+    namePlaceholder: 'e.g. Piano, Spanish, Rust',
+    sampleTinyStep: '15m on one core drill',
   },
   {
     id: 'client_outreach',
@@ -87,9 +86,9 @@ const GOAL_BLUEPRINTS: GoalBlueprint[] = [
     sprintHours: 5,
     sessionSweetSpot: '30–45m',
     avgSessionMinutes: 35,
-    rationale: 'Short blocks prevent rejection fatigue; 20h equals ~60–100 tailored pitches.',
-    namePlaceholder: 'e.g., Freelance Design Outreach, Agency Cold Pitches',
-    sampleTinyStep: 'Find 5 ideal prospects or send 2 personalized messages',
+    rationale: 'Short blocks, less rejection fatigue.',
+    namePlaceholder: 'e.g. Freelance outreach',
+    sampleTinyStep: 'Send 2 personalized messages',
   },
   {
     id: 'project_mvp',
@@ -100,9 +99,9 @@ const GOAL_BLUEPRINTS: GoalBlueprint[] = [
     sprintHours: 5,
     sessionSweetSpot: '45–60m',
     avgSessionMinutes: 50,
-    rationale: 'Small enough to finish v1; each 5h sprint ships one concrete piece.',
-    namePlaceholder: 'e.g., Portfolio Site v1, SaaS Prototype, Course Draft',
-    sampleTinyStep: 'Build the smallest working skeleton before polishing',
+    rationale: 'Each 5h sprint ships one piece.',
+    namePlaceholder: 'e.g. Portfolio v1',
+    sampleTinyStep: 'Build the smallest skeleton',
   },
   {
     id: 'deep_craft',
@@ -113,9 +112,9 @@ const GOAL_BLUEPRINTS: GoalBlueprint[] = [
     sprintHours: 10,
     sessionSweetSpot: '45–60m',
     avgSessionMinutes: 55,
-    rationale: 'Best once you pass the basics and want steady 10h mastery checkpoints.',
-    namePlaceholder: 'e.g., Advanced TypeScript, Watercolor Landscapes',
-    sampleTinyStep: 'Pick one weak sub-skill and drill it for 15m',
+    rationale: 'Steady 10h checkpoints past the basics.',
+    namePlaceholder: 'e.g. Advanced TypeScript',
+    sampleTinyStep: 'Drill one weak sub-skill, 15m',
   },
 ];
 
@@ -198,7 +197,7 @@ export function MasteryBanksView() {
 
   const categoryFilterSelectOptions = useMemo<GlassSelectOption[]>(
     () => [
-      { value: 'all', label: 'All Categories' },
+      { value: 'all', label: 'All' },
       ...categories.map((cat) => ({
         value: cat.id,
         label: (
@@ -218,7 +217,7 @@ export function MasteryBanksView() {
 
   const categoryTabOptions = useMemo(
     () => [
-      { value: 'all', label: 'All Categories' },
+      { value: 'all', label: 'All' },
       ...categories.map((cat) => ({
         value: cat.id,
         label: (
@@ -400,14 +399,7 @@ export function MasteryBanksView() {
     <div className="max-w-5xl mx-auto space-y-5 sm:space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="hb-page-title">
-            Mastery Banks
-          </h1>
-          <p className="hb-page-sub">
-            Finite banks, broken into milestone sprints. Below halfway counts up; after, counts down.
-          </p>
-        </div>
+        <h1 className="hb-page-title">Banks</h1>
 
         <div className="flex w-full sm:w-auto items-center gap-2.5">
           <GlassButton
@@ -428,7 +420,7 @@ export function MasteryBanksView() {
             onClick={openCreateBankModal}
             className="flex-1 sm:flex-none bg-[#1C5A45] text-white dark:bg-[#226B52]"
           >
-            New Mastery Bank
+            New bank
           </GlassButton>
         </div>
       </div>
@@ -478,12 +470,7 @@ export function MasteryBanksView() {
       {visibleBanks.length === 0 ? (
         <StudioCard className="px-6 py-12 text-center space-y-3">
           <p className="text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
-            {showArchived ? 'No archived Mastery Banks' : 'No Mastery Banks in this view'}
-          </p>
-          <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] max-w-md mx-auto">
-            {showArchived
-              ? 'Completed or paused banks you archive appear here with their full history preserved.'
-              : 'Create a 20h, 30h, or 50h Mastery Bank to start accumulating deliberate hours.'}
+            {showArchived ? 'No archived banks' : 'No banks here yet'}
           </p>
           {!showArchived ? (
             <div className="flex justify-center pt-1">
@@ -495,7 +482,7 @@ export function MasteryBanksView() {
                 onClick={openCreateBankModal}
                 className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
               >
-                Create Mastery Bank
+                Create bank
               </GlassButton>
             </div>
           ) : null}
@@ -503,14 +490,12 @@ export function MasteryBanksView() {
       ) : (
         <ul className="grid grid-cols-1 gap-4">
           {visibleBanks.map(({ bank, metrics }) => {
-            const cat = categoryMap.get(bank.categoryId);
             const targetH = Math.round((bank.targetTotalMinutes / 60) * 10) / 10;
-            const sprintH = Math.round((bank.sprintSizeMinutes / 60) * 10) / 10;
 
             return (
               <li key={bank.id}>
                 <StudioCard className="p-5 sm:p-6">
-                  <article className="space-y-4">
+                  <article className="space-y-3.5">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex items-start gap-2.5">
@@ -523,19 +508,8 @@ export function MasteryBanksView() {
                           {bank.name}
                         </h2>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#5E5A4F] dark:text-[#A8A294] pl-5">
-                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                          <span>{cat?.name ?? 'Uncategorized'}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-display tabular-nums">{targetH}h</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-display tabular-nums">{sprintH}h sprints</span>
-                        </span>
-                        {metrics.sessionCount > 0 ? (
-                          <span className="text-[#2A7A5E] dark:text-[#63B995] font-medium font-display tabular-nums whitespace-nowrap">
-                            {metrics.stretchRatioPercent}% stretch
-                          </span>
-                        ) : null}
+                      <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294] pl-5 font-display tabular-nums">
+                        {targetH}h
                       </div>
                     </div>
 
@@ -554,7 +528,7 @@ export function MasteryBanksView() {
                         <span aria-hidden="true">·</span>
                         {metrics.smallArea.mode === 'completed' ? (
                           <span className="text-[#2A7A5E] dark:text-[#63B995] font-medium whitespace-nowrap">
-                            All {metrics.sprints.length} sprints complete
+                            Complete
                           </span>
                         ) : metrics.nextSprintIndex !== null && metrics.minutesToNextSprint > 0 ? (
                           <span className="whitespace-nowrap">
@@ -567,18 +541,6 @@ export function MasteryBanksView() {
                             {metrics.sprints.length}
                           </span>
                         )}
-                        {metrics.estimatedFinishDate ? (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="whitespace-nowrap">
-                              Est.{' '}
-                              {metrics.estimatedFinishDate.toLocaleDateString(undefined, {
-                                month: 'short',
-                                day: 'numeric',
-                              })}
-                            </span>
-                          </>
-                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -597,7 +559,7 @@ export function MasteryBanksView() {
                           </span>
                         </>
                       ) : (
-                        <span>No Next Tiny Step saved yet</span>
+                        <span>No next step</span>
                       )}
                     </div>
 
@@ -612,7 +574,7 @@ export function MasteryBanksView() {
                             onClick={() => void startNextRoundBank(bank.id)}
                             className="whitespace-nowrap bg-[#1C5A45] text-white dark:bg-[#226B52]"
                           >
-                            Start Next Round
+                            Next round
                           </GlassButton>
                         ) : (
                           <GlassButton
@@ -621,9 +583,10 @@ export function MasteryBanksView() {
                             icon={<Play className="fill-current" />}
                             iconPosition="start"
                             onClick={() => launchBankInFocus(bank.id, 'starter15')}
+                            aria-label={`Start ${preferences.starterMinutes}m on ${bank.name}`}
                             className="whitespace-nowrap bg-[#1C5A45] text-white dark:bg-[#226B52]"
                           >
-                            Just {preferences.starterMinutes}m
+                            {preferences.starterMinutes}m
                           </GlassButton>
                         )
                       ) : (
@@ -688,14 +651,8 @@ export function MasteryBanksView() {
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-0.5 min-w-0">
               <GlassDialogTitle className="!text-lg">
-                {editingBank ? 'Edit Mastery Bank' : 'Create Mastery Bank'}
+                {editingBank ? 'Edit bank' : 'New bank'}
               </GlassDialogTitle>
-              {!editingBank ? (
-                <GlassDialogDescription className="!mt-0 !text-xs">
-                  Pick a goal shape — we&apos;ll recommend the right target, sprints, and session
-                  rhythm.
-                </GlassDialogDescription>
-              ) : null}
             </div>
             <GlassButton
               size="sm"
@@ -722,7 +679,7 @@ export function MasteryBanksView() {
               {!editingBank ? (
                 <div className="space-y-2">
                   <span className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">
-                    What are you starting?
+                    Goal shape
                   </span>
                   <div className="grid grid-cols-2 gap-2">
                     {GOAL_BLUEPRINTS.map((bp) => {
@@ -758,12 +715,12 @@ export function MasteryBanksView() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-xs font-medium uppercase tracking-wide text-[#1C5A45] dark:text-[#63B995]">
-                      {activeBlueprint && !editingBank ? 'Recommended Timing' : 'Custom Timing'}
+                      Timing
                     </div>
                     <div className="text-sm font-semibold font-display tabular-nums mt-0.5">
                       {timingValid
-                        ? `${parsedTargetHours}h bank · ${sprintCount} × ${parsedSprintHours}h milestone${sprintCount === 1 ? '' : 's'}`
-                        : 'Set custom hour target'}
+                        ? `${parsedTargetHours}h · ${sprintCount} × ${parsedSprintHours}h sprints`
+                        : 'Set hours'}
                     </div>
                   </div>
                   <GlassButton
@@ -780,14 +737,14 @@ export function MasteryBanksView() {
                 {/* Session Guide + Estimated Pace */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div className="rounded-xl bg-white/65 dark:bg-black/20 px-3 py-2 border border-black/[0.06] dark:border-white/[0.08]">
-                    <div className="text-xs opacity-65">Session target</div>
+                    <div className="text-xs opacity-65">Sessions</div>
                     <div className="font-display tabular-nums font-medium mt-0.5">
                       {preferences.starterMinutes}m floor ·{' '}
                       {activeBlueprint?.sessionSweetSpot ?? '45–60m'} ideal
                     </div>
                   </div>
                   <div className="rounded-xl bg-white/65 dark:bg-black/20 px-3 py-2 border border-black/[0.06] dark:border-white/[0.08]">
-                    <div className="text-xs opacity-65">Estimated pace</div>
+                    <div className="text-xs opacity-65">Pace</div>
                     <div className="font-display tabular-nums font-medium mt-0.5">
                       ~{approxWeeks} wk{approxWeeks === 1 ? '' : 's'} at {preferences.weeklyTargetDays}d/wk
                       {bufferDays > 0 ? ` · ${bufferDays} rest` : ''}
@@ -798,7 +755,7 @@ export function MasteryBanksView() {
                 <p className="text-xs opacity-75 leading-relaxed">
                   {activeBlueprint
                     ? activeBlueprint.rationale
-                    : 'Progress banks permanently across sprints — stopping at your comeback floor always counts.'}
+                    : 'Progress banks permanently. Stopping at the floor counts.'}
                 </p>
 
                 {/* Collapsible Hour Presets & Custom Target */}
@@ -808,7 +765,7 @@ export function MasteryBanksView() {
                       htmlFor="bank-target-hours"
                       className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                     >
-                      Adjust Total Hour Target
+                      Total hours
                     </label>
                     <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_minmax(66px,1.2fr)] gap-1.5 sm:gap-2">
                       {HOUR_PRESETS.map((h) => (
@@ -865,7 +822,7 @@ export function MasteryBanksView() {
                   htmlFor="bank-name-input"
                   className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
-                  Project or Skill Name
+                  Name
                 </label>
                 <GlassInput
                   id="bank-name-input"
@@ -875,10 +832,10 @@ export function MasteryBanksView() {
                   maxLength={LIMITS.BANK_NAME_MAX}
                   value={bankName}
                   onValueChange={setBankName}
-                  clearLabel="Clear project or skill name"
+                  clearLabel="Clear name"
                   placeholder={
                     activeBlueprint?.namePlaceholder ??
-                    'e.g., Piano Improvisation, Client Outreach, Go API'
+                    'e.g. Piano, Outreach, Go API'
                   }
                   className="!w-full bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                 />
@@ -890,7 +847,7 @@ export function MasteryBanksView() {
                   htmlFor="bank-next-step"
                   className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                 >
-                  First Tiny Step <span className="font-normal opacity-75">(optional)</span>
+                  Next step <span className="font-normal opacity-75">(optional)</span>
                 </label>
                 <GlassInput
                   id="bank-next-step"
@@ -901,7 +858,7 @@ export function MasteryBanksView() {
                   value={bankNextStep}
                   onValueChange={setBankNextStep}
                   clearLabel="Clear first tiny step"
-                  placeholder="A 2-minute entry point so starting feels effortless"
+                  placeholder="A 2-minute first action"
                   className="!w-full bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                 />
               </div>
@@ -920,7 +877,7 @@ export function MasteryBanksView() {
                       style={{ backgroundColor: bankColor }}
                       aria-hidden="true"
                     />
-                    <span className="text-xs font-semibold shrink-0">Customize details</span>
+                    <span className="text-xs font-semibold shrink-0">Details</span>
                     <span className="text-xs opacity-65 truncate">
                       {bankKind === 'skill' ? 'Skill' : 'Project'} ·{' '}
                       {categoryMap.get(bankCategoryId)?.name ?? 'General'} · {bankSprintHours || '5'}h
@@ -972,7 +929,7 @@ export function MasteryBanksView() {
                         htmlFor="bank-sprint-hours"
                         className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                       >
-                        Milestone Sprint Size
+                        Sprint size
                       </label>
                       <div className="grid grid-cols-4 gap-2 items-center">
                         {SPRINT_PRESETS.map((s) => {
@@ -1007,7 +964,7 @@ export function MasteryBanksView() {
                           step="1"
                           clearable={false}
                           end={<span className="text-xs font-display">h</span>}
-                          aria-label="Custom milestone sprint hours"
+                          aria-label="Custom sprint hours"
                           value={bankSprintHours}
                           onValueChange={(val) => {
                             setSelectedBlueprintId(null);
@@ -1022,7 +979,7 @@ export function MasteryBanksView() {
                     {/* Studio Ink Swatch */}
                     <div className="space-y-1.5">
                       <span className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">
-                        Studio Ink Swatch
+                        Color
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
                         {STUDIO_SWATCHES.map((swatch) => (
@@ -1057,7 +1014,7 @@ export function MasteryBanksView() {
               disabled={bankSaving}
               className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C5A45] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 bg-[#1C5A45] hover:bg-[#164A39] dark:bg-[#226B52] dark:hover:bg-[#2A7A5E] text-white"
             >
-              {bankSaving ? 'Saving...' : editingBank ? 'Save Changes' : 'Create Bank'}
+              {bankSaving ? 'Saving…' : editingBank ? 'Save' : 'Create bank'}
             </button>
           </GlassDialogFooter>
         </GlassDialogContent>
@@ -1076,7 +1033,7 @@ export function MasteryBanksView() {
           className="!w-[min(28rem,calc(100%-2rem))] !rounded-2xl !p-6"
         >
           <div className="flex items-center justify-between gap-4">
-            <GlassDialogTitle className="!text-lg">Manage Categories</GlassDialogTitle>
+            <GlassDialogTitle className="!text-lg">Categories</GlassDialogTitle>
             <GlassButton
               size="sm"
               material="tinted"
@@ -1108,7 +1065,7 @@ export function MasteryBanksView() {
                   value={catName}
                   onValueChange={setCatName}
                   clearLabel="Clear category name"
-                  placeholder="New category name..."
+                  placeholder="New category"
                   className="!w-full flex-1 bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                 />
                 <GlassButton
@@ -1194,8 +1151,8 @@ export function MasteryBanksView() {
       <ConfirmDialog
         open={Boolean(bankToDelete)}
         title={`Delete "${bankToDelete?.name ?? ''}"?`}
-        description="This deletes the Mastery Bank and all sessions logged under it. Consider archiving instead if you want to preserve your history."
-        confirmLabel="Delete Bank"
+        description="Deletes this bank and all its sessions. Archive instead to keep history."
+        confirmLabel="Delete"
         destructive
         onCancel={() => setBankToDelete(null)}
         onConfirm={() => {

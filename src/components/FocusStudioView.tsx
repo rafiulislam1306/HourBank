@@ -21,7 +21,6 @@ import {
 import {
   formatClock,
   formatDurationHuman,
-  formatHours,
   formatTimeRange,
   getElapsedMs,
 } from '../lib/timerEngine';
@@ -153,10 +152,6 @@ export function FocusStudioView() {
     () => todaySessions.reduce((sum, s) => sum + s.durationSeconds, 0),
     [todaySessions],
   );
-  const todayStretchCount = useMemo(
-    () => todaySessions.filter((s) => s.quality === 'stretch').length,
-    [todaySessions],
-  );
   const bounceStats = useMemo(
     () => computeBounceBackStats(sessions, metricsNowMs),
     [sessions, metricsNowMs],
@@ -167,19 +162,18 @@ export function FocusStudioView() {
   );
 
   const bankMap = useMemo(() => new Map(banks.map((b) => [b.id, b])), [banks]);
-  const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
   const bankSelectOptions = useMemo<GlassSelectOption[]>(() => {
     const opts: GlassSelectOption[] = [];
     const seen = new Set<string>();
-    const makeLabel = (name: string, hours: number) => `${name} · ${hours}h`;
+    const makeLabel = (name: string) => name;
     for (const cat of categories) {
       const catBanks = activeBanks.filter((b) => b.categoryId === cat.id);
       for (const b of catBanks) {
         seen.add(b.id);
         opts.push({
           value: b.id,
-          label: makeLabel(b.name, Math.round(b.targetTotalMinutes / 60)),
+          label: makeLabel(b.name),
         });
       }
     }
@@ -187,7 +181,7 @@ export function FocusStudioView() {
       if (!seen.has(b.id)) {
         opts.push({
           value: b.id,
-          label: makeLabel(b.name, Math.round(b.targetTotalMinutes / 60)),
+          label: makeLabel(b.name),
         });
       }
     }
@@ -286,23 +280,22 @@ export function FocusStudioView() {
   const primaryStartLabel = isPaused
     ? 'Resume'
     : isBreak
-      ? 'Start Break'
+      ? 'Start break'
       : timerDraft.mode === 'starter15'
-        ? `Start ${preferences.starterMinutes}m Session`
+        ? `Start ${preferences.starterMinutes}m`
         : timerDraft.mode === 'pomodoro'
-          ? 'Start Focus Block'
-          : 'Start Session';
+          ? 'Start focus'
+          : 'Start';
 
   if (activeBanks.length === 0) {
     return (
       <div className="max-w-2xl mx-auto py-12">
         <StudioCard className="px-6 py-12 text-center space-y-4">
           <h1 className="text-2xl font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-            Create your first Mastery Bank
+            Create your first bank
           </h1>
           <p className="text-sm text-[#5E5A4F] dark:text-[#A8A294] max-w-md mx-auto leading-relaxed">
-            Start with an approachable 20h, 30h, or 50h bank broken into small milestone sprints
-            (5h, 10h, or 20h). Zero streaks, zero missed-day guilt.
+            A 20h, 30h, or 50h bank in small sprints. No streaks, no guilt.
           </p>
           <div className="pt-2 flex justify-center">
             <GlassButton
@@ -313,7 +306,7 @@ export function FocusStudioView() {
               onClick={() => setActiveView('banks')}
               className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
             >
-              Create Mastery Bank
+              Create bank
             </GlassButton>
           </div>
         </StudioCard>
@@ -354,17 +347,12 @@ export function FocusStudioView() {
                 {overallMissedDays !== null ? (
                   <>
                     <span className="font-semibold">Back after {overallMissedDays} days</span> —
-                    zero catch-up owed. Just{' '}
-                    <span className="font-display font-semibold">{preferences.starterMinutes}m</span>{' '}
-                    counts as a full Bounce-Back.
+                    no catch-up owed.
                   </>
                 ) : (
                   <>
-                    <span className="font-semibold">
-                      Returning to {selectedBank?.name ?? 'this bank'} after {bankPausedDays} days
-                    </span>{' '}
-                    — zero catch-up owed. Start with just{' '}
-                    <span className="font-display font-semibold">{preferences.starterMinutes}m</span>.
+                    <span className="font-semibold">{selectedBank?.name ?? 'This bank'}</span> —
+                    back after {bankPausedDays} days. No catch-up owed.
                   </>
                 )}
               </p>
@@ -377,7 +365,7 @@ export function FocusStudioView() {
                   onClick={() => setTimerMode('starter15')}
                   className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
                 >
-                  Use {preferences.starterMinutes}m Starter
+                  Use {preferences.starterMinutes}m
                 </GlassButton>
               </div>
             ) : null}
@@ -399,7 +387,7 @@ export function FocusStudioView() {
       <StudioCard
         role="region"
         aria-label="Focus timer instrument"
-        className="p-5 sm:p-8 space-y-5 sm:space-y-6"
+        className="p-5 sm:p-8 space-y-4 sm:space-y-5"
       >
         {/* Top Row: Mode Switch + Mode Context */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
@@ -414,39 +402,31 @@ export function FocusStudioView() {
             className="w-full sm:w-auto [&_[role=radio]]:flex-1 sm:[&_[role=radio]]:flex-none [&_[role=radio]]:px-1.5 sm:[&_[role=radio]]:px-3.5 [&_[role=radio]]:text-[13px] sm:[&_[role=radio]]:text-sm"
           />
 
-          <div className="text-[13px] text-[#5E5A4F] dark:text-[#A8A294] tabular-nums text-center sm:text-right leading-relaxed">
-            {timerDraft.mode === 'pomodoro' ? (
-              <span>
-                {isIdle && timerDraft.phase === 'focus'
-                  ? `${preferences.pomodoroFocusMinutes}m focus · ${preferences.pomodoroShortBreakMinutes}m break · ${preferences.pomodoroCyclesBeforeLongBreak} cycles`
-                  : timerDraft.phase === 'focus'
-                    ? `Focus · Cycle ${timerDraft.cycleCount} of ${preferences.pomodoroCyclesBeforeLongBreak}`
-                    : timerDraft.phase === 'long_break'
-                      ? `Long Break · ${preferences.pomodoroLongBreakMinutes}m recharge`
-                      : `Short Break · ${preferences.pomodoroShortBreakMinutes}m step away`}
-              </span>
-            ) : timerDraft.mode === 'starter15' ? (
-              <span>Comeback floor · {preferences.starterMinutes}m is a full win</span>
-            ) : (
-              <span>Open-ended · 45–60m deep-focus sweet spot</span>
-            )}
-          </div>
+          {timerDraft.mode === 'pomodoro' ? (
+            <div className="text-[13px] text-[#5E5A4F] dark:text-[#A8A294] tabular-nums text-center sm:text-right leading-relaxed">
+              {isIdle && timerDraft.phase === 'focus'
+                ? `${preferences.pomodoroFocusMinutes}m focus · ${preferences.pomodoroShortBreakMinutes}m break · ${preferences.pomodoroCyclesBeforeLongBreak} cycles`
+                : timerDraft.phase === 'focus'
+                  ? `Focus · ${timerDraft.cycleCount} of ${preferences.pomodoroCyclesBeforeLongBreak}`
+                  : timerDraft.phase === 'long_break'
+                    ? `Long break · ${preferences.pomodoroLongBreakMinutes}m`
+                    : `Short break · ${preferences.pomodoroShortBreakMinutes}m`}
+            </div>
+          ) : null}
         </div>
 
         {/* Selector + Next Tiny Step + Micro-Goal */}
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-stretch">
           <div className="contents lg:block lg:col-span-7 lg:space-y-4">
             <GlassSelect
-              label={
-                <span className="text-[13px] font-medium text-[#5E5A4F] dark:text-[#A8A294]">Mastery Bank</span>
-              }
+              label={<span className="sr-only">Mastery Bank</span>}
               value={selectedBank?.id ?? ''}
               onValueChange={(nextId) => {
                 if (nextId) setTimerProject(nextId);
               }}
-              placeholder="Select a Mastery Bank"
+              placeholder="Select bank"
               options={bankSelectOptions}
-              className="!w-full order-1"
+              className="!w-full !gap-0 order-1"
             />
 
             {/* Zero-Friction Re-Entry: Surfaced Next Tiny Step */}
@@ -454,12 +434,9 @@ export function FocusStudioView() {
               <div className="order-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#E2DFD4] dark:border-[#2C2A24] pt-4">
                 <div className="flex items-start gap-2.5 min-w-0">
                   <CornerDownRight className="w-4 h-4 mt-0.5 shrink-0 text-[#1C5A45] dark:text-[#63B995]" />
-                  <div className="min-w-0">
-                    <div className="hb-eyebrow">Next tiny step</div>
-                    <p className="text-sm text-[#1B1A17] dark:text-[#ECE9E1] leading-snug mt-0.5">
-                      {selectedBank.nextTinyStep}
-                    </p>
-                  </div>
+                  <p className="min-w-0 text-sm text-[#1B1A17] dark:text-[#ECE9E1] leading-snug">
+                    {selectedBank.nextTinyStep}
+                  </p>
                 </div>
                 <GlassButton
                   size="sm"
@@ -470,7 +447,7 @@ export function FocusStudioView() {
                 >
                   {timerDraft.microGoal.trim() === selectedBank.nextTinyStep.trim()
                     ? 'In goal'
-                    : 'Use as goal'}
+                    : 'Use'}
                 </GlassButton>
               </div>
             ) : null}
@@ -481,7 +458,7 @@ export function FocusStudioView() {
                 htmlFor="focus-micro-goal"
                 className="block text-[13px] font-medium text-[#5E5A4F] dark:text-[#A8A294]"
               >
-                Session micro-goal <span className="font-normal text-[#736E60] dark:text-[#8A8474]">(optional)</span>
+                Goal <span className="font-normal text-[#736E60] dark:text-[#8A8474]">(optional)</span>
               </label>
               <GlassInput
                 id="focus-micro-goal"
@@ -496,8 +473,8 @@ export function FocusStudioView() {
                     handleStart();
                   }
                 }}
-                placeholder="What will you focus on right now?"
-                clearLabel="Clear micro-goal"
+                placeholder="One focus…"
+                clearLabel="Clear goal"
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
               />
             </div>
@@ -511,18 +488,6 @@ export function FocusStudioView() {
                 starterMinutes={preferences.starterMinutes}
                 isBreak={isBreak}
               />
-              {selectedBankMetrics ? (
-                <p className="mt-2.5 text-xs text-[#5E5A4F] dark:text-[#A8A294] tabular-nums flex flex-wrap items-center justify-center lg:justify-end gap-x-1.5 gap-y-0.5">
-                  <span className="whitespace-nowrap">{selectedBankMetrics.smallArea.fullText}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="whitespace-nowrap">
-                    {selectedBankMetrics.nextSprintIndex !== null &&
-                    selectedBankMetrics.minutesToNextSprint > 0
-                      ? `${formatHours(selectedBankMetrics.minutesToNextSprint)} to Sprint ${selectedBankMetrics.nextSprintIndex}`
-                      : `${selectedBankMetrics.completedSprints} of ${selectedBankMetrics.sprints.length} sprints complete`}
-                  </span>
-                </p>
-              ) : null}
             </div>
 
             <div
@@ -571,7 +536,7 @@ export function FocusStudioView() {
                   onFocus={preloadWrapUpModal}
                   className={`whitespace-nowrap !px-3.5 sm:!px-5 !text-[14px] sm:!text-[15px] ${SECONDARY_GLASS_BTN}`}
                 >
-                  Finish &amp; Save
+                  Finish
                 </GlassButton>
               ) : null}
 
@@ -584,7 +549,7 @@ export function FocusStudioView() {
                   onClick={skipBreakPhase}
                   className={`whitespace-nowrap !px-3.5 sm:!px-5 !text-[14px] sm:!text-[15px] ${SECONDARY_GLASS_BTN}`}
                 >
-                  Skip Break
+                  Skip
                 </GlassButton>
               ) : null}
 
@@ -612,15 +577,15 @@ export function FocusStudioView() {
       >
         <div className="p-4 sm:p-5 space-y-1">
           <div className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">
-            Banked Today
+            Today
           </div>
           <div className="text-[26px] leading-8 font-display tabular-nums font-semibold tracking-[-0.02em] text-[#1B1A17] dark:text-[#ECE9E1]">
             {formatDurationHuman(todaySeconds)}
           </div>
           <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
             {todaySessions.length === 0
-              ? `No sessions yet — try a ${preferences.starterMinutes}m starter`
-              : `${todaySessions.length} session${todaySessions.length === 1 ? '' : 's'} · ${todayStretchCount} stretch`}
+              ? 'Nothing yet'
+              : `${todaySessions.length} session${todaySessions.length === 1 ? '' : 's'}`}
           </div>
         </div>
 
@@ -649,11 +614,10 @@ export function FocusStudioView() {
         <div className="p-4 sm:p-5 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-medium text-[#5E5A4F] dark:text-[#A8A294] whitespace-nowrap">
-              Weekly Rhythm
+              Week
             </span>
             <span className="font-display tabular-nums text-[#5E5A4F] dark:text-[#A8A294] whitespace-nowrap">
-              {bounceStats.bounceBackCount} bounce-back
-              {bounceStats.bounceBackCount === 1 ? '' : 's'}
+              {bounceStats.bounceBackCount} bounce-backs
             </span>
           </div>
           <div className="flex items-baseline justify-between gap-2">
@@ -661,7 +625,7 @@ export function FocusStudioView() {
               <span className="text-[26px] leading-8 font-display tabular-nums font-semibold tracking-[-0.02em] text-[#1B1A17] dark:text-[#ECE9E1]">
                 {weeklyRhythm.activeDaysThisWeek}
               </span>
-              <span className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">days this week · goal {weeklyRhythm.targetDays}</span>
+              <span className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">of {weeklyRhythm.targetDays} days</span>
             </div>
             <div
               className="flex items-center gap-1"
@@ -683,13 +647,6 @@ export function FocusStudioView() {
               ))}
             </div>
           </div>
-          <div className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-            {weeklyRhythm.metTarget
-              ? 'Weekly rhythm met · Zero streak pressure'
-              : weeklyRhythm.bufferDays > 0
-                ? `${weeklyRhythm.bufferDays} buffer day${weeklyRhythm.bufferDays === 1 ? '' : 's'} built in · Progress never resets`
-                : 'Every minute banked stays yours permanently'}
-          </div>
         </div>
       </StudioCard>
 
@@ -707,18 +664,14 @@ export function FocusStudioView() {
             onClick={() => openManualModal(null)}
             className={SECONDARY_GLASS_BTN}
           >
-            Log past block
+            Log past
           </GlassButton>
         </div>
 
         {todaySessions.length === 0 ? (
-          <StudioCard className="px-6 py-10 text-center space-y-2">
-            <p className="text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
-              A clean page for today
-            </p>
-            <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] max-w-sm mx-auto leading-relaxed">
-              Start a {preferences.starterMinutes}-minute starter block above whenever you are
-              ready. Stopping after {preferences.starterMinutes} minutes is always allowed.
+          <StudioCard className="px-6 py-8 text-center">
+            <p className="text-sm text-[#5E5A4F] dark:text-[#A8A294]">
+              Nothing logged yet — {preferences.starterMinutes}m counts.
             </p>
           </StudioCard>
         ) : (
@@ -726,16 +679,6 @@ export function FocusStudioView() {
             <ul className="rounded-[14px] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.08]">
               {todaySessions.map((sess) => {
                 const bank = bankMap.get(sess.projectId);
-                const cat = categoryMap.get(bank?.categoryId ?? sess.categoryId);
-                const modeLabel =
-                  sess.mode === 'starter15'
-                    ? `${preferences.starterMinutes}m Starter`
-                    : sess.mode === 'pomodoro'
-                      ? 'Pomodoro'
-                      : sess.mode === 'stopwatch'
-                        ? 'Stopwatch'
-                        : 'Manual';
-
                 return (
                   <li
                     key={sess.id}
@@ -758,8 +701,6 @@ export function FocusStudioView() {
                         </p>
                       ) : null}
                       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5E5A4F] dark:text-[#A8A294] pl-4">
-                        <span className="whitespace-nowrap">{cat?.name ?? 'Uncategorized'}</span>
-                        <span aria-hidden="true">·</span>
                         <span
                           className={`whitespace-nowrap ${
                             sess.quality === 'stretch'
@@ -770,11 +711,7 @@ export function FocusStudioView() {
                           {sess.quality === 'stretch' ? 'Stretch' : 'Passive'}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span className="whitespace-nowrap">{modeLabel}</span>
-                        <span aria-hidden="true" className="hidden sm:inline">
-                          ·
-                        </span>
-                        <span className="w-full sm:w-auto font-display tabular-nums whitespace-nowrap text-[#8A8474] dark:text-[#A8A294]">
+                        <span className="font-display tabular-nums whitespace-nowrap text-[#8A8474] dark:text-[#A8A294]">
                           {formatTimeRange(sess.startedAt, sess.endedAt)}
                         </span>
                       </div>
@@ -829,8 +766,8 @@ export function FocusStudioView() {
       <ConfirmDialog
         open={confirmResetElapsedSeconds !== null}
         title="Discard active timer?"
-        description={`You have ${formatDurationHuman(confirmResetElapsedSeconds ?? 1)} tracked on ${selectedBank?.name ?? 'this Mastery Bank'}. Resetting clears this time without banking it.`}
-        confirmLabel="Discard Timer"
+        description={`${formatDurationHuman(confirmResetElapsedSeconds ?? 1)} tracked on ${selectedBank?.name ?? 'this bank'}. Resetting discards it without banking.`}
+        confirmLabel="Discard"
         destructive
         onCancel={() => setConfirmResetElapsedSeconds(null)}
         onConfirm={() => {
@@ -842,8 +779,8 @@ export function FocusStudioView() {
       <ConfirmDialog
         open={Boolean(sessionToDelete)}
         title="Delete this session?"
-        description="This will remove the entry from your ledger and recalculate your Mastery Bank hours."
-        confirmLabel="Delete Session"
+        description="Removes this entry and recalculates bank hours."
+        confirmLabel="Delete"
         destructive
         onCancel={() => setSessionToDelete(null)}
         onConfirm={() => {

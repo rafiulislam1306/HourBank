@@ -40,6 +40,17 @@ function formatReadableDayHeading(dateKey: string, todayKey: string): string {
   });
 }
 
+function formatShortDayHeading(dateKey: string, todayKey: string): string {
+  if (dateKey === todayKey) return 'Today';
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(y, (m || 1) - 1, d || 1);
+  return dt.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: dt.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
+  });
+}
+
 export function TimeLogView() {
   const {
     categories,
@@ -82,7 +93,7 @@ export function TimeLogView() {
 
   const categoryOptions = useMemo<GlassSelectOption[]>(
     () => [
-      { value: 'all', label: 'All Categories' },
+      { value: 'all', label: 'Categories' },
       ...categories.map((c) => ({
         value: c.id,
         label: c.name,
@@ -100,7 +111,7 @@ export function TimeLogView() {
     const opts: GlassSelectOption[] = [
       {
         value: 'all',
-        label: categoryFilter === 'all' ? 'All Banks' : 'All in Category',
+        label: 'Banks',
       },
     ];
 
@@ -116,16 +127,16 @@ export function TimeLogView() {
 
   const qualityOptions = useMemo<GlassSelectOption[]>(
     () => [
-      { value: 'all', label: 'All Quality' },
-      { value: 'stretch', label: 'Stretch Work' },
-      { value: 'passive', label: 'Passive / Maintenance' },
+      { value: 'all', label: 'Quality' },
+      { value: 'stretch', label: 'Stretch' },
+      { value: 'passive', label: 'Passive' },
     ],
     [],
   );
 
   const modeOptions = useMemo<GlassSelectOption[]>(
     () => [
-      { value: 'all', label: 'All Modes' },
+      { value: 'all', label: 'Modes' },
       { value: 'starter15', label: `${preferences.starterMinutes}m Starter` },
       { value: 'stopwatch', label: 'Stopwatch' },
       { value: 'pomodoro', label: 'Pomodoro' },
@@ -214,12 +225,11 @@ export function TimeLogView() {
       <div className="space-y-1">
         <h1 className="hb-page-title">Time Log</h1>
         <p className="text-sm text-[#5E5A4F] dark:text-[#A8A294] tabular-nums">
-          <span>{filteredSessions.length} entries</span>
+          <span>{filteredSessions.length}</span>
           <span aria-hidden="true"> · </span>
           <span className="font-display font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
             {formatHours(summary.totalMinutes)}
           </span>
-          <span> total</span>
           <span aria-hidden="true"> · </span>
           <span className="text-[#2A7A5E] dark:text-[#63B995] font-medium">
             {summary.stretchPct}% stretch
@@ -238,7 +248,7 @@ export function TimeLogView() {
               aria-label="Search time log"
               value={searchQuery}
               onValueChange={setSearchQuery}
-              placeholder="Search banks, goals, or notes..."
+              placeholder="Search"
               clearLabel="Clear search"
               className={`!w-full ${TINTED_GLASS_INPUT}`}
             />
@@ -310,7 +320,7 @@ export function TimeLogView() {
                 setRangeFilter('all');
               }}
             >
-              Clear filters
+              Clear
             </GlassButton>
           </div>
         ) : null}
@@ -318,12 +328,9 @@ export function TimeLogView() {
 
       {/* Grouped Ledger */}
       {groupedByDate.length === 0 ? (
-        <StudioCard className="px-6 py-12 text-center space-y-3">
+        <StudioCard className="px-6 py-10 text-center space-y-3">
           <p className="text-sm font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
-            No matching sessions found
-          </p>
-          <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294]">
-            Adjust your filters above or log a new session into one of your Mastery Banks.
+            No sessions found
           </p>
           <div className="flex justify-center">
             <GlassButton
@@ -334,7 +341,7 @@ export function TimeLogView() {
               onClick={() => openManualModal(null)}
               className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
             >
-              Log First Entry
+              Log time
             </GlassButton>
           </div>
         </StudioCard>
@@ -346,11 +353,7 @@ export function TimeLogView() {
               <section key={dateKey} aria-label={formatReadableDayHeading(dateKey, todayKey)} className="space-y-2">
                 <div className="flex items-center justify-between gap-2 px-1">
                   <h2 className="text-xs font-semibold text-[#5E5A4F] dark:text-[#A8A294]">
-                    <span>{formatReadableDayHeading(dateKey, todayKey)}</span>
-                    <span className="font-normal text-[#736E60] dark:text-[#7F7A70] tabular-nums">
-                      {' '}
-                      · {daySessions.length} {daySessions.length === 1 ? 'session' : 'sessions'}
-                    </span>
+                    {formatShortDayHeading(dateKey, todayKey)}
                   </h2>
                   <span className="text-xs font-display tabular-nums font-medium text-[#1B1A17] dark:text-[#ECE9E1]">
                     {formatDurationHuman(dayTotalSec)}
@@ -361,20 +364,12 @@ export function TimeLogView() {
                   <ul className="rounded-[14px] overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                     {daySessions.map((sess) => {
                       const bank = bankMap.get(sess.projectId);
-                      const cat = categoryMap.get(bank?.categoryId ?? sess.categoryId);
-                      const modeLabel =
-                        sess.mode === 'starter15'
-                          ? `${preferences.starterMinutes}m Starter`
-                          : sess.mode === 'pomodoro'
-                            ? 'Pomodoro'
-                            : sess.mode === 'stopwatch'
-                              ? 'Stopwatch'
-                              : 'Manual';
 
                       return (
                         <li
                           key={sess.id}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 px-4 py-3.5 sm:py-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.04] transition-colors"
+                          title={sess.note || undefined}
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 px-4 py-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.04] transition-colors"
                         >
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex items-start gap-2 min-w-0">
@@ -395,8 +390,6 @@ export function TimeLogView() {
                             ) : null}
 
                             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5E5A4F] dark:text-[#A8A294] pl-4">
-                              <span className="whitespace-nowrap">{cat?.name ?? 'Uncategorized'}</span>
-                              <span aria-hidden="true">·</span>
                               <span
                                 className={`whitespace-nowrap ${
                                   sess.quality === 'stretch'
@@ -407,20 +400,10 @@ export function TimeLogView() {
                                 {sess.quality === 'stretch' ? 'Stretch' : 'Passive'}
                               </span>
                               <span aria-hidden="true">·</span>
-                              <span className="whitespace-nowrap">{modeLabel}</span>
-                              <span aria-hidden="true" className="hidden sm:inline">
-                                ·
-                              </span>
-                              <span className="w-full sm:w-auto font-display tabular-nums whitespace-nowrap text-[#8A8474] dark:text-[#A8A294]">
+                              <span className="font-display tabular-nums whitespace-nowrap text-[#8A8474] dark:text-[#A8A294]">
                                 {formatTimeRange(sess.startedAt, sess.endedAt)}
                               </span>
                             </div>
-
-                            {sess.note ? (
-                              <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] pl-4 pt-0.5 leading-relaxed">
-                                {sess.note}
-                              </p>
-                            ) : null}
                           </div>
 
                           <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 pl-4 sm:pl-0 pt-0.5 sm:pt-0">
@@ -482,10 +465,10 @@ export function TimeLogView() {
             onClick={() => setVisibleCount((c) => c + PAGE_SIZE * 2)}
             className={SECONDARY_GLASS_BTN}
           >
-            Show more sessions
+            Show more
           </GlassButton>
           <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] tabular-nums">
-            Showing {visibleSessions.length} of {filteredSessions.length}
+            {visibleSessions.length} of {filteredSessions.length}
           </p>
         </div>
       ) : null}
@@ -493,8 +476,8 @@ export function TimeLogView() {
       <ConfirmDialog
         open={Boolean(sessionToDelete)}
         title="Delete this session?"
-        description="This entry will be permanently removed from your Mastery Bank history."
-        confirmLabel="Delete Session"
+        description="Permanently removes this entry from your history."
+        confirmLabel="Delete"
         destructive
         onCancel={() => setSessionToDelete(null)}
         onConfirm={() => {

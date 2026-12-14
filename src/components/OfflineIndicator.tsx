@@ -24,9 +24,9 @@ export const OfflineIndicator: React.FC = () => {
       <span>
         {queued
           ? isOnline
-            ? `Syncing ${pendingCloudWrites} queued change${pendingCloudWrites === 1 ? '' : 's'}…`
-            : `Offline — ${pendingCloudWrites} change${pendingCloudWrites === 1 ? '' : 's'} queued safely on this device.`
-          : 'Offline — tracking locally until connection returns.'}
+            ? `Syncing ${pendingCloudWrites} change${pendingCloudWrites === 1 ? '' : 's'}…`
+            : `Offline — ${pendingCloudWrites} change${pendingCloudWrites === 1 ? '' : 's'} queued here.`
+          : 'Offline — saved on this device.'}
       </span>
     </div>
   );

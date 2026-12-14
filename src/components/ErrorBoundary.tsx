@@ -24,9 +24,9 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
 
   render() {
     if (this.state.hasError) {
-      let friendly = 'Something went wrong while syncing your studio.';
+      let friendly = 'Something went wrong.';
       if (this.state.message.includes('Missing or insufficient permissions')) {
-        friendly = 'Cloud sync permission check failed. Please sign out and sign back in, or check your connection.';
+        friendly = 'Sync permission failed. Sign out and back in, or check your connection.';
       } else if (this.state.message.includes('Quota exceeded')) {
         friendly = 'Daily cloud database quota reached. It resets at midnight Pacific time.';
       }
@@ -34,7 +34,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
         <div className="min-h-screen flex items-center justify-center bg-[#F6F5F1] dark:bg-[#121110] p-6">
           <div className="max-w-md w-full bg-white dark:bg-[#1B1A17] border border-[#E2DFD4] dark:border-[#2C2A24] rounded-xl p-6 space-y-4">
             <h1 className="text-lg font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-              Workspace Interrupted
+              Something broke
             </h1>
             <p className="text-sm text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
               {friendly}
@@ -44,7 +44,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
               onClick={() => window.location.reload()}
               className="px-4 py-2 text-sm font-medium rounded-lg bg-[#1C5A45] hover:bg-[#164A39] dark:bg-[#226B52] dark:hover:bg-[#2A7A5E] text-white transition-colors"
             >
-              Reload Studio
+              Reload
             </button>
           </div>
         </div>
