@@ -333,3 +333,49 @@ export function sanitizeActiveTimerDraft(value: unknown): ActiveTimerDraft | nul
         : null,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Missing-record computation (resumable imports)
+//
+// Both the local->cloud import and backup merge write only records whose ids
+// are absent from the target. That makes every import idempotent: a retry
+// after a partial failure writes exactly what is still missing, never
+// duplicates, and never overwrites a record that already exists (which
+// Firestore update rules would reject anyway).
+// ---------------------------------------------------------------------------
+
+export interface MissingWorkspaceRecords {
+  categories: Category[];
+  banks: MasteryBank[];
+  sessions: TimeSession[];
+  total: number;
+}
+
+export function computeMissingWorkspaceRecords(
+  source: SanitizedWorkspace,
+  target: SanitizedWorkspace,
+): MissingWorkspaceRecords {
+  const targetCategoryIds = new Set(target.categories.map((c) => c.id));
+  const targetBankIds = new Set(target.banks.map((b) => b.id));
+  const targetSessionIds = new Set(target.sessions.map((s) => s.id));
+  const categories = source.categories.filter((c) => !targetCategoryIds.has(c.id));
+  const banks = source.banks.filter((b) => !targetBankIds.has(b.id));
+  const sessions = source.sessions.filter((s) => !targetSessionIds.has(s.id));
+  return {
+    categories,
+    banks,
+    sessions,
+    total: categories.length + banks.length + sessions.length,
+  };
+}
+
+/** Small stable hash for import markers (not a security primitive). */
+export function hashRecordIds(ids: string[]): string {
+  let hash = 0x811c9dc5;
+  const joined = [...ids].sort().join('|');
+  for (let i = 0; i < joined.length; i += 1) {
+    hash ^= joined.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}

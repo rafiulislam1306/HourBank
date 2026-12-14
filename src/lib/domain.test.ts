@@ -520,3 +520,148 @@ test('persisted auth hint gates lazy Firebase loading', () => {
     false,
   );
 });
+
+import {
+  BACKUP_FORMAT,
+  BACKUP_SCHEMA_VERSION,
+  backupFilename,
+  createBackup,
+  parseBackupText,
+  planBackupImport,
+  serializeBackup,
+} from './backup';
+import { computeMissingWorkspaceRecords } from './validation';
+
+test('backup export is versioned, deterministic, and round-trips through import parsing', () => {
+  const seed = createSeedWorkspace(1700000000000);
+  const backup = createBackup(seed, DEFAULT_PREFERENCES, {
+    keepScreenAwake: true,
+    notificationsEnabled: false,
+  }, new Date('2026-12-14T10:00:00'));
+  assert.equal(backup.format, BACKUP_FORMAT);
+  assert.equal(backup.schemaVersion, BACKUP_SCHEMA_VERSION);
+  assert.equal(backupFilename(new Date(2026, 11, 14)), 'hourbank-backup-2026-12-14.json');
+  const text = serializeBackup(backup);
+  assert.ok(!/token|password|apiKey/i.test(text));
+  const parsed = parseBackupText(text);
+  assert.ok(parsed.ok);
+  assert.deepEqual(parsed.backup.counts, { categories: 3, banks: 3, sessions: 19 });
+  assert.equal(parsed.backup.exportedAt, backup.exportedAt);
+  assert.deepEqual(parsed.backup.preferences, DEFAULT_PREFERENCES);
+  // Deterministic: same input, same bytes.
+  assert.equal(serializeBackup(createBackup(seed, DEFAULT_PREFERENCES, {
+    keepScreenAwake: true,
+    notificationsEnabled: false,
+  }, new Date('2026-12-14T10:00:00'))), text);
+});
+
+test('backup parser rejects malformed, foreign, newer, and orphaned files whole', () => {
+  assert.equal(parseBackupText('not json').ok, false);
+  assert.equal(parseBackupText('{"format":"other-app","workspace":{}}').ok, false);
+  const newer = parseBackupText(JSON.stringify({
+    format: BACKUP_FORMAT,
+    schemaVersion: BACKUP_SCHEMA_VERSION + 1,
+    workspace: { categories: [], banks: [], sessions: [] },
+  }));
+  assert.equal(newer.ok, false);
+  if (!newer.ok) assert.match(newer.error, /newer format/);
+
+  const seed = createSeedWorkspace(1700000000000);
+  const orphan = parseBackupText(JSON.stringify({
+    categories: seed.categories,
+    banks: seed.banks,
+    sessions: [
+      ...seed.sessions,
+      { ...seed.sessions[0], id: 'sess_orphan', projectId: 'bank_missing' },
+    ],
+  }));
+  assert.equal(orphan.ok, false);
+  if (!orphan.ok) assert.match(orphan.error, /could not be validated/);
+
+  const duplicate = parseBackupText(JSON.stringify({
+    categories: seed.categories,
+    banks: [...seed.banks, seed.banks[0]],
+    sessions: seed.sessions,
+  }));
+  assert.equal(duplicate.ok, false);
+
+  const orphanBank = parseBackupText(JSON.stringify({
+    categories: [],
+    banks: seed.banks,
+    sessions: [],
+  }));
+  assert.equal(orphanBank.ok, false);
+  if (!orphanBank.ok) assert.match(orphanBank.error, /category that is not in the file/);
+
+  // Tolerant: a raw older workspace shape still parses.
+  const raw = parseBackupText(JSON.stringify(seed));
+  assert.ok(raw.ok);
+  assert.equal(raw.backup.schemaVersion, null);
+});
+
+test('backup merge adds only missing records and never overwrites existing ones', () => {
+  const seed = createSeedWorkspace(1700000000000);
+  const editedCurrent = {
+    ...seed,
+    banks: seed.banks.map((bank, index) =>
+      index === 0 ? { ...bank, name: 'Renamed Locally', updatedAtMs: bank.updatedAtMs + 999999 } : bank,
+    ),
+  };
+  const incoming = {
+    categories: [...seed.categories, { id: 'cat_new', name: 'New', color: '#3B5284', sortOrder: 3, createdAtMs: 1700000000000, updatedAtMs: 1700000000000 }],
+    banks: [
+      ...seed.banks,
+      {
+        id: 'bank_new', categoryId: 'cat_new', name: 'New Bank', kind: 'skill' as const,
+        color: '#3B5284', targetTotalMinutes: 1200, sprintSizeMinutes: 300,
+        nextTinyStep: 'Start', archived: false,
+        createdAtMs: 1700000000000, updatedAtMs: 1700000000000,
+      },
+    ],
+    sessions: [
+      ...seed.sessions,
+      {
+        id: 'sess_new', projectId: 'bank_new', categoryId: 'cat_wrong', mode: 'manual' as const,
+        quality: 'stretch' as const, microGoal: '', note: '',
+        startedAt: 1700000000000, endedAt: 1700003600000, durationSeconds: 3600,
+        createdAtMs: 1700003600000, updatedAtMs: 1700003600000,
+      },
+    ],
+  };
+  const plan = planBackupImport(editedCurrent, incoming, 'merge');
+  assert.deepEqual(
+    { c: plan.added.categories.length, b: plan.added.banks.length, s: plan.added.sessions.length },
+    { c: 1, b: 1, s: 1 },
+  );
+  assert.equal(plan.skipped.banks, 3);
+  // Existing (newer, renamed) record wins over the backup copy.
+  assert.equal(plan.finalWorkspace.banks.find((b) => b.id === seed.banks[0]?.id)?.name, 'Renamed Locally');
+  // Imported session category is normalized to its bank's category.
+  assert.equal(plan.finalWorkspace.sessions.find((s) => s.id === 'sess_new')?.categoryId, 'cat_new');
+  assert.deepEqual(plan.removed, { categories: 0, banks: 0, sessions: 0 });
+
+  const replace = planBackupImport(editedCurrent, seed, 'replace');
+  assert.deepEqual(replace.finalWorkspace.banks.map((b) => b.id).sort(), seed.banks.map((b) => b.id).sort());
+  assert.equal(replace.removed.banks, 0);
+
+  const replaceEmpty = planBackupImport(seed, { categories: [], banks: [], sessions: [] }, 'replace');
+  assert.deepEqual(replaceEmpty.removed, { categories: 3, banks: 3, sessions: 19 });
+});
+
+test('resumable import computes exactly the records still missing from the target', () => {
+  const seed = createSeedWorkspace(1700000000000);
+  // Simulate a partial import: categories + banks arrived, sessions did not.
+  const partialCloud = { categories: seed.categories, banks: seed.banks, sessions: [] };
+  const missing = computeMissingWorkspaceRecords(seed, partialCloud);
+  assert.equal(missing.categories.length, 0);
+  assert.equal(missing.banks.length, 0);
+  assert.equal(missing.sessions.length, 19);
+  assert.equal(missing.total, 19);
+  // Retry after completion: nothing left, so no duplicates can be written.
+  assert.equal(computeMissingWorkspaceRecords(seed, seed).total, 0);
+  // Empty cloud: everything is missing.
+  assert.equal(
+    computeMissingWorkspaceRecords(seed, { categories: [], banks: [], sessions: [] }).total,
+    25,
+  );
+});

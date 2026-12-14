@@ -26,7 +26,63 @@ export const STORAGE_KEYS = {
   ACTIVE_TIMER: 'cadence_active_timer_v1',
   DEVICE_ALERTS: 'cadence_device_alerts_v1',
   ONBOARDING_COMPLETED: 'cadence_onboarding_completed_v1',
+  CLOUD_IMPORT: 'cadence_cloud_import_v1',
 } as const;
+
+/**
+ * Marker for an in-progress local->cloud import. It records which account
+ * (hashed) and which local record set (hashed) the import belongs to, plus
+ * how much was still missing at last attempt, so a partial import keeps
+ * offering to continue instead of stranding the remaining local records.
+ * Cleared once the cloud verifiably contains every local record.
+ */
+export interface CloudImportMarker {
+  accountHash: string;
+  sourceHash: string;
+  startedAtMs: number;
+  updatedAtMs: number;
+  remaining: number;
+}
+
+export function loadCloudImportMarker(): CloudImportMarker | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CLOUD_IMPORT);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CloudImportMarker>;
+    if (
+      typeof parsed.accountHash !== 'string' ||
+      typeof parsed.sourceHash !== 'string' ||
+      typeof parsed.remaining !== 'number'
+    ) {
+      return null;
+    }
+    return {
+      accountHash: parsed.accountHash,
+      sourceHash: parsed.sourceHash,
+      startedAtMs: typeof parsed.startedAtMs === 'number' ? parsed.startedAtMs : Date.now(),
+      updatedAtMs: typeof parsed.updatedAtMs === 'number' ? parsed.updatedAtMs : Date.now(),
+      remaining: Math.max(0, Math.round(parsed.remaining)),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveCloudImportMarker(marker: CloudImportMarker): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.CLOUD_IMPORT, JSON.stringify(marker));
+  } catch {
+    // Ignore storage errors; missing-record computation still protects retries.
+  }
+}
+
+export function clearCloudImportMarker(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.CLOUD_IMPORT);
+  } catch {
+    // Ignore storage errors.
+  }
+}
 
 const KEYS = STORAGE_KEYS;
 
