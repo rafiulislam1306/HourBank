@@ -18,6 +18,7 @@ import { StudioCard } from './StudioCard';
 import { GlassButton } from '@/components/ui/glass/GlassButton';
 import { GlassTabs } from '@/components/ui/glass/GlassTabs';
 import type { AppView } from '../types/cadence';
+import { lockDocumentScroll } from '../lib/scrollLock';
 
 interface GuideDrawerProps {
   open: boolean;
@@ -111,14 +112,11 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
   }, [open]);
 
   // Lock background scroll while open (prevents scroll-chaining jank).
+  // Shared ref-counted lock: composes with dialogs opened from the guide
+  // (manual log, tutorial) and always restores the pre-lock value.
   useEffect(() => {
     if (!open) return;
-    const root = document.documentElement;
-    const prev = root.style.overflow;
-    root.style.overflow = 'hidden';
-    return () => {
-      root.style.overflow = prev;
-    };
+    return lockDocumentScroll();
   }, [open]);
 
   useEffect(() => {
