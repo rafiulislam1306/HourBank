@@ -329,12 +329,31 @@ export async function deleteDocs(paths: string[]): Promise<void> {
   }
 }
 
+export interface ExistingWorkspaceIds {
+  categoryIds: ReadonlySet<string>;
+  bankIds: ReadonlySet<string>;
+  sessionIds: ReadonlySet<string>;
+}
+
 /**
- * Import a guest workspace into the cloud account. Commits sequentially in
- * <=400-op batches (categories -> banks -> sessions) so Firestore
- * existsAfter() rules succeed and zero sessions are dropped.
+ * Write workspace records to the cloud account in <=400-op batches
+ * (categories -> banks -> sessions) so Firestore existsAfter() rules succeed.
+ *
+ * Records whose id already exists are written as rule-compliant updates
+ * (only the fields update rules allow; createdAt/ownerId untouched), new
+ * records as creates. Callers that must never overwrite (merge imports,
+ * resumable local->cloud import) pass only missing records, so every write
+ * is a create and retries are idempotent.
  */
-export async function importWorkspace(uid: string, guestData: WorkspaceSnapshot): Promise<void> {
+export async function writeWorkspace(
+  uid: string,
+  data: WorkspaceSnapshot,
+  existing: ExistingWorkspaceIds = {
+    categoryIds: new Set(),
+    bankIds: new Set(),
+    sessionIds: new Set(),
+  },
+): Promise<void> {
   const commitInChunks = async <T,>(
     items: T[],
     applyItem: (batch: ReturnType<typeof writeBatch>, item: T) => void,
@@ -348,22 +367,24 @@ export async function importWorkspace(uid: string, guestData: WorkspaceSnapshot)
     }
   };
 
-  await commitInChunks(guestData.categories, (batch, cat) => {
-    batch.set(doc(db, `users/${uid}/categories/${cat.id}`), {
-      id: cat.id,
-      ownerId: uid,
+  await commitInChunks(data.categories, (batch, cat) => {
+    const ref = doc(db, `users/${uid}/categories/${cat.id}`);
+    const fields = {
       name: sanitizeText(cat.name, LIMITS.CATEGORY_NAME_MAX),
       color: cat.color,
       sortOrder: cat.sortOrder,
-      createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (existing.categoryIds.has(cat.id)) {
+      batch.update(ref, fields);
+    } else {
+      batch.set(ref, { id: cat.id, ownerId: uid, ...fields, createdAt: serverTimestamp() });
+    }
   });
 
-  await commitInChunks(guestData.banks, (batch, bank) => {
-    batch.set(doc(db, `users/${uid}/projects/${bank.id}`), {
-      id: bank.id,
-      ownerId: uid,
+  await commitInChunks(data.banks, (batch, bank) => {
+    const ref = doc(db, `users/${uid}/projects/${bank.id}`);
+    const fields = {
       categoryId: bank.categoryId,
       name: sanitizeText(bank.name, LIMITS.BANK_NAME_MAX),
       kind: bank.kind,
@@ -372,15 +393,18 @@ export async function importWorkspace(uid: string, guestData: WorkspaceSnapshot)
       sprintSizeMinutes: bank.sprintSizeMinutes,
       nextTinyStep: sanitizeText(bank.nextTinyStep, LIMITS.NEXT_TINY_STEP_MAX),
       archived: bank.archived,
-      createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (existing.bankIds.has(bank.id)) {
+      batch.update(ref, fields);
+    } else {
+      batch.set(ref, { id: bank.id, ownerId: uid, ...fields, createdAt: serverTimestamp() });
+    }
   });
 
-  await commitInChunks(guestData.sessions, (batch, s) => {
-    batch.set(doc(db, `users/${uid}/sessions/${s.id}`), {
-      id: s.id,
-      ownerId: uid,
+  await commitInChunks(data.sessions, (batch, s) => {
+    const ref = doc(db, `users/${uid}/sessions/${s.id}`);
+    const fields = {
       projectId: s.projectId,
       categoryId: s.categoryId,
       mode: s.mode,
@@ -393,8 +417,17 @@ export async function importWorkspace(uid: string, guestData: WorkspaceSnapshot)
         1,
         Math.min(LIMITS.MAX_DURATION_SECONDS, Math.round(s.durationSeconds)),
       ),
-      createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (existing.sessionIds.has(s.id)) {
+      batch.update(ref, fields);
+    } else {
+      batch.set(ref, { id: s.id, ownerId: uid, ...fields, createdAt: serverTimestamp() });
+    }
   });
+}
+
+/** Create-only import of records known to be missing from the cloud. */
+export async function importWorkspace(uid: string, guestData: WorkspaceSnapshot): Promise<void> {
+  await writeWorkspace(uid, guestData);
 }

@@ -17,13 +17,16 @@ import {
 import { browserHasPersistedAuthHint } from '../lib/authHint';
 import type { CloudUser } from '../lib/cloud';
 import {
+  clearCloudImportMarker,
   hasCompletedOnboarding,
   loadActiveTimerDraft,
+  loadCloudImportMarker,
   loadDeviceAlertSettings,
   loadGuestWorkspace,
   loadLocalPreferences,
   markOnboardingCompleted,
   saveActiveTimerDraft,
+  saveCloudImportMarker,
   saveDeviceAlertSettings,
   saveGuestWorkspace,
   saveLocalPreferences,
@@ -43,12 +46,15 @@ import {
   startTimer,
 } from '../lib/timerEngine';
 import {
+  computeMissingWorkspaceRecords,
   createEntityId,
+  hashRecordIds,
   LIMITS,
   sanitizeActiveTimerDraft,
   sanitizePreferences,
   sanitizeText,
   sanitizeWorkspaceSnapshot,
+  type MissingWorkspaceRecords,
 } from '../lib/validation';
 import {
   playStudioChime,
@@ -57,7 +63,7 @@ import {
   triggerCompletionVibration,
   unlockStudioAudio,
 } from '../lib/sound';
-import { createSeedWorkspace, isSampleOnlyWorkspace } from '../lib/seedData';
+import { createSeedWorkspace, isSampleOnlyWorkspace, type WorkspaceSnapshot } from '../lib/seedData';
 import { getNextRoundBankName } from '../lib/masteryEngine';
 import type {
   ActiveTimerDraft,
@@ -85,6 +91,15 @@ export interface ToastMessage {
   action?: ToastAction;
 }
 
+export interface BackupImportRequest {
+  mode: 'merge' | 'replace';
+  incoming: WorkspaceSnapshot;
+  added: MissingWorkspaceRecords;
+  finalWorkspace: WorkspaceSnapshot;
+  preferences: UserPreferences | null;
+  deviceAlerts: DeviceAlertSettings | null;
+}
+
 interface CadenceContextValue {
   // Navigation
   activeView: AppView;
@@ -96,10 +111,13 @@ interface CadenceContextValue {
   isCloudMode: boolean;
   isLoadingData: boolean;
   hasLocalDataToImport: boolean;
+  localImportMissing: MissingWorkspaceRecords;
+  isImportingLocalData: boolean;
   signInWithGoogle: () => Promise<void>;
   signOutUser: () => Promise<void>;
   importLocalToCloud: () => Promise<void>;
   dismissImportPrompt: () => void;
+  applyBackupImport: (request: BackupImportRequest) => Promise<boolean>;
 
   // Data collections
   categories: Category[];
@@ -318,7 +336,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   const [cloudBanks, setCloudBanks] = useState<MasteryBank[]>([]);
   const [cloudSessions, setCloudSessions] = useState<TimeSession[]>([]);
   const [cloudLoaded, setCloudLoaded] = useState({ cats: false, banks: false, sessions: false });
-  const [importDismissed, setImportDismissed] = useState(false);
+  const [importDismissedFor, setImportDismissedFor] = useState<string | null>(null);
+  const [isImportingLocalData, setIsImportingLocalData] = useState(false);
 
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadLocalPreferences());
   const [deviceAlerts, setDeviceAlerts] = useState<DeviceAlertSettings>(() =>
@@ -345,13 +364,33 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   const isLoadingData =
     isCloudMode && (!cloudLoaded.cats || !cloudLoaded.banks || !cloudLoaded.sessions);
 
+  // Resumable local->cloud import: whatever local records are still missing
+  // from the cloud (by id) remain importable, even if an earlier attempt
+  // partially succeeded and the cloud is no longer empty. Untouched sample
+  // data is never offered.
+  const localImportMissing = useMemo(
+    () =>
+      computeMissingWorkspaceRecords(guestData, {
+        categories: cloudCategories,
+        banks: cloudBanks,
+        sessions: cloudSessions,
+      }),
+    [guestData, cloudCategories, cloudBanks, cloudSessions],
+  );
+  const localImportSourceHash = useMemo(
+    () =>
+      hashRecordIds([
+        ...guestData.categories.map((c) => c.id),
+        ...guestData.banks.map((b) => b.id),
+        ...guestData.sessions.map((s) => s.id),
+      ]),
+    [guestData],
+  );
   const hasLocalDataToImport =
     isCloudMode &&
     !isLoadingData &&
-    !importDismissed &&
-    cloudBanks.length === 0 &&
-    cloudSessions.length === 0 &&
-    (guestData.banks.length > 0 || guestData.sessions.length > 0) &&
+    importDismissedFor !== localImportSourceHash &&
+    localImportMissing.total > 0 &&
     !isSampleOnlyWorkspace(guestData);
 
   // Toast helpers (bridged directly to Liquid Glass GlassToaster without redundant React state)
@@ -435,7 +474,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           setAuthReady(true);
         },
         onRedirectSignedIn: () => {
-          setImportDismissed(false);
+          setImportDismissedFor(null);
           pushToast('Signed in with Google. Cloud sync active.', 'success');
         },
         onRedirectError: (error) => {
@@ -1520,7 +1559,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       const cloud = await ensureAuthWatch();
       const result = await cloud.signInWithGoogle();
       if (result === 'signed-in') {
-        setImportDismissed(false);
+        setImportDismissedFor(null);
         pushToast('Signed in with Google. Cloud sync active.', 'success');
       }
       // 'redirecting': the page is navigating away; watchAuth recovers on return.
@@ -1553,34 +1592,247 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     }
   }, [loadCloud, pushToast]);
 
+  // Clear the resumable-import marker once the cloud verifiably contains
+  // every local record for this account.
+  useEffect(() => {
+    if (!uid || isLoadingData || localImportMissing.total > 0) return;
+    const marker = loadCloudImportMarker();
+    if (marker && marker.accountHash === hashRecordIds([uid])) {
+      clearCloudImportMarker();
+    }
+  }, [uid, isLoadingData, localImportMissing.total]);
+
+  /**
+   * Run a cloud write with honest offline feedback: Firestore queues writes
+   * in its persistent cache while offline, so instead of a spinner that
+   * looks hung forever we say "queued" immediately and surface any later
+   * failure with a retryable error toast.
+   */
+  const runCloudWrite = useCallback(
+    async (task: Promise<void>, queuedMessage: string): Promise<'done' | 'queued'> => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        task.catch(() => {
+          pushToast(
+            'A queued cloud save could not complete. Reconnect and try again — nothing was duplicated.',
+            'error',
+          );
+        });
+        pushToast(queuedMessage);
+        return 'queued';
+      }
+      await task;
+      return 'done';
+    },
+    [pushToast],
+  );
+
   const importLocalToCloud = useCallback(async () => {
-    if (!uid) return;
+    if (!uid || isImportingLocalData) return;
+    const missing = localImportMissing;
+    if (missing.total === 0) {
+      clearCloudImportMarker();
+      pushToast('Your local data is already in your cloud account.', 'success');
+      return;
+    }
+    const accountHash = hashRecordIds([uid]);
+    const existingMarker = loadCloudImportMarker();
+    saveCloudImportMarker({
+      accountHash,
+      sourceHash: localImportSourceHash,
+      startedAtMs:
+        existingMarker?.accountHash === accountHash ? existingMarker.startedAtMs : Date.now(),
+      updatedAtMs: Date.now(),
+      remaining: missing.total,
+    });
+    setIsImportingLocalData(true);
     try {
       const cloud = await loadCloud();
-      await cloud.importWorkspace(uid, guestData);
-      setImportDismissed(true);
-      pushToast('Imported local Mastery Banks & sessions to your cloud account.', 'success');
+      // Only missing records are written, so retrying after a partial
+      // failure can never duplicate or overwrite what already arrived.
+      const result = await runCloudWrite(
+        cloud.importWorkspace(uid, missing),
+        `Offline — importing ${missing.total} local record${missing.total === 1 ? '' : 's'} is queued and will finish when you reconnect.`,
+      );
+      if (result === 'done') {
+        saveCloudImportMarker({
+          accountHash,
+          sourceHash: localImportSourceHash,
+          startedAtMs: existingMarker?.startedAtMs ?? Date.now(),
+          updatedAtMs: Date.now(),
+          remaining: 0,
+        });
+        setImportDismissedFor(localImportSourceHash);
+        pushToast(
+          `Imported ${missing.total} local record${missing.total === 1 ? '' : 's'} to your cloud account.`,
+          'success',
+        );
+      }
     } catch (error) {
-      reportCloudSyncError(error, OperationType.WRITE, `users/${uid}`);
+      console.error('Local-to-cloud import failed:', getFirestoreErrorCode(error) ?? 'unknown');
+      saveCloudImportMarker({
+        accountHash,
+        sourceHash: localImportSourceHash,
+        startedAtMs: existingMarker?.startedAtMs ?? Date.now(),
+        updatedAtMs: Date.now(),
+        remaining: missing.total,
+      });
+      pushToast(
+        'Import did not finish. Your local data is untouched — tap Continue Import to retry safely.',
+        'error',
+        { label: 'Retry', onClick: () => void importLocalToCloudRef.current() },
+      );
+    } finally {
+      setIsImportingLocalData(false);
     }
-  }, [uid, guestData, loadCloud, pushToast, reportCloudSyncError]);
+  }, [
+    uid,
+    isImportingLocalData,
+    localImportMissing,
+    localImportSourceHash,
+    loadCloud,
+    pushToast,
+    runCloudWrite,
+  ]);
+  const importLocalToCloudRef = useRef(importLocalToCloud);
+  importLocalToCloudRef.current = importLocalToCloud;
 
   const dismissImportPrompt = useCallback(() => {
-    setImportDismissed(true);
-  }, []);
+    setImportDismissedFor(localImportSourceHash);
+  }, [localImportSourceHash]);
+
+  const applyBackupImport = useCallback(
+    async (request: BackupImportRequest): Promise<boolean> => {
+      const { mode, incoming, added, finalWorkspace } = request;
+
+      // A running/paused timer keeps going if its bank survives the import;
+      // otherwise it is parked on the first available bank instead of
+      // pointing at a deleted record. A pending wrap-up for a removed bank
+      // is discarded rather than banking into a ghost.
+      const finalBankIds = new Set(finalWorkspace.banks.map((b) => b.id));
+      if (pendingWrapUp && !finalBankIds.has(pendingWrapUp.projectId)) {
+        setPendingWrapUp(null);
+      }
+      if (timerDraft.projectId && !finalBankIds.has(timerDraft.projectId)) {
+        const fallback = finalWorkspace.banks.find((b) => !b.archived)?.id ?? '';
+        setTimerDraft(createIdleTimerDraft(timerDraft.mode, fallback, preferences));
+        if (timerDraft.status !== 'idle') {
+          pushToast('The active timer was reset because its Mastery Bank is not in the imported workspace.');
+        }
+      }
+
+      try {
+        if (!uid) {
+          setGuestData(finalWorkspace);
+          if (mode === 'replace') {
+            if (request.preferences) setPreferences(sanitizePreferences(request.preferences));
+            if (request.deviceAlerts) setDeviceAlerts(request.deviceAlerts);
+          }
+          pushToast(
+            mode === 'merge'
+              ? added.total === 0
+                ? 'That backup is already fully in your workspace — nothing to add.'
+                : `Merged backup: added ${added.total} record${added.total === 1 ? '' : 's'}. Existing records were kept.`
+              : 'Workspace replaced from backup.',
+            'success',
+          );
+          return true;
+        }
+
+        const cloud = await loadCloud();
+        const task = (async () => {
+          if (mode === 'merge') {
+            if (added.total > 0) await cloud.importWorkspace(uid, added);
+          } else {
+            await cloud.writeWorkspace(uid, incoming, {
+              categoryIds: new Set(cloudCategories.map((c) => c.id)),
+              bankIds: new Set(cloudBanks.map((b) => b.id)),
+              sessionIds: new Set(cloudSessions.map((s) => s.id)),
+            });
+            const incomingCategoryIds = new Set(incoming.categories.map((c) => c.id));
+            const incomingBankIds = new Set(incoming.banks.map((b) => b.id));
+            const incomingSessionIds = new Set(incoming.sessions.map((s) => s.id));
+            // Sessions first, then banks, then categories: a partial
+            // failure leaves no orphans and retrying replace is safe.
+            await cloud.deleteDocs([
+              ...cloudSessions
+                .filter((s) => !incomingSessionIds.has(s.id))
+                .map((s) => `users/${uid}/sessions/${s.id}`),
+              ...cloudBanks
+                .filter((b) => !incomingBankIds.has(b.id))
+                .map((b) => `users/${uid}/projects/${b.id}`),
+              ...cloudCategories
+                .filter((c) => !incomingCategoryIds.has(c.id))
+                .map((c) => `users/${uid}/categories/${c.id}`),
+            ]);
+            if (request.preferences) {
+              await cloud.setDocFields(`users/${uid}/settings/preferences`, {
+                ownerId: uid,
+                ...sanitizePreferences(request.preferences),
+              });
+            }
+          }
+        })();
+        const result = await runCloudWrite(
+          task,
+          'Offline — the backup import is queued and will finish syncing when you reconnect.',
+        );
+        if (mode === 'replace' && request.preferences) {
+          setPreferences(sanitizePreferences(request.preferences));
+        }
+        if (mode === 'replace' && request.deviceAlerts) {
+          setDeviceAlerts(request.deviceAlerts);
+        }
+        if (result === 'done') {
+          pushToast(
+            mode === 'merge'
+              ? added.total === 0
+                ? 'That backup is already fully in your cloud workspace — nothing to add.'
+                : `Merged backup into your cloud workspace: added ${added.total} record${added.total === 1 ? '' : 's'}.`
+              : 'Cloud workspace replaced from backup.',
+            'success',
+          );
+        }
+        return true;
+      } catch (error) {
+        console.error('Backup import failed:', getFirestoreErrorCode(error) ?? 'unknown');
+        pushToast(
+          'Backup import did not finish. Nothing was silently overwritten — check your connection and retry from the preview.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [
+      uid,
+      cloudCategories,
+      cloudBanks,
+      cloudSessions,
+      timerDraft,
+      pendingWrapUp,
+      preferences,
+      loadCloud,
+      pushToast,
+      runCloudWrite,
+    ],
+  );
 
   const resetGuestSampleData = useCallback(
     (empty = false) => {
       if (isCloudMode) return;
-      if (empty) {
-        setGuestData({ categories: [], banks: [], sessions: [] });
-        pushToast('Cleared local workspace.');
-      } else {
-        setGuestData(createSeedWorkspace());
-        pushToast('Restored sample Mastery Banks.', 'success');
-      }
+      const next = empty ? { categories: [], banks: [], sessions: [] } : createSeedWorkspace();
+      setGuestData(next);
+      setPendingWrapUp(null);
+      setTimerDraft(
+        createIdleTimerDraft(
+          timerDraft.mode,
+          next.banks.find((b) => !b.archived)?.id ?? '',
+          preferences,
+        ),
+      );
+      clearCloudImportMarker();
+      pushToast(empty ? 'Cleared local workspace.' : 'Restored sample Mastery Banks.', empty ? 'default' : 'success');
     },
-    [isCloudMode, pushToast],
+    [isCloudMode, timerDraft.mode, preferences, pushToast],
   );
 
   const openManualModal = useCallback((sessionToEdit?: TimeSession | null) => {
@@ -1616,10 +1868,13 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       isCloudMode,
       isLoadingData,
       hasLocalDataToImport,
+      localImportMissing,
+      isImportingLocalData,
       signInWithGoogle,
       signOutUser,
       importLocalToCloud,
       dismissImportPrompt,
+      applyBackupImport,
       categories,
       banks,
       sessions,
@@ -1671,10 +1926,13 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       isCloudMode,
       isLoadingData,
       hasLocalDataToImport,
+      localImportMissing,
+      isImportingLocalData,
       signInWithGoogle,
       signOutUser,
       importLocalToCloud,
       dismissImportPrompt,
+      applyBackupImport,
       categories,
       banks,
       sessions,

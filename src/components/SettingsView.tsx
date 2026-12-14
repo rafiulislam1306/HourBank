@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Volume2,
   Sun,
@@ -11,6 +11,9 @@ import {
   Smartphone,
   BookOpen,
   HelpCircle,
+  Download,
+  FileUp,
+  ShieldCheck,
 } from 'lucide-react';
 import { useCadence } from '../context/CadenceContext';
 import { getNotificationPermissionState, playStudioChime } from '../lib/sound';
@@ -21,6 +24,17 @@ import { StudioCard, SECONDARY_GLASS_BTN, TINTED_GLASS_INPUT } from './StudioCar
 import { GlassInput } from '@/components/ui/glass/GlassInput';
 import { GlassTabs } from '@/components/ui/glass/GlassTabs';
 import { Switch } from '@/components/ui/glass/GlassSwitch';
+import {
+  backupFilename,
+  createBackup,
+  MAX_BACKUP_BYTES,
+  parseBackupText,
+  planBackupImport,
+  serializeBackup,
+  type BackupImportMode,
+  type ParsedBackup,
+} from '../lib/backup';
+import { BackupImportDialog } from './BackupImportDialog';
 
 type NumericPrefKey =
   | 'starterMinutes'
@@ -36,21 +50,109 @@ interface SettingsViewProps {
 
 export function SettingsView({ onOpenGuide }: SettingsViewProps) {
   const {
+    categories,
+    banks,
+    sessions,
     preferences,
     updatePreferences,
     deviceAlerts,
     updateDeviceAlerts,
     user,
     isCloudMode,
+    isLoadingData,
     hasLocalDataToImport,
+    localImportMissing,
+    isImportingLocalData,
     signInWithGoogle,
     signOutUser,
     importLocalToCloud,
+    applyBackupImport,
     resetGuestSampleData,
     openTutorial,
+    pushToast,
   } = useCadence();
 
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [confirmRestoreOpen, setConfirmRestoreOpen] = useState(false);
+  const [pendingBackup, setPendingBackup] = useState<ParsedBackup | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const importFileRef = useRef<HTMLInputElement | null>(null);
+
+  const currentWorkspace = useMemo(
+    () => ({ categories, banks, sessions }),
+    [categories, banks, sessions],
+  );
+  const mergePlan = useMemo(
+    () =>
+      pendingBackup ? planBackupImport(currentWorkspace, pendingBackup.workspace, 'merge') : null,
+    [pendingBackup, currentWorkspace],
+  );
+  const replacePlan = useMemo(
+    () =>
+      pendingBackup
+        ? planBackupImport(currentWorkspace, pendingBackup.workspace, 'replace')
+        : null,
+    [pendingBackup, currentWorkspace],
+  );
+
+  const exportBackup = () => {
+    try {
+      const backup = createBackup(currentWorkspace, preferences, deviceAlerts);
+      const blob = new Blob([serializeBackup(backup)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = backupFilename();
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      pushToast(
+        `Backup downloaded — ${banks.length} banks and ${sessions.length} sessions. Keep it somewhere safe.`,
+        'success',
+      );
+    } catch {
+      pushToast('Backup download failed in this browser. Nothing was changed.', 'error');
+    }
+  };
+
+  const handleImportFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > MAX_BACKUP_BYTES) {
+      pushToast('That file is too large to be an HourBank backup (25 MB limit). Nothing was imported.', 'error');
+      return;
+    }
+    try {
+      const result = parseBackupText(await file.text());
+      if (!result.ok) {
+        pushToast(result.error, 'error');
+        return;
+      }
+      setPendingBackup(result.backup);
+    } catch {
+      pushToast('That file could not be read. Nothing was imported.', 'error');
+    }
+  };
+
+  const confirmImport = async (mode: BackupImportMode) => {
+    if (!pendingBackup || importBusy) return;
+    const plan = mode === 'merge' ? mergePlan : replacePlan;
+    if (!plan) return;
+    setImportBusy(true);
+    try {
+      const applied = await applyBackupImport({
+        mode,
+        incoming: pendingBackup.workspace,
+        added: plan.added,
+        finalWorkspace: plan.finalWorkspace,
+        preferences: pendingBackup.preferences,
+        deviceAlerts: pendingBackup.deviceAlerts,
+      });
+      if (applied) setPendingBackup(null);
+    } finally {
+      setImportBusy(false);
+    }
+  };
   const wakeLockSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
   const notificationPermission = getNotificationPermissionState();
 
@@ -433,21 +535,79 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
 
         {hasLocalDataToImport ? (
           <div className="p-4 rounded-xl bg-[#F8F7F4]/90 dark:bg-[#141311]/90 border border-[#E6E3DC]/90 dark:border-[#2D2B26]/90 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#191816] dark:text-[#F2EFE9]">
-              Your cloud account is empty, and you have local Mastery Banks saved in this browser.
+            <p className="text-xs leading-relaxed text-[#191816] dark:text-[#F2EFE9]">
+              {localImportMissing.total} local record{localImportMissing.total === 1 ? ' is' : 's are'}{' '}
+              not in your cloud account yet ({localImportMissing.banks.length} banks,{' '}
+              {localImportMissing.sessions.length} sessions). Importing is safe to retry — it only
+              adds what is missing and never duplicates.
             </p>
             <GlassButton
               size="sm"
               material="tinted"
               icon={<UploadCloud />}
               iconPosition="start"
+              disabled={isImportingLocalData}
               onClick={() => void importLocalToCloud()}
               className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
             >
-              Import Local Data
+              {isImportingLocalData ? 'Importing…' : 'Continue Import'}
             </GlassButton>
           </div>
         ) : null}
+
+        {/* Backup & Restore — works for guest and signed-in workspaces */}
+        <div className="pt-4 border-t border-black/[0.08] dark:border-white/[0.1] space-y-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#1F5E4B] dark:text-[#34A07B]" />
+              <h3 className="text-sm font-semibold text-[#191816] dark:text-[#F2EFE9]">
+                Backup &amp; Restore
+              </h3>
+            </div>
+            <p className="text-xs leading-relaxed text-[#5F5B53] dark:text-[#A39E93]">
+              Download a portable JSON backup of your {banks.length} Mastery Banks and{' '}
+              {sessions.length} sessions, or restore one here. Backups contain your banks,
+              sessions, and preferences — never passwords or sign-in tokens. Importing shows a
+              preview first and merges by default, so existing records are never overwritten.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <GlassButton
+              size="md"
+              material="tinted"
+              icon={<Download />}
+              iconPosition="start"
+              disabled={isLoadingData}
+              onClick={exportBackup}
+              className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
+            >
+              Export Backup
+            </GlassButton>
+            <GlassButton
+              size="md"
+              material="tinted"
+              icon={<FileUp />}
+              iconPosition="start"
+              disabled={isLoadingData || importBusy}
+              onClick={() => importFileRef.current?.click()}
+              className={SECONDARY_GLASS_BTN}
+            >
+              Import Backup
+            </GlassButton>
+            <input
+              ref={importFileRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              aria-label="Choose an HourBank backup file to import"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                void handleImportFile(file);
+              }}
+            />
+          </div>
+        </div>
 
         {!isCloudMode ? (
           <div className="pt-3 border-t border-black/[0.08] dark:border-white/[0.1] flex flex-wrap items-center gap-2.5">
@@ -456,7 +616,7 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
               material="tinted"
               icon={<RotateCcw />}
               iconPosition="start"
-              onClick={() => resetGuestSampleData(false)}
+              onClick={() => setConfirmRestoreOpen(true)}
               className={SECONDARY_GLASS_BTN}
             >
               Restore Sample Data
@@ -544,15 +704,51 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
       </StudioCard>
 
       <ConfirmDialog
+        open={confirmRestoreOpen}
+        title="Restore sample data?"
+        description={`This replaces your local workspace (${banks.length} banks, ${sessions.length} sessions) with the sample Mastery Banks. Your current local data will be gone unless you export a backup first.`}
+        confirmLabel="Replace with Samples"
+        destructive
+        secondaryLabel="Export backup first"
+        onSecondary={exportBackup}
+        onCancel={() => setConfirmRestoreOpen(false)}
+        onConfirm={() => {
+          resetGuestSampleData(false);
+          setConfirmRestoreOpen(false);
+        }}
+      />
+
+      <ConfirmDialog
         open={confirmClearOpen}
         title="Clear local workspace?"
-        description="This removes all local Mastery Banks, categories, and sessions from this browser so you can start with a blank slate."
+        description={`This permanently removes all ${banks.length} local Mastery Banks, ${categories.length} categories, and ${sessions.length} sessions from this browser. Export a backup first if you might want them back.`}
         confirmLabel="Clear Everything"
         destructive
+        secondaryLabel="Export backup first"
+        onSecondary={exportBackup}
         onCancel={() => setConfirmClearOpen(false)}
         onConfirm={() => {
           resetGuestSampleData(true);
           setConfirmClearOpen(false);
+        }}
+      />
+
+      <BackupImportDialog
+        open={pendingBackup !== null}
+        backup={pendingBackup}
+        mergePlan={mergePlan}
+        replacePlan={replacePlan}
+        currentCounts={{
+          categories: categories.length,
+          banks: banks.length,
+          sessions: sessions.length,
+        }}
+        isCloudMode={isCloudMode}
+        busy={importBusy}
+        onExportFirst={exportBackup}
+        onConfirm={(mode) => void confirmImport(mode)}
+        onCancel={() => {
+          if (!importBusy) setPendingBackup(null);
         }}
       />
     </div>

@@ -15,8 +15,17 @@ const GlassDialogParts = lazy(async () => {
         GlassDialogFooter,
         GlassDialogTitle,
       } = m;
-      const { open, title, description, confirmLabel = 'Confirm', destructive = false, onConfirm, onCancel } =
-        props;
+      const {
+        open,
+        title,
+        description,
+        confirmLabel = 'Confirm',
+        destructive = false,
+        secondaryLabel,
+        onSecondary,
+        onConfirm,
+        onCancel,
+      } = props;
       return (
         <GlassDialog
           alert
@@ -29,6 +38,15 @@ const GlassDialogParts = lazy(async () => {
             <GlassDialogTitle>{title}</GlassDialogTitle>
             <GlassDialogDescription>{description}</GlassDialogDescription>
             <GlassDialogFooter>
+              {secondaryLabel && onSecondary ? (
+                <button
+                  type="button"
+                  onClick={onSecondary}
+                  className="mr-auto inline-flex h-11 cursor-pointer items-center justify-center rounded-full px-4 text-sm font-semibold text-[#1F5E4B] outline-none transition-colors hover:bg-[#E9EFEA] focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:text-[#6EE7B7] dark:hover:bg-[#22332B]"
+                >
+                  {secondaryLabel}
+                </button>
+              ) : null}
               <GlassDialogClose variant="quiet" onClick={onCancel}>
                 Cancel
               </GlassDialogClose>
@@ -57,6 +75,9 @@ interface ConfirmDialogProps {
   description: string;
   confirmLabel?: string;
   destructive?: boolean;
+  /** Optional extra action (e.g. "Export backup first"); dialog stays open. */
+  secondaryLabel?: string;
+  onSecondary?: () => void;
   onConfirm: () => void;
   onCancel: () => void;
 }

@@ -59,6 +59,15 @@ bun run check      # all three
 - Guest data lives in `localStorage` and is sanitized on load
   (`src/lib/validation.ts`), so malformed or legacy records are repaired or
   dropped instead of crashing the app.
+- Settings → Backup & Restore exports a versioned JSON backup
+  (`hourbank-backup-YYYY-MM-DD.json`, schema v1: categories, banks, sessions,
+  preferences — never credentials) for guest and signed-in workspaces.
+  Import validates the whole file first, previews counts, and merges by
+  default: existing records are never overwritten, only missing records are
+  added. Replace is explicit and destructive. The local→cloud import is
+  likewise resumable/idempotent — it writes only records still missing from
+  the cloud, so retrying after a partial failure cannot duplicate or strand
+  data.
 - Cloud data lives under `users/{uid}/…` in Firestore. `firestore.rules`
   default-denies everything, then allows only the email-verified owner, with
   strict schema/bounds validation, immutable ownership, relational checks

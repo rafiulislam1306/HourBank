@@ -109,6 +109,8 @@ export function WorkspaceShell() {
     openManualModal,
     isLoadingData,
     hasLocalDataToImport,
+    localImportMissing,
+    isImportingLocalData,
     importLocalToCloud,
     dismissImportPrompt,
     timerDraft,
@@ -277,8 +279,9 @@ export function WorkspaceShell() {
         <div className="px-4 sm:px-6 pt-3">
           <StudioCard className="max-w-5xl mx-auto px-5 py-3.5 !rounded-2xl flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[#191816] dark:text-[#F2EFE9] leading-relaxed">
-              Your cloud workspace is fresh. Would you like to import your local Mastery Banks and
-              sessions into your Google account?
+              {localImportMissing.total} local record{localImportMissing.total === 1 ? ' is' : 's are'}{' '}
+              not in your Google account yet. Importing only adds what is missing, so it is safe
+              to retry.
             </p>
             <div className="flex items-center gap-2.5 shrink-0">
               <GlassButton
@@ -294,10 +297,11 @@ export function WorkspaceShell() {
                 material="tinted"
                 icon={<UploadCloud />}
                 iconPosition="start"
+                disabled={isImportingLocalData}
                 onClick={() => void importLocalToCloud()}
                 className="bg-[#1F5E4B] text-white dark:bg-[#1E6E56]"
               >
-                Import Local Data
+                {isImportingLocalData ? 'Importing…' : 'Continue Import'}
               </GlassButton>
             </div>
           </StudioCard>
