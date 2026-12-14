@@ -16,7 +16,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        includeAssets: ['icon.svg', 'pwa-192x192.png'],
         manifest: {
           id: normalizedBase,
           name: 'HourBank — Mastery Bank & Deliberate Practice Studio',
@@ -53,8 +53,20 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          // Firebase only downloads for signed-in users; never precache it
+          // for guests. It is runtime-cached below once actually fetched.
+          globIgnores: ['**/firebase-vendor-*.js', '**/cloud-*.js', '**/pwa-512x512.png', '**/pwa-maskable-512x512.png', '**/apple-touch-icon.png'],
           navigateFallback: `${normalizedBase}index.html`,
           runtimeCaching: [
+            {
+              urlPattern: /\/assets\/(firebase-vendor|cloud)-[^/]+\.js$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'cloud-chunks-cache',
+                expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -124,11 +136,6 @@ export default defineConfig(() => {
                 name: 'firebase-vendor',
                 test: /node_modules[\\/](firebase|@firebase)[\\/]/,
                 priority: 30,
-              },
-              {
-                name: 'liquid-glass-kit',
-                test: /[\\/](liquid-glass|@ui-sdk)[\\/]/,
-                priority: 25,
               },
               {
                 name: 'react-vendor',

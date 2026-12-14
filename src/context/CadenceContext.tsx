@@ -10,36 +10,12 @@ import React, {
 } from 'react';
 import { toast as glassToast } from '@/components/ui/glass/GlassToast';
 import {
-  getRedirectResult,
-  onAuthStateChanged,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
-  type User,
-} from 'firebase/auth';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  limit,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-  writeBatch,
-  type Timestamp,
-} from 'firebase/firestore';
-import {
-  auth,
-  db,
-  googleProvider,
   getFirestoreErrorCode,
   handleFirestoreError,
   OperationType,
-} from '../lib/firebase';
+} from '../lib/firebaseErrors';
+import { browserHasPersistedAuthHint } from '../lib/authHint';
+import type { CloudUser } from '../lib/cloud';
 import {
   hasCompletedOnboarding,
   loadActiveTimerDraft,
@@ -116,7 +92,7 @@ interface CadenceContextValue {
 
   // Auth & Cloud Sync
   authReady: boolean;
-  user: User | null;
+  user: CloudUser | null;
   isCloudMode: boolean;
   isLoadingData: boolean;
   hasLocalDataToImport: boolean;
@@ -326,20 +302,14 @@ function TimerClockBridge({
   return <TimerClockContext.Provider value={clockValue}>{children}</TimerClockContext.Provider>;
 }
 
-function tsToMs(value: unknown, fallback: number): number {
-  if (typeof value === 'number') return value;
-  if (value && typeof (value as Timestamp).toMillis === 'function') {
-    return (value as Timestamp).toMillis();
-  }
-  return fallback;
-}
-
 export function CadenceProvider({ children }: { children: React.ReactNode }) {
   const [activeView, setActiveView] = useState<AppView>('focus');
 
   // Auth state
-  const [authReady, setAuthReady] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
+  // Guests (no persisted Firebase auth) are ready immediately and never
+  // download the Firebase SDK. Returning signed-in users load it at once.
+  const [authReady, setAuthReady] = useState(() => !browserHasPersistedAuthHint());
+  const [user, setUser] = useState<CloudUser | null>(null);
   const isCloudMode = Boolean(user && user.emailVerified);
 
   // Local guest state (instant load with zero flicker)
@@ -443,33 +413,70 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     saveLocalPreferences(preferences);
   }, [preferences]);
 
-  // Auth listener (including mobile redirect recovery)
-  useEffect(() => {
-    void getRedirectResult(auth)
-      .then((result) => {
-        if (result?.user) {
+  // --- Lazy cloud layer -------------------------------------------------
+  // The Firebase SDK (~645 kB) loads only for returning signed-in users or
+  // when someone taps Sign In. Guests get an instant, lighter first load.
+  const cloudPromiseRef = useRef<Promise<typeof import('../lib/cloud')> | null>(null);
+  const authUnsubRef = useRef<(() => void) | null>(null);
+
+  const loadCloud = useCallback(() => {
+    if (!cloudPromiseRef.current) {
+      cloudPromiseRef.current = import('../lib/cloud');
+    }
+    return cloudPromiseRef.current;
+  }, []);
+
+  const ensureAuthWatch = useCallback(async () => {
+    const cloud = await loadCloud();
+    if (!authUnsubRef.current) {
+      authUnsubRef.current = cloud.watchAuth({
+        onUser: (cloudUser) => {
+          setUser(cloudUser);
+          setAuthReady(true);
+        },
+        onRedirectSignedIn: () => {
           setImportDismissed(false);
           pushToast('Signed in with Google. Cloud sync active.', 'success');
-        }
-      })
-      .catch((error) => {
-        const code =
-          typeof error === 'object' && error !== null && 'code' in error
-            ? String((error as { code?: unknown }).code)
-            : '';
-        if (code === 'auth/unauthorized-domain') {
-          pushToast(
-            `Add "${window.location.hostname}" under Firebase Console → Authentication → Settings → Authorized domains.`,
-            'error',
-          );
-        }
+        },
+        onRedirectError: (error) => {
+          const code =
+            typeof error === 'object' && error !== null && 'code' in error
+              ? String((error as { code?: unknown }).code)
+              : '';
+          if (code === 'auth/unauthorized-domain') {
+            pushToast(
+              `Add "${window.location.hostname}" under Firebase Console \u2192 Authentication \u2192 Settings \u2192 Authorized domains.`,
+              'error',
+            );
+          }
+        },
       });
-    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
-      setAuthReady(true);
+    }
+    return cloud;
+  }, [loadCloud, pushToast]);
+
+  // Returning signed-in user (persisted auth hint): load cloud immediately.
+  useEffect(() => {
+    if (!browserHasPersistedAuthHint()) return;
+    let cancelled = false;
+    ensureAuthWatch().catch(() => {
+      if (!cancelled) {
+        setAuthReady(true);
+        pushToast('Cloud sync could not start. You are in the local workspace.', 'error');
+      }
     });
-    return unsub;
-  }, [pushToast]);
+    return () => {
+      cancelled = true;
+    };
+  }, [ensureAuthWatch, pushToast]);
+
+  useEffect(
+    () => () => {
+      authUnsubRef.current?.();
+      authUnsubRef.current = null;
+    },
+    [],
+  );
 
   // Firestore real-time subscriptions (only when authenticated & verified)
   const uid = isCloudMode ? user?.uid : null;
@@ -478,12 +485,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       setCloudLoaded({ cats: false, banks: false, sessions: false });
       return;
     }
-
-    const catsPath = `users/${uid}/categories`;
-    const banksPath = `users/${uid}/projects`;
-    const sessionsPath = `users/${uid}/sessions`;
-    const prefsPath = `users/${uid}/settings/preferences`;
-
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
     let loadErrorReported = false;
     const reportCloudLoadError = (error?: unknown) => {
       console.error('Firestore load failed:', getFirestoreErrorCode(error) ?? 'unknown');
@@ -495,140 +498,36 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       );
     };
 
-    const unsubCats = onSnapshot(
-      query(collection(db, catsPath), where('ownerId', '==', uid), limit(100)),
-      (snap) => {
-        const list: Category[] = snap.docs
-          .map((d) => {
-            const data = d.data();
-            return {
-              id: d.id,
-              name: String(data.name ?? ''),
-              color: String(data.color ?? '#1F5E4B'),
-              sortOrder: Number(data.sortOrder ?? 0),
-              createdAtMs: tsToMs(data.createdAt, Date.now()),
-              updatedAtMs: tsToMs(data.updatedAt, Date.now()),
-            };
-          })
-          .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
-        setCloudCategories(list);
-        setCloudLoaded((prev) => ({ ...prev, cats: true }));
-      },
-      (error) => {
-        setCloudLoaded((prev) => ({ ...prev, cats: true }));
-        reportCloudLoadError(error);
-      },
-    );
-
-    const unsubBanks = onSnapshot(
-      query(collection(db, banksPath), where('ownerId', '==', uid), limit(200)),
-      (snap) => {
-        const list: MasteryBank[] = snap.docs
-          .map((d) => {
-            const data = d.data();
-            return {
-              id: d.id,
-              categoryId: String(data.categoryId ?? ''),
-              name: String(data.name ?? ''),
-              kind: (data.kind === 'skill' ? 'skill' : 'project') as BankKind,
-              color: String(data.color ?? '#1F5E4B'),
-              targetTotalMinutes: Number(data.targetTotalMinutes ?? 6000),
-              sprintSizeMinutes: Number(data.sprintSizeMinutes ?? 1200),
-              nextTinyStep: String(data.nextTinyStep ?? ''),
-              archived: Boolean(data.archived),
-              createdAtMs: tsToMs(data.createdAt, Date.now()),
-              updatedAtMs: tsToMs(data.updatedAt, Date.now()),
-            };
-          })
-          .sort((a, b) => b.updatedAtMs - a.updatedAtMs);
-        setCloudBanks(list);
-        setCloudLoaded((prev) => ({ ...prev, banks: true }));
-      },
-      (error) => {
-        setCloudLoaded((prev) => ({ ...prev, banks: true }));
-        reportCloudLoadError(error);
-      },
-    );
-
-    const unsubSessions = onSnapshot(
-      query(collection(db, sessionsPath), where('ownerId', '==', uid)),
-      (snap) => {
-        const list: TimeSession[] = snap.docs
-          .map((d) => {
-            const data = d.data();
-            return {
-              id: d.id,
-              projectId: String(data.projectId ?? ''),
-              categoryId: String(data.categoryId ?? ''),
-              mode: (['starter15', 'stopwatch', 'pomodoro', 'manual'].includes(data.mode)
-                ? data.mode
-                : 'stopwatch') as TrackingMode,
-              quality: (data.quality === 'passive' ? 'passive' : 'stretch') as SessionQuality,
-              microGoal: String(data.microGoal ?? ''),
-              note: String(data.note ?? ''),
-              startedAt: Number(data.startedAt ?? Date.now()),
-              endedAt: Number(data.endedAt ?? Date.now()),
-              durationSeconds: Number(data.durationSeconds ?? 60),
-              createdAtMs: tsToMs(data.createdAt, Date.now()),
-              updatedAtMs: tsToMs(data.updatedAt, Date.now()),
-            };
-          })
-          .sort((a, b) => b.startedAt - a.startedAt);
-        setCloudSessions(list);
-        setCloudLoaded((prev) => ({ ...prev, sessions: true }));
-      },
-      (error) => {
-        setCloudLoaded((prev) => ({ ...prev, sessions: true }));
-        reportCloudLoadError(error);
-      },
-    );
-
-    // One-time preferences fetch
-    void (async () => {
-      try {
-        const prefSnap = await getDoc(doc(db, prefsPath));
-        if (prefSnap.exists()) {
-          const data = prefSnap.data();
-          setPreferences((prev) =>
-            sanitizePreferences({
-              ...prev,
-              starterMinutes: Number(data.starterMinutes ?? prev.starterMinutes),
-              pomodoroFocusMinutes: Number(data.pomodoroFocusMinutes ?? prev.pomodoroFocusMinutes),
-              pomodoroShortBreakMinutes: Number(
-                data.pomodoroShortBreakMinutes ?? prev.pomodoroShortBreakMinutes,
-              ),
-              pomodoroLongBreakMinutes: Number(
-                data.pomodoroLongBreakMinutes ?? prev.pomodoroLongBreakMinutes,
-              ),
-              pomodoroCyclesBeforeLongBreak: Number(
-                data.pomodoroCyclesBeforeLongBreak ?? prev.pomodoroCyclesBeforeLongBreak,
-              ),
-              weeklyTargetDays: Number(data.weeklyTargetDays ?? prev.weeklyTargetDays),
-              soundEnabled: Boolean(data.soundEnabled ?? prev.soundEnabled),
-              theme: data.theme === 'dark' ? 'dark' : 'light',
-            }),
-          );
-        }
-      } catch (error) {
-        const code =
-          typeof error === 'object' && error !== null && 'code' in error
-            ? String((error as { code?: unknown }).code)
-            : '';
-        const msg = error instanceof Error ? error.message.toLowerCase() : '';
-        // When offline without a cached preferences doc, silently keep local preferences
-        if (code === 'unavailable' || msg.includes('offline') || !navigator.onLine) {
-          return;
-        }
-        reportCloudLoadError(error);
-      }
-    })();
+    loadCloud()
+      .then((cloud) => {
+        if (cancelled) return;
+        unsubscribe = cloud.subscribeWorkspace(uid, {
+          onCategories: setCloudCategories,
+          onBanks: setCloudBanks,
+          onSessions: setCloudSessions,
+          onPreferences: (patch) => {
+            setPreferences((prev) => {
+              const merged: Record<string, unknown> = { ...prev };
+              for (const [key, value] of Object.entries(patch)) {
+                if (value === undefined) continue;
+                if (typeof value === 'number' && Number.isNaN(value)) continue;
+                merged[key] = value;
+              }
+              return sanitizePreferences(merged as unknown as UserPreferences);
+            });
+          },
+          onLoadError: reportCloudLoadError,
+          onCollectionSettled: (which) =>
+            setCloudLoaded((prev) => ({ ...prev, [which]: true })),
+        });
+      })
+      .catch(reportCloudLoadError);
 
     return () => {
-      unsubCats();
-      unsubBanks();
-      unsubSessions();
+      cancelled = true;
+      unsubscribe?.();
     };
-  }, [authReady, uid, pushToast]);
+  }, [authReady, uid, loadCloud, pushToast]);
 
   // Persist guest workspace whenever it updates
   useEffect(() => {
@@ -964,14 +863,12 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/categories/${id}`;
         try {
-          await setDoc(doc(db, path), {
+          await (await loadCloud()).createDoc(path, {
             id,
             ownerId: uid,
             name,
             color: input.color,
             sortOrder,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
           });
         } catch (error) {
           reportCloudSyncError(error, OperationType.CREATE, path);
@@ -982,7 +879,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       pushToast(`Category "${name}" created.`, 'success');
       return newCat;
     },
-    [categories.length, uid, pushToast],
+    [categories.length, uid, loadCloud, pushToast, reportCloudSyncError],
   );
 
   const updateCategory = useCallback(
@@ -992,10 +889,9 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/categories/${id}`;
         try {
-          await updateDoc(doc(db, path), {
+          await (await loadCloud()).updateDocFields(path, {
             name,
             color: input.color,
-            updatedAt: serverTimestamp(),
           });
         } catch (error) {
           reportCloudSyncError(error, OperationType.UPDATE, path);
@@ -1010,7 +906,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       }
       pushToast(`Updated category "${name}".`, 'success');
     },
-    [uid, pushToast],
+    [uid, loadCloud, pushToast, reportCloudSyncError],
   );
 
   const deleteCategory = useCallback(
@@ -1023,7 +919,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/categories/${id}`;
         try {
-          await deleteDoc(doc(db, path));
+          await (await loadCloud()).deleteDocAt(path);
         } catch (error) {
           reportCloudSyncError(error, OperationType.DELETE, path);
         }
@@ -1035,7 +931,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       }
       pushToast('Category removed.');
     },
-    [banks, uid, pushToast],
+    [banks, uid, loadCloud, pushToast, reportCloudSyncError],
   );
 
   const createBank = useCallback(
@@ -1075,7 +971,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/projects/${id}`;
         try {
-          await setDoc(doc(db, path), {
+          await (await loadCloud()).createDoc(path, {
             id,
             ownerId: uid,
             categoryId: input.categoryId,
@@ -1086,8 +982,6 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             sprintSizeMinutes,
             nextTinyStep,
             archived: false,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
           });
         } catch (error) {
           reportCloudSyncError(error, OperationType.CREATE, path);
@@ -1100,7 +994,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       }
       return newBank;
     },
-    [uid, pushToast],
+    [uid, loadCloud, pushToast, reportCloudSyncError],
   );
 
   const updateBank = useCallback(
@@ -1126,7 +1020,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/projects/${id}`;
         try {
-          await updateDoc(doc(db, path), {
+          await (await loadCloud()).updateDocFields(path, {
             categoryId: input.categoryId,
             name,
             kind: input.kind,
@@ -1135,7 +1029,6 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             sprintSizeMinutes,
             nextTinyStep,
             archived: input.archived,
-            updatedAt: serverTimestamp(),
           });
         } catch (error) {
           reportCloudSyncError(error, OperationType.UPDATE, path);
@@ -1163,7 +1056,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       }
       pushToast(`Updated "${name}".`, 'success');
     },
-    [uid, pushToast],
+    [uid, loadCloud, pushToast, reportCloudSyncError],
   );
 
   const setBankArchivedState = useCallback(
@@ -1178,9 +1071,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/projects/${id}`;
         try {
-          await updateDoc(doc(db, path), {
+          await (await loadCloud()).updateDocFields(path, {
             archived,
-            updatedAt: serverTimestamp(),
           });
         } catch (error) {
           reportCloudSyncError(error, OperationType.UPDATE, path);
@@ -1208,7 +1100,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         );
       }
     },
-    [uid, pushToast],
+    [uid, loadCloud, pushToast, reportCloudSyncError],
   );
 
   const toggleArchiveBank = useCallback(
@@ -1273,17 +1165,12 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/projects/${id}`;
         try {
-          const ops: Array<{ refPath: string }> = [
-            ...relatedSessions.map((s) => ({ refPath: `users/${uid}/sessions/${s.id}` })),
-            { refPath: path },
-          ];
-          for (let i = 0; i < ops.length; i += 400) {
-            const batch = writeBatch(db);
-            for (const op of ops.slice(i, i + 400)) {
-              batch.delete(doc(db, op.refPath));
-            }
-            await batch.commit();
-          }
+          const cloud = await loadCloud();
+          // Sessions first, bank last, so a partial failure cannot orphan sessions.
+          await cloud.deleteDocs([
+            ...relatedSessions.map((sess) => `users/${uid}/sessions/${sess.id}`),
+            path,
+          ]);
         } catch (error) {
           reportCloudSyncError(error, OperationType.DELETE, path);
         }
@@ -1296,7 +1183,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       }
       pushToast(`Deleted "${bank?.name ?? 'Mastery Bank'}".`);
     },
-    [banks, sessions, timerDraft.projectId, timerDraft.mode, pendingWrapUp, preferences, uid, pushToast],
+    [banks, sessions, timerDraft.projectId, timerDraft.mode, pendingWrapUp, preferences, uid, loadCloud, pushToast, reportCloudSyncError],
   );
 
   const createManualSession = useCallback(
@@ -1343,7 +1230,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/sessions/${id}`;
         try {
-          await setDoc(doc(db, path), {
+          await (await loadCloud()).createDoc(path, {
             id,
             ownerId: uid,
             projectId: bank.id,
@@ -1355,13 +1242,10 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             startedAt: input.startedAt,
             endedAt: input.endedAt,
             durationSeconds: Math.round(input.durationSeconds),
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
           });
           if (nextStepClean !== undefined && nextStepClean !== bank.nextTinyStep) {
-            await updateDoc(doc(db, `users/${uid}/projects/${bank.id}`), {
+            await (await loadCloud()).updateDocFields(`users/${uid}/projects/${bank.id}`, {
               nextTinyStep: nextStepClean,
-              updatedAt: serverTimestamp(),
             });
           }
         } catch (error) {
@@ -1381,7 +1265,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       }
       pushToast(`Banked time into "${bank.name}".`, 'success');
     },
-    [banks, uid, pushToast],
+    [banks, uid, loadCloud, pushToast, reportCloudSyncError],
   );
 
   const updateSession = useCallback(
@@ -1407,7 +1291,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/sessions/${id}`;
         try {
-          await updateDoc(doc(db, path), {
+          await (await loadCloud()).updateDocFields(path, {
             projectId: bank.id,
             categoryId: bank.categoryId,
             mode: input.mode,
@@ -1417,7 +1301,6 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             startedAt: input.startedAt,
             endedAt: input.endedAt,
             durationSeconds: Math.round(input.durationSeconds),
-            updatedAt: serverTimestamp(),
           });
         } catch (error) {
           reportCloudSyncError(error, OperationType.UPDATE, path);
@@ -1448,7 +1331,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       }
       pushToast('Session updated.', 'success');
     },
-    [banks, uid, pushToast],
+    [banks, uid, loadCloud, pushToast, reportCloudSyncError],
   );
 
   const restoreDeletedSession = useCallback(
@@ -1456,7 +1339,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/sessions/${sess.id}`;
         try {
-          await setDoc(doc(db, path), {
+          await (await loadCloud()).createDoc(path, {
             id: sess.id,
             ownerId: uid,
             projectId: sess.projectId,
@@ -1468,8 +1351,6 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             startedAt: sess.startedAt,
             endedAt: sess.endedAt,
             durationSeconds: sess.durationSeconds,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
           });
         } catch (error) {
           reportCloudSyncError(error, OperationType.CREATE, path);
@@ -1485,7 +1366,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       }
       pushToast('Session restored.', 'success');
     },
-    [uid, pushToast],
+    [uid, loadCloud, pushToast, reportCloudSyncError],
   );
 
   const deleteSession = useCallback(
@@ -1494,7 +1375,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/sessions/${id}`;
         try {
-          await deleteDoc(doc(db, path));
+          await (await loadCloud()).deleteDocAt(path);
         } catch (error) {
           reportCloudSyncError(error, OperationType.DELETE, path);
         }
@@ -1517,7 +1398,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           : undefined,
       );
     },
-    [sessions, uid, pushToast, restoreDeletedSession],
+    [sessions, uid, loadCloud, pushToast, reportCloudSyncError, restoreDeletedSession],
   );
 
   // Wrap-Up completion (saves session + updates project's Next Tiny Step in one write + resets/advances timer)
@@ -1589,17 +1470,16 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (uid) {
         const path = `users/${uid}/settings/preferences`;
         try {
-          await setDoc(doc(db, path), {
+          await (await loadCloud()).setDocFields(path, {
             ownerId: uid,
             ...next,
-            updatedAt: serverTimestamp(),
           });
         } catch (error) {
           reportCloudSyncError(error, OperationType.WRITE, path);
         }
       }
     },
-    [preferences, uid, reportCloudSyncError],
+    [preferences, uid, loadCloud, reportCloudSyncError],
   );
 
   const updateDeviceAlerts = useCallback(
@@ -1637,9 +1517,13 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   // Auth actions
   const signInWithGoogle = useCallback(async () => {
     try {
-      await signInWithPopup(auth, googleProvider);
-      setImportDismissed(false);
-      pushToast('Signed in with Google. Cloud sync active.', 'success');
+      const cloud = await ensureAuthWatch();
+      const result = await cloud.signInWithGoogle();
+      if (result === 'signed-in') {
+        setImportDismissed(false);
+        pushToast('Signed in with Google. Cloud sync active.', 'success');
+      }
+      // 'redirecting': the page is navigating away; watchAuth recovers on return.
     } catch (error) {
       const code =
         typeof error === 'object' && error !== null && 'code' in error
@@ -1648,123 +1532,38 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       const msg = error instanceof Error ? error.message : 'Sign-in cancelled.';
       if (code === 'auth/unauthorized-domain') {
         pushToast(
-          `Add "${window.location.hostname}" under Firebase Console → Authentication → Settings → Authorized domains.`,
+          `Add "${window.location.hostname}" under Firebase Console \u2192 Authentication \u2192 Settings \u2192 Authorized domains.`,
           'error',
         );
         return;
-      }
-      if (
-        code === 'auth/popup-blocked' ||
-        code === 'auth/operation-not-supported-in-this-environment'
-      ) {
-        try {
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        } catch (redirectError) {
-          const rCode =
-            typeof redirectError === 'object' && redirectError !== null && 'code' in redirectError
-              ? String((redirectError as { code?: unknown }).code)
-              : '';
-          if (rCode === 'auth/unauthorized-domain') {
-            pushToast(
-              `Add "${window.location.hostname}" under Firebase Console → Authentication → Settings → Authorized domains.`,
-              'error',
-            );
-            return;
-          }
-          pushToast('Unable to complete Google sign-in.', 'error');
-          return;
-        }
       }
       if (!msg.includes('popup-closed-by-user') && code !== 'auth/cancelled-popup-request') {
         pushToast('Unable to complete Google sign-in.', 'error');
       }
     }
-  }, [pushToast]);
+  }, [ensureAuthWatch, pushToast]);
 
   const signOutUser = useCallback(async () => {
     try {
-      await signOut(auth);
+      const cloud = await loadCloud();
+      await cloud.signOutUser();
       pushToast('Signed out. Switched to local workspace.');
     } catch {
       pushToast('Could not sign out cleanly.', 'error');
     }
-  }, [pushToast]);
+  }, [loadCloud, pushToast]);
 
   const importLocalToCloud = useCallback(async () => {
     if (!uid) return;
     try {
-      // Commit sequentially in <= 400-op batches (categories -> banks -> all sessions)
-      // so Firestore existsAfter() rules succeed and zero sessions are ever dropped.
-      const commitInChunks = async <T,>(
-        items: T[],
-        applyItem: (batch: ReturnType<typeof writeBatch>, item: T) => void,
-      ) => {
-        for (let i = 0; i < items.length; i += 400) {
-          const batch = writeBatch(db);
-          for (const item of items.slice(i, i + 400)) {
-            applyItem(batch, item);
-          }
-          await batch.commit();
-        }
-      };
-
-      await commitInChunks(guestData.categories, (batch, cat) => {
-        batch.set(doc(db, `users/${uid}/categories/${cat.id}`), {
-          id: cat.id,
-          ownerId: uid,
-          name: sanitizeText(cat.name, LIMITS.CATEGORY_NAME_MAX),
-          color: cat.color,
-          sortOrder: cat.sortOrder,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      });
-
-      await commitInChunks(guestData.banks, (batch, bank) => {
-        batch.set(doc(db, `users/${uid}/projects/${bank.id}`), {
-          id: bank.id,
-          ownerId: uid,
-          categoryId: bank.categoryId,
-          name: sanitizeText(bank.name, LIMITS.BANK_NAME_MAX),
-          kind: bank.kind,
-          color: bank.color,
-          targetTotalMinutes: bank.targetTotalMinutes,
-          sprintSizeMinutes: bank.sprintSizeMinutes,
-          nextTinyStep: sanitizeText(bank.nextTinyStep, LIMITS.NEXT_TINY_STEP_MAX),
-          archived: bank.archived,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      });
-
-      await commitInChunks(guestData.sessions, (batch, s) => {
-        batch.set(doc(db, `users/${uid}/sessions/${s.id}`), {
-          id: s.id,
-          ownerId: uid,
-          projectId: s.projectId,
-          categoryId: s.categoryId,
-          mode: s.mode,
-          quality: s.quality,
-          microGoal: sanitizeText(s.microGoal, LIMITS.MICRO_GOAL_MAX),
-          note: sanitizeText(s.note, LIMITS.NOTE_MAX),
-          startedAt: s.startedAt,
-          endedAt: s.endedAt,
-          durationSeconds: Math.max(
-            1,
-            Math.min(LIMITS.MAX_DURATION_SECONDS, Math.round(s.durationSeconds)),
-          ),
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      });
-
+      const cloud = await loadCloud();
+      await cloud.importWorkspace(uid, guestData);
       setImportDismissed(true);
       pushToast('Imported local Mastery Banks & sessions to your cloud account.', 'success');
     } catch (error) {
       reportCloudSyncError(error, OperationType.WRITE, `users/${uid}`);
     }
-  }, [uid, guestData, pushToast]);
+  }, [uid, guestData, loadCloud, pushToast, reportCloudSyncError]);
 
   const dismissImportPrompt = useCallback(() => {
     setImportDismissed(true);

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import React, { Activity, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   Timer,
   ListChecks,
@@ -14,6 +14,7 @@ import { FocusStudioView } from './FocusStudioView';
 import { HourBankLogo, HourBankMark } from './HourBankLogo';
 import { GlassButton } from '@/components/ui/glass/GlassButton';
 import { StudioCard, SECONDARY_GLASS_BTN } from './StudioCard';
+import { preloadManualSessionModal } from './lazyModals';
 import type { ActiveTimerDraft, AppView } from '../types/cadence';
 
 const loadTimeLogView = () =>
@@ -26,6 +27,13 @@ const loadSettingsView = () =>
   import('./SettingsView').then((m) => ({ default: m.SettingsView }));
 const loadGuideDrawer = () =>
   import('./GuideDrawer').then((m) => ({ default: m.GuideDrawer }));
+
+const VIEW_LOADERS: Partial<Record<AppView, () => Promise<unknown>>> = {
+  timelog: loadTimeLogView,
+  banks: loadMasteryBanksView,
+  insights: loadInsightsView,
+  settings: loadSettingsView,
+};
 
 const TimeLogView = lazy(loadTimeLogView);
 const MasteryBanksView = lazy(loadMasteryBanksView);
@@ -110,33 +118,84 @@ export function WorkspaceShell() {
   const navButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideMounted, setGuideMounted] = useState(false);
+  // Keep-alive: visited views stay mounted (hidden) so returning to a tab is
+  // instant and preserves its scroll position and local state.
+  const [visitedViews, setVisitedViews] = useState<ReadonlySet<AppView>>(
+    () => new Set<AppView>(['focus']),
+  );
+  const scrollPositionsRef = useRef<Partial<Record<AppView, number>>>({});
+  const activeViewRef = useRef(activeView);
+  activeViewRef.current = activeView;
+
+  useEffect(() => {
+    setVisitedViews((prev) => {
+      if (prev.has(activeView)) return prev;
+      const next = new Set(prev);
+      next.add(activeView);
+      return next;
+    });
+  }, [activeView]);
+
+  useEffect(() => {
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        scrollPositionsRef.current[activeViewRef.current] = window.scrollY;
+        ticking = false;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const activeTimerBank = banks.find((b) => b.id === timerDraft.projectId);
   const showMiniTimer = timerDraft.status !== 'idle' && activeView !== 'focus';
 
-  // Silently preload lazy tab views after initial paint so every tab switch is instant
+  // Warm lazy tab views on intent (hover/focus/touch) and, gently, on idle
+  // after first paint — sequentially, and never on data-saver/slow links.
+  const preloadView = (view: AppView) => {
+    void VIEW_LOADERS[view]?.();
+  };
+
   useEffect(() => {
-    const preload = () => {
-      void loadTimeLogView();
-      void loadMasteryBanksView();
-      void loadInsightsView();
-      void loadSettingsView();
-      void loadGuideDrawer();
+    const nav = navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    };
+    if (nav.connection?.saveData) return;
+    if (nav.connection?.effectiveType && /2g/.test(nav.connection.effectiveType)) return;
+    let cancelled = false;
+    const queue: AppView[] = ['banks', 'timelog', 'insights', 'settings'];
+    const step = () => {
+      if (cancelled) return;
+      const next = queue.shift();
+      if (!next) return;
+      void VIEW_LOADERS[next]?.().finally(() => {
+        if (!cancelled) window.setTimeout(step, 350);
+      });
     };
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
+    let idleId: number | undefined;
+    let timer: number | undefined;
     if (typeof w.requestIdleCallback === 'function') {
-      const id = w.requestIdleCallback(preload, { timeout: 1500 });
-      return () => w.cancelIdleCallback?.(id);
+      idleId = w.requestIdleCallback(step, { timeout: 4000 });
+    } else {
+      timer = window.setTimeout(step, 2500);
     }
-    const timer = window.setTimeout(preload, 500);
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      if (idleId !== undefined) w.cancelIdleCallback?.(idleId);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, []);
 
+  // Restore each view's scroll position instead of always jumping to top.
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo({ top: scrollPositionsRef.current[activeView] ?? 0, behavior: 'instant' });
   }, [activeView]);
 
   const handleOpenGuide = () => {
@@ -171,7 +230,7 @@ export function WorkspaceShell() {
     <div className="min-h-screen flex flex-col bg-transparent text-[#191816] dark:text-[#F2EFE9]">
       {/* Calm Floating Liquid Glass Top Capsule Bar (100% GPU-composited) */}
       <header className="sticky top-0 z-20 px-3 sm:px-6 pt-3 pb-1">
-        <div className="max-w-5xl mx-auto h-14 px-3.5 sm:px-4 rounded-full flex items-center justify-between gap-2.5 border border-black/[0.08] bg-white/[0.88] backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_rgba(255,255,255,0.88),0_8px_28px_rgba(0,0,0,0.07)] dark:border-white/[0.12] dark:bg-[#191816]/[0.82] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_32px_rgba(0,0,0,0.44)]">
+        <div className="max-w-5xl mx-auto h-14 px-3.5 sm:px-4 rounded-full flex items-center justify-between gap-2.5 border border-black/[0.08] bg-white/[0.88] backdrop-blur-md backdrop-saturate-[160%] shadow-[inset_0_1px_0_rgba(255,255,255,0.88),0_8px_28px_rgba(0,0,0,0.07)] dark:border-white/[0.12] dark:bg-[#191816]/[0.82] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_32px_rgba(0,0,0,0.44)]">
           <button
             type="button"
             onClick={() => setActiveView('focus')}
@@ -196,6 +255,8 @@ export function WorkspaceShell() {
               icon={<Plus />}
               iconPosition="start"
               onClick={() => openManualModal(null)}
+              onPointerEnter={preloadManualSessionModal}
+              onFocus={preloadManualSessionModal}
               className="bg-[#E9EFEA] text-[#1F5E4B] hover:bg-[#DFE9E1] dark:bg-[#22332B] dark:text-[#6EE7B7] dark:hover:bg-[#283D33] whitespace-nowrap !h-10 !px-3.5 sm:!px-4"
             >
               {showMiniTimer ? (
@@ -267,15 +328,51 @@ export function WorkspaceShell() {
             </div>
           </div>
         ) : (
-          <Suspense fallback={<ViewFallback />}>
-            <div key={activeView} className="hb-view-enter">
-              {activeView === 'focus' && <FocusStudioView />}
-              {activeView === 'timelog' && <TimeLogView />}
-              {activeView === 'banks' && <MasteryBanksView />}
-              {activeView === 'insights' && <InsightsView />}
-              {activeView === 'settings' && <SettingsView onOpenGuide={handleOpenGuide} />}
-            </div>
-          </Suspense>
+          <>
+            {visitedViews.has('focus') ? (
+              <Activity mode={activeView === 'focus' ? 'visible' : 'hidden'}>
+              <div className="hb-view-enter">
+                <FocusStudioView />
+              </div>
+            </Activity>
+            ) : null}
+            {visitedViews.has('timelog') ? (
+              <Activity mode={activeView === 'timelog' ? 'visible' : 'hidden'}>
+              <div className="hb-view-enter">
+                <Suspense fallback={<ViewFallback />}>
+                  <TimeLogView />
+                </Suspense>
+              </div>
+            </Activity>
+            ) : null}
+            {visitedViews.has('banks') ? (
+              <Activity mode={activeView === 'banks' ? 'visible' : 'hidden'}>
+              <div className="hb-view-enter">
+                <Suspense fallback={<ViewFallback />}>
+                  <MasteryBanksView />
+                </Suspense>
+              </div>
+            </Activity>
+            ) : null}
+            {visitedViews.has('insights') ? (
+              <Activity mode={activeView === 'insights' ? 'visible' : 'hidden'}>
+              <div className="hb-view-enter">
+                <Suspense fallback={<ViewFallback />}>
+                  <InsightsView />
+                </Suspense>
+              </div>
+            </Activity>
+            ) : null}
+            {visitedViews.has('settings') ? (
+              <Activity mode={activeView === 'settings' ? 'visible' : 'hidden'}>
+              <div className="hb-view-enter">
+                <Suspense fallback={<ViewFallback />}>
+                  <SettingsView onOpenGuide={handleOpenGuide} />
+                </Suspense>
+              </div>
+            </Activity>
+            ) : null}
+          </>
         )}
       </main>
 
@@ -284,7 +381,7 @@ export function WorkspaceShell() {
         aria-label="Primary workspace navigation"
         className="fixed bottom-3 sm:bottom-5 inset-x-3 sm:inset-x-0 z-30 flex justify-center pointer-events-none pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="pointer-events-auto relative w-full max-w-[440px] sm:max-w-[560px] rounded-full p-1.5 border border-black/[0.09] bg-white/[0.92] backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_38px_rgba(0,0,0,0.12)] dark:border-white/[0.14] dark:bg-[#181715]/[0.94] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_42px_rgba(0,0,0,0.55)]">
+        <div className="pointer-events-auto relative w-full max-w-[440px] sm:max-w-[560px] rounded-full p-1.5 border border-black/[0.09] bg-white/[0.92] backdrop-blur-md backdrop-saturate-[160%] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_38px_rgba(0,0,0,0.12)] dark:border-white/[0.14] dark:bg-[#181715]/[0.94] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_16px_42px_rgba(0,0,0,0.55)]">
           <div
             role="tablist"
             aria-label="Workspace sections"
@@ -319,6 +416,9 @@ export function WorkspaceShell() {
                   aria-selected={active}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveView(item.id)}
+                  onPointerEnter={() => preloadView(item.id)}
+                  onFocus={() => preloadView(item.id)}
+                  onTouchStart={() => preloadView(item.id)}
                   className={`relative z-10 flex h-11 flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 rounded-full px-1 sm:px-3.5 text-xs sm:text-sm font-semibold leading-none whitespace-nowrap select-none cursor-pointer outline-none transition-[color,transform] duration-150 active:scale-[0.95] focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 ${
                     active
                       ? 'text-[#1F5E4B] dark:text-[#6EE7B7]'

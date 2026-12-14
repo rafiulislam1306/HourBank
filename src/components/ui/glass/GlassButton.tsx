@@ -1,5 +1,4 @@
-import React, { Children, cloneElement, type ComponentProps, type ReactElement, type ReactNode } from 'react';
-import { Button } from '@ui-sdk/react/button';
+import React, { Children, cloneElement, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
 
 export type GlassMaterial = 'clear' | 'tinted';
 export type GlassButtonSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -14,7 +13,7 @@ export type GlassButtonProps = {
   pull?: boolean;
   asChild?: boolean;
   className?: string;
-} & Omit<ComponentProps<typeof Button>, 'children' | 'className' | 'render'>;
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'className'>;
 
 const sizes: Record<GlassButtonSize, string> = {
   sm: 'h-9 gap-1.5 px-3.5 text-[13px] [&_svg]:size-4',
@@ -31,8 +30,8 @@ const materialClasses: Record<GlassMaterial, string> = {
 };
 
 /**
- * Pure GPU-composited Liquid Glass button — crisp specular inner highlight,
- * tactile spring press feedback, zero WebGL canvases or DOM snapshots.
+ * Liquid Glass button on a native <button>: specular inner highlight,
+ * tactile press feedback, no UI-kit runtime in the initial bundle.
  */
 export function GlassButton({
   children,
@@ -41,6 +40,8 @@ export function GlassButton({
   icon,
   iconPosition = 'end',
   asChild = false,
+  tint: _tint,
+  pull: _pull,
   className = '',
   type = 'button',
   ...rest
@@ -76,9 +77,9 @@ export function GlassButton({
   }
 
   return (
-    <Button type={type} className={`${classes} ${className}`} {...rest}>
+    <button type={type} className={`${classes} ${className}`} {...rest}>
       {content(children)}
-    </Button>
+    </button>
   );
 }
 

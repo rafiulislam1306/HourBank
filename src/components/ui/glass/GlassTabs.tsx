@@ -1,5 +1,4 @@
 import React, { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 
 export type GlassTabOption<T extends string> = {
   value: T;
@@ -33,8 +32,8 @@ const stacked = {
 };
 
 /**
- * Pure GPU-composited sliding Liquid Glass segmented control.
- * Moves the sculpted active pill via hardware-accelerated transform with zero WebGL/canvas cost.
+ * Sliding Liquid Glass segmented control on native buttons (radiogroup
+ * semantics, arrow-key navigation, transform-only pill motion).
  */
 export function GlassTabs<T extends string>({
   options,
@@ -84,16 +83,32 @@ export function GlassTabs<T extends string>({
     return () => ro.disconnect();
   }, [measure, value, options.length]);
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const keys = vertical ? ['ArrowDown', 'ArrowUp'] : ['ArrowRight', 'ArrowLeft'];
+    if (![...keys, 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const idx = options.findIndex((o) => o.value === value);
+    let nextIdx = idx;
+    if (e.key === keys[0]) nextIdx = (idx + 1) % options.length;
+    else if (e.key === keys[1]) nextIdx = (idx - 1 + options.length) % options.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = options.length - 1;
+    const next = options[nextIdx];
+    if (!next) return;
+    onValueChange(next.value);
+    trackRef.current
+      ?.querySelectorAll<HTMLElement>('[role="radio"]')
+      [nextIdx]?.focus();
+  };
+
   return (
-    <SegmentedControl<T>
+    <div
       ref={trackRef}
+      role="radiogroup"
       aria-label={aria['aria-label']}
-      value={value}
-      onValueChange={(next) => {
-        if (next !== null) onValueChange(next);
-      }}
-      orientation={orientation}
-      name={name}
+      aria-orientation={orientation}
+      data-name={name}
+      onKeyDown={handleKeyDown}
       className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} bg-black/[0.055] dark:bg-white/[0.08] p-1 border border-black/[0.05] dark:border-white/[0.07] shadow-[inset_0_1px_2px_rgba(0,0,0,0.05)] dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)] ${className}`}
     >
       {pill ? (
@@ -115,9 +130,13 @@ export function GlassTabs<T extends string>({
       {options.map((o) => {
         const selected = o.value === value;
         return (
-          <SegmentedControlItem
+          <button
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            tabIndex={selected ? 0 : -1}
             key={o.value}
-            value={o.value}
+            onClick={() => onValueChange(o.value)}
             aria-label={o['aria-label']}
             className={`relative z-10 inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#1F5E4B]/50 dark:focus-visible:ring-[#34A07B]/50 [&_svg]:shrink-0 ${sizes[size]} ${
               selected
@@ -129,10 +148,10 @@ export function GlassTabs<T extends string>({
             {o.label !== undefined && o.label !== null && o.label !== '' ? (
               <span>{o.label}</span>
             ) : null}
-          </SegmentedControlItem>
+          </button>
         );
       })}
-    </SegmentedControl>
+    </div>
   );
 }
 

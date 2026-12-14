@@ -1,5 +1,4 @@
-import React, { useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { Input, InputGroup, createInputController } from '@ui-sdk/react/input';
+import React, { useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { GlassMaterial } from './GlassButton';
 
@@ -14,7 +13,9 @@ export type GlassInputProps = {
   material?: GlassMaterial;
   className?: string;
   inputClassName?: string;
-} & Omit<ComponentProps<typeof Input>, 'className' | 'size' | 'render'>;
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'size' | 'onChange'> & {
+  onValueChange?: (value: string) => void;
+};
 
 const sizes: Record<GlassInputSize, { h: number; pad: number; text: string; icon: string }> = {
   sm: { h: 36, pad: 12, text: 'text-[16px] sm:text-[13px]', icon: '[&_svg]:size-3.5' },
@@ -23,8 +24,8 @@ const sizes: Record<GlassInputSize, { h: number; pad: number; text: string; icon
 };
 
 /**
- * Pure GPU-composited Liquid Glass input field — crisp frosted pill border,
- * specular inner sheen, smooth clear button, zero WebGL canvases.
+ * Liquid Glass input field on a native <input>: frosted pill border,
+ * specular inner sheen, clear button, no UI-kit runtime cost.
  */
 export function GlassInput({
   size = 'md',
@@ -43,7 +44,7 @@ export function GlassInput({
   ...rest
 }: GlassInputProps) {
   const s = sizes[size];
-  const controllerRef = useRef(createInputController());
+  const inputRef = useRef<HTMLInputElement>(null);
   const [hasText, setHasText] = useState(() => {
     const initial = value ?? defaultValue;
     return initial !== undefined && initial !== null && String(initial) !== '';
@@ -62,14 +63,13 @@ export function GlassInput({
       : '';
 
   const handleClear = () => {
-    controllerRef.current.clear();
     setHasText(false);
-    onValueChange?.('', { reason: 'clear' } as never);
-    controllerRef.current.focus();
+    onValueChange?.('');
+    inputRef.current?.focus();
   };
 
   return (
-    <InputGroup
+    <div
       style={{ height: s.h, paddingLeft: s.pad, paddingRight: showClear ? 6 : s.pad }}
       className={`relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full border border-black/[0.1] dark:border-white/[0.13] shadow-[inset_0_1px_2px_rgba(0,0,0,0.04),0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_3px_rgba(0,0,0,0.35),0_1px_0_rgba(255,255,255,0.06)] transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-[#1F5E4B]/60 dark:focus-within:border-[#34A07B]/65 focus-within:ring-2 focus-within:ring-[#1F5E4B]/20 dark:focus-within:ring-[#34A07B]/25 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${defaultSurface} ${className}`}
     >
@@ -79,15 +79,15 @@ export function GlassInput({
         </span>
       ) : null}
 
-      <Input
-        controller={controllerRef.current}
+      <input
+        ref={inputRef}
         value={value}
         defaultValue={defaultValue}
         disabled={disabled}
         readOnly={readOnly}
-        onValueChange={(next, details) => {
-          setHasText(next !== '');
-          onValueChange?.(next, details);
+        onChange={(e) => {
+          setHasText(e.target.value !== '');
+          onValueChange?.(e.target.value);
         }}
         className={`h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/45 disabled:cursor-not-allowed ${inputClassName}`}
         {...rest}
@@ -109,7 +109,7 @@ export function GlassInput({
           <X className="w-3.5 h-3.5" />
         </button>
       ) : null}
-    </InputGroup>
+    </div>
   );
 }
 
