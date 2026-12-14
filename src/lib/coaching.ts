@@ -82,8 +82,8 @@ export function computeNextMove(
       return make(
         'comeback',
         pick,
-        `Bounce back with ${starterMinutes}m on ${pick.bank.name}`,
-        `Back after ${bounce.daysSinceLastSession} days — zero catch-up owed. One starter is a full return, and your ${bounce.bounceBackCount} past bounce-back${bounce.bounceBackCount === 1 ? '' : 's'} prove returns work.`,
+        `Bounce back: ${starterMinutes}m on ${pick.bank.name}`,
+        `Back after ${bounce.daysSinceLastSession} days — zero catch-up owed.`,
       );
     }
   }
@@ -103,8 +103,8 @@ export function computeNextMove(
     return make(
       'close-sprint',
       pick,
-      `${formatHours(pick.metrics.minutesToNextSprint)} from Sprint ${sprintNo} on ${pick.bank.name}`,
-      `A single ${starterMinutes}m starter puts this milestone within reach — small-area progress, finished.`,
+      `${formatHours(pick.metrics.minutesToNextSprint)} to Sprint ${sprintNo} on ${pick.bank.name}`,
+      `One ${starterMinutes}m starter puts it in reach.`,
     );
   }
 
@@ -123,7 +123,7 @@ export function computeNextMove(
       'neglected',
       pick,
       `Revisit ${pick.bank.name} for ${starterMinutes}m`,
-      `Untouched for ${pick.metrics.daysSinceLastWorked} days, but every banked minute is still yours. A starter reopens it without any catch-up.`,
+      `Untouched ${pick.metrics.daysSinceLastWorked} days — banked minutes are still yours.`,
     );
   }
 
@@ -140,8 +140,8 @@ export function computeNextMove(
       return make(
         'weekly-gap',
         pick,
-        `One active day keeps your rhythm: ${pick.bank.name}`,
-        `${weekly.activeDaysThisWeek} of ${weekly.targetDays} active days this week, with ${weekly.bufferDays} buffer day${weekly.bufferDays === 1 ? '' : 's'} built in. A ${starterMinutes}m starter today is enough.`,
+        `${pick.bank.name}: one more active day`,
+        `${weekly.activeDaysThisWeek} of ${weekly.targetDays} days this week. ${starterMinutes}m today is enough.`,
       );
     }
   }
@@ -156,7 +156,7 @@ export function computeNextMove(
       'first-step',
       pick,
       `Open ${pick.bank.name} with ${starterMinutes}m`,
-      'The first session is the hardest to start and the easiest to finish — stopping after the starter is always allowed.',
+      `Stopping after ${starterMinutes}m is fine.`,
     );
   }
 

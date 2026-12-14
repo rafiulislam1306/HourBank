@@ -48,12 +48,12 @@ export function sanitizeText(value: string, maxLength: number): string {
 
 export function validateCategoryInput(input: { name: string; color: string }): string | null {
   const name = input.name.trim();
-  if (!name) return 'Category name is required.';
+  if (!name) return 'Name the category.';
   if (name.length > LIMITS.CATEGORY_NAME_MAX) {
     return `Category name must be ${LIMITS.CATEGORY_NAME_MAX} characters or fewer.`;
   }
   if (!HEX_COLOR_PATTERN.test(input.color)) {
-    return 'Please select a valid studio color.';
+    return 'Pick a color.';
   }
   return null;
 }
@@ -68,29 +68,29 @@ export function validateMasteryBankInput(input: {
   nextTinyStep: string;
 }): string | null {
   const name = input.name.trim();
-  if (!name) return 'Project or skill name is required.';
+  if (!name) return 'Name the bank.';
   if (name.length > LIMITS.BANK_NAME_MAX) {
     return `Name must be ${LIMITS.BANK_NAME_MAX} characters or fewer.`;
   }
   if (!input.categoryId || !ID_PATTERN.test(input.categoryId)) {
-    return 'Please select a category.';
+    return 'Pick a category.';
   }
   if (input.kind !== 'project' && input.kind !== 'skill') {
-    return 'Type must be either Project or Skill.';
+    return 'Type must be Project or Skill.';
   }
   if (!HEX_COLOR_PATTERN.test(input.color)) {
-    return 'Please select a valid color swatch.';
+    return 'Pick a color.';
   }
   const targetMinutes = Math.round(input.targetHours * 60);
   if (!Number.isFinite(targetMinutes) || targetMinutes < LIMITS.MIN_TARGET_MINUTES || targetMinutes > LIMITS.MAX_TARGET_MINUTES) {
-    return 'Hour bank must be between 1 and 10,000 hours.';
+    return 'Bank must be 1–10,000 hours.';
   }
   const sprintMinutes = Math.round(input.sprintHours * 60);
   if (!Number.isFinite(sprintMinutes) || sprintMinutes < LIMITS.MIN_SPRINT_MINUTES || sprintMinutes > LIMITS.MAX_SPRINT_MINUTES) {
-    return 'Sprint size must be between 1 and 1,000 hours.';
+    return 'Sprint must be 1–1,000 hours.';
   }
   if (sprintMinutes > targetMinutes) {
-    return 'Sprint size cannot exceed the total hour bank.';
+    return 'Sprint cannot exceed the bank.';
   }
   if (input.nextTinyStep.trim().length > LIMITS.NEXT_TINY_STEP_MAX) {
     return `Next Tiny Step must be ${LIMITS.NEXT_TINY_STEP_MAX} characters or fewer.`;
@@ -109,7 +109,7 @@ export function validateSessionInput(input: {
   note: string;
 }): string | null {
   if (!input.projectId || !ID_PATTERN.test(input.projectId)) {
-    return 'Please select a Mastery Bank.';
+    return 'Pick a bank.';
   }
   if (!Number.isFinite(input.startedAt) || input.startedAt < LIMITS.MIN_EPOCH_MS || input.startedAt > LIMITS.MAX_EPOCH_MS) {
     return 'Start time is out of valid range.';
@@ -122,7 +122,7 @@ export function validateSessionInput(input: {
     input.durationSeconds < LIMITS.MIN_DURATION_SECONDS ||
     input.durationSeconds > LIMITS.MAX_DURATION_SECONDS
   ) {
-    return 'Session duration must be between 1 second and 24 hours.';
+    return 'Duration must be 1 second–24 hours.';
   }
   if (input.microGoal.trim().length > LIMITS.MICRO_GOAL_MAX) {
     return `Micro-goal must be ${LIMITS.MICRO_GOAL_MAX} characters or fewer.`;

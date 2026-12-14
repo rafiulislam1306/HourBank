@@ -68,7 +68,7 @@ export function WrapUpModal() {
           <>
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1 min-w-0">
-                <GlassDialogTitle className="!text-lg">Session Wrap-Up</GlassDialogTitle>
+                <GlassDialogTitle className="!text-lg">Wrap-up</GlassDialogTitle>
                 <GlassDialogDescription className="!mt-0 !text-xs">
                   <span>{bank?.name ?? 'Mastery Bank'}</span>
                   <span aria-hidden="true"> · </span>
@@ -98,7 +98,7 @@ export function WrapUpModal() {
                 {/* Purposeful Practice Quality Tag */}
                 <fieldset className="space-y-2">
                   <legend className="text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]">
-                    How did this session feel? (Purposeful practice guardrail)
+                    How did it feel?
                   </legend>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <button
@@ -113,11 +113,10 @@ export function WrapUpModal() {
                     >
                       <div className="flex items-center gap-2 text-sm font-semibold text-[#2A7A5E] dark:text-[#63B995]">
                         <TrendingUp className="w-4 h-4 shrink-0" />
-                        <span>Stretch Work</span>
+                        <span>Stretch</span>
                       </div>
                       <p className="mt-1 text-xs opacity-70 leading-relaxed">
-                        Focused problem-solving, active recall, self-correction, or pushing past
-                        comfort.
+                        Hard problems, active recall, feedback.
                       </p>
                     </button>
 
@@ -133,10 +132,10 @@ export function WrapUpModal() {
                     >
                       <div className="flex items-center gap-2 text-sm font-semibold text-[#9A6A1F] dark:text-[#D9A441]">
                         <BookOpen className="w-4 h-4 shrink-0" />
-                        <span>Passive / Maintenance</span>
+                        <span>Passive</span>
                       </div>
                       <p className="mt-1 text-xs opacity-70 leading-relaxed">
-                        Tutorials, light reading, comfortable repetition, or routine organizing.
+                        Tutorials, reading, routine review.
                       </p>
                     </button>
                   </div>
@@ -148,7 +147,7 @@ export function WrapUpModal() {
                     htmlFor="wrapup-next-step"
                     className="flex items-center justify-between text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                   >
-                    <span>Next Tiny Step for future you</span>
+                    <span>Next step</span>
                     <span className="font-display tabular-nums text-xs">
                       {nextTinyStep.length}/{LIMITS.NEXT_TINY_STEP_MAX}
                     </span>
@@ -162,7 +161,7 @@ export function WrapUpModal() {
                     value={nextTinyStep}
                     onValueChange={setNextTinyStep}
                     clearLabel="Clear next tiny step"
-                    placeholder="e.g., Open auth.ts and write one unit test for token refresh"
+                    placeholder="One 2-minute action"
                     className="!w-full bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
                   />
                 </div>
@@ -173,7 +172,7 @@ export function WrapUpModal() {
                     htmlFor="wrapup-note"
                     className="block text-xs font-medium text-[#5E5A4F] dark:text-[#A8A294]"
                   >
-                    Session reflection / feedback (optional)
+                    Note (optional)
                   </label>
                   <textarea
                     id="wrapup-note"
@@ -181,7 +180,7 @@ export function WrapUpModal() {
                     maxLength={LIMITS.NOTE_MAX}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="What clicked, what mistake did you catch, or what stays open?"
+                    placeholder="What clicked?"
                     className="w-full px-4 py-2.5 text-sm rounded-2xl bg-white/95 dark:bg-[#23221D] border border-black/10 dark:border-white/15 text-[#1B1A17] dark:text-[#ECE9E1] placeholder:text-[#736E60] focus:outline-none focus:border-[#1C5A45] dark:focus:border-[#63B995] resize-none transition-colors"
                   />
                 </div>
@@ -204,7 +203,7 @@ export function WrapUpModal() {
                       onClick={() => setConfirmDiscard(false)}
                       className="bg-[#EAE7DE] dark:bg-[#2C2A24] text-[#1B1A17] dark:text-[#ECE9E1]"
                     >
-                      Keep Editing
+                      Keep
                     </GlassButton>
                     <GlassButton
                       size="sm"
@@ -212,7 +211,7 @@ export function WrapUpModal() {
                       onClick={discardWrapUp}
                       className="bg-[#B3402E] text-white dark:bg-[#DC2626]"
                     >
-                      Yes, Discard
+                      Discard
                     </GlassButton>
                   </div>
                 </div>
@@ -236,7 +235,7 @@ export function WrapUpModal() {
                         onClick={keepGoingFromWrapUp}
                         className="whitespace-nowrap bg-[#E7EFEA] dark:bg-[#1E2E27] text-[#1C5A45] dark:text-[#7CC7A6]"
                       >
-                        Keep Going
+                        Keep going
                       </GlassButton>
                     ) : null}
                     <button

@@ -434,7 +434,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   const reportCloudSyncError = useCallback(
     (error: unknown, operationType: OperationType, path: string | null): never => {
       pushToast(
-        'Cloud sync failed, so that change was not saved to your account. Check your connection and try again.',
+        'Sync failed — change not saved. Check your connection and retry.',
         'error',
       );
       return handleFirestoreError(error, operationType, path);
@@ -462,14 +462,14 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             pendingCloudWritesRef.current = Math.max(0, pendingCloudWritesRef.current - 1);
             setPendingCloudWrites(pendingCloudWritesRef.current);
             if (pendingCloudWritesRef.current === 0) {
-              pushToast('Back online — queued changes synced to your account.', 'success');
+              pushToast('Back online — changes synced.', 'success');
             }
           },
           () => {
             pendingCloudWritesRef.current = Math.max(0, pendingCloudWritesRef.current - 1);
             setPendingCloudWrites(pendingCloudWritesRef.current);
             pushToast(
-              'A queued cloud save could not complete. Reconnect and try again — nothing was duplicated.',
+              'A queued save failed. Reconnect and retry — nothing duplicated.',
               'error',
             );
           },
@@ -522,7 +522,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         },
         onRedirectSignedIn: () => {
           setImportDismissedFor(null);
-          pushToast('Signed in with Google. Cloud sync active.', 'success');
+          pushToast('Signed in. Sync on.', 'success');
         },
         onRedirectError: (error) => {
           const code =
@@ -548,7 +548,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     ensureAuthWatch().catch(() => {
       if (!cancelled) {
         setAuthReady(true);
-        pushToast('Cloud sync could not start. You are in the local workspace.', 'error');
+        pushToast('Sync could not start — local workspace.', 'error');
       }
     });
     return () => {
@@ -579,7 +579,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (loadErrorReported) return;
       loadErrorReported = true;
       pushToast(
-        'Cloud sync could not load your workspace. Check your connection, then reload or sign in again.',
+        'Sync could not load your workspace. Check connection, reload, or sign in again.',
         'error',
       );
     };
@@ -755,7 +755,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
             next.cycleCount,
           ),
         );
-        pushToast('Break complete. Ready for your next focus block.', 'success');
+        pushToast('Break done.', 'success');
         if (deviceAlerts.notificationsEnabled) {
           void sendTimerNotification(
             'Break Complete — HourBank',
@@ -818,7 +818,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
   const setTimerMode = useCallback(
     (mode: TimerMode) => {
       if (timerDraft.status !== 'idle') {
-        pushToast('Pause and finish or discard the current session before switching modes.');
+        pushToast('Finish or discard this session first.');
         return;
       }
       setTimerDraft((prev) => ({
@@ -842,7 +842,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
 
   const startOrResumeTimer = useCallback(() => {
     if (!timerDraft.projectId && timerDraft.phase === 'focus') {
-      pushToast('Create or select a Mastery Bank first.', 'error');
+      pushToast('Create or select a bank first.', 'error');
       return;
     }
     if (preferences.soundEnabled) {
@@ -880,7 +880,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (currentElapsed < 1000) {
-      pushToast('Track at least 1 second before saving a session.');
+      pushToast('Track at least 1 second first.');
       return;
     }
     const durationSeconds = Math.min(
@@ -917,7 +917,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         const activeBankName =
           banks.find((b) => b.id === timerDraft.projectId)?.name ?? 'your current bank';
         pushToast(
-          `Finish or reset your active timer on "${activeBankName}" before switching banks.`,
+          `Finish or reset the timer on "${activeBankName}" first.`,
         );
       } else if (microGoal && !timerDraft.microGoal) {
         setTimerDraft((prev) => ({
@@ -1016,7 +1016,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     async (id: string) => {
       const hasBanks = banks.some((b) => b.categoryId === id);
       if (hasBanks) {
-        pushToast('Move or delete Mastery Banks in this category first.', 'error');
+        pushToast('Move or delete its banks first.', 'error');
         return;
       }
       if (uid) {
@@ -1093,7 +1093,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         setGuestData((prev) => ({ ...prev, banks: [newBank, ...prev.banks] }));
       }
       if (!options?.silent) {
-        pushToast(`Created ${input.targetHours}h Mastery Bank "${name}".`, 'success');
+        pushToast(`Created ${input.targetHours}h bank "${name}".`, 'success');
       }
       return newBank;
     },
@@ -1245,7 +1245,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         setTimerDraft(createIdleTimerDraft(timerDraft.mode, created.id, preferences));
       }
 
-      pushToast(`Started "${nextName}" and archived the completed round.`, 'success');
+      pushToast(`Next round: "${nextName}".`, 'success');
       return created;
     },
     [banks, createBank, setBankArchivedState, timerDraft.status, timerDraft.mode, preferences, pushToast],
@@ -1303,7 +1303,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     }) => {
       const bank = banks.find((b) => b.id === input.projectId);
       if (!bank) {
-        pushToast('Selected Mastery Bank no longer exists.', 'error');
+        pushToast('That bank no longer exists.', 'error');
         return;
       }
       const now = Date.now();
@@ -1366,7 +1366,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
           sessions: [newSession, ...prev.sessions].sort((a, b) => b.startedAt - a.startedAt),
         }));
       }
-      pushToast(`Banked time into "${bank.name}".`, 'success');
+      pushToast(`Banked into "${bank.name}".`, 'success');
     },
     [banks, uid, loadCloud, pushToast, reportCloudSyncError],
   );
@@ -1546,7 +1546,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     const now = Date.now();
     setTimerDraft((prev) => continueStarterAsStopwatch(prev, now));
     setPendingWrapUp(null);
-    pushToast('Momentum unlocked — continuing in Stopwatch.', 'success');
+    pushToast('Continuing in Stopwatch.', 'success');
   }, [pendingWrapUp, pushToast]);
 
   const discardWrapUp = useCallback(() => {
@@ -1590,20 +1590,20 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       if (patch.notificationsEnabled === true) {
         const perm = await requestNotificationPermission();
         if (perm === 'unsupported') {
-          pushToast('Timer notifications are not supported in this browser.', 'error');
+          pushToast('Notifications not supported here.', 'error');
           setDeviceAlerts((prev) => ({ ...prev, ...patch, notificationsEnabled: false }));
           return;
         }
         if (perm !== 'granted') {
           pushToast(
-            'Notifications were blocked. Allow notifications for HourBank in your browser settings.',
+            'Notifications blocked — allow them in browser settings.',
             'error',
           );
           setDeviceAlerts((prev) => ({ ...prev, ...patch, notificationsEnabled: false }));
           return;
         }
         setDeviceAlerts((prev) => ({ ...prev, ...patch, notificationsEnabled: true }));
-        pushToast('Timer completion notifications enabled.', 'success');
+        pushToast('Notifications on.', 'success');
         return;
       }
 
@@ -1624,7 +1624,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       const result = await cloud.signInWithGoogle();
       if (result === 'signed-in') {
         setImportDismissedFor(null);
-        pushToast('Signed in with Google. Cloud sync active.', 'success');
+        pushToast('Signed in. Sync on.', 'success');
       }
       // 'redirecting': the page is navigating away; watchAuth recovers on return.
     } catch (error) {
@@ -1641,7 +1641,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       if (!msg.includes('popup-closed-by-user') && code !== 'auth/cancelled-popup-request') {
-        pushToast('Unable to complete Google sign-in.', 'error');
+        pushToast('Sign-in failed.', 'error');
       }
     }
   }, [ensureAuthWatch, pushToast]);
@@ -1650,7 +1650,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     try {
       const cloud = await loadCloud();
       await cloud.signOutUser();
-      pushToast('Signed out. Switched to local workspace.');
+      pushToast('Signed out — local workspace.');
     } catch {
       pushToast('Could not sign out cleanly.', 'error');
     }
@@ -1671,7 +1671,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     const missing = localImportMissing;
     if (missing.total === 0) {
       clearCloudImportMarker();
-      pushToast('Your local data is already in your cloud account.', 'success');
+      pushToast('Already synced.', 'success');
       return;
     }
     const accountHash = hashRecordIds([uid]);
@@ -1703,7 +1703,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         });
         setImportDismissedFor(localImportSourceHash);
         pushToast(
-          `Imported ${missing.total} local record${missing.total === 1 ? '' : 's'} to your cloud account.`,
+          `Imported ${missing.total} record${missing.total === 1 ? '' : 's'}.`,
           'success',
         );
       }
@@ -1717,7 +1717,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         remaining: missing.total,
       });
       pushToast(
-        'Import did not finish. Your local data is untouched — tap Continue Import to retry safely.',
+        'Import did not finish. Local data untouched — tap Import to retry.',
         'error',
         { label: 'Retry', onClick: () => void importLocalToCloudRef.current() },
       );
@@ -1756,7 +1756,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         const fallback = finalWorkspace.banks.find((b) => !b.archived)?.id ?? '';
         setTimerDraft(createIdleTimerDraft(timerDraft.mode, fallback, preferences));
         if (timerDraft.status !== 'idle') {
-          pushToast('The active timer was reset because its Mastery Bank is not in the imported workspace.');
+          pushToast('Timer reset — its bank is not in the imported workspace.');
         }
       }
 
@@ -1836,7 +1836,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
       } catch (error) {
         console.error('Backup import failed:', getFirestoreErrorCode(error) ?? 'unknown');
         pushToast(
-          'Backup import did not finish. Nothing was silently overwritten — check your connection and retry from the preview.',
+          'Backup import failed. Nothing overwritten — check connection and retry.',
           'error',
         );
         return false;

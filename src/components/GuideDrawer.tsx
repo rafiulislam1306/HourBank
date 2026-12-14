@@ -225,10 +225,10 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 <div className="rounded-xl border border-[#1C5A45]/25 dark:border-[#63B995]/30 bg-[#1C5A45]/[0.05] dark:bg-[#63B995]/[0.09] p-3.5 flex items-center justify-between gap-3">
                   <div className="min-w-0 space-y-0.5">
                     <div className="text-xs font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                      New to HourBank?
+                      New here?
                     </div>
                     <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-snug">
-                      Take the 5-step interactive walkthrough anytime.
+                      Replay the walkthrough.
                     </p>
                   </div>
                   <GlassButton
@@ -247,28 +247,28 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 </div>
 
                 <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                  HourBank replaces stressful daily streaks with finite hour banks. Every focused
-                  minute permanently builds toward your goal — no resets, no guilt.
+                  Finite hour banks instead of streaks. Minutes bank permanently — no resets, no
+                  guilt.
                 </p>
 
                 {/* Step 1 */}
                 <div className="border-t border-[#E2DFD4] dark:border-[#2C2A24] py-4 space-y-2.5">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                     <Layers className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
-                    <span>1. Pick a mastery bank</span>
+                    <span>1. Pick a bank</span>
                   </div>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    Choose a guided timing blueprint (<strong className="text-[#1B1A17] dark:text-[#ECE9E1]">20h</strong>{' '}
-                    for a New Skill or Client Outreach, <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">30h</strong>{' '}
-                    for a Project / MVP, or <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">50h</strong>{' '}
-                    for Deep Craft) with approachable 5h or 10h milestone sprints.
+                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">20h</strong> skill or
+                    outreach, <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">30h</strong>{' '}
+                    project, <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">50h</strong>{' '}
+                    deep craft — in 5h or 10h sprints.
                   </p>
                   <button
                     type="button"
                     onClick={() => jumpTo('banks')}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
                   >
-                    <span>Go to Mastery Banks</span>
+                    <span>Open Banks</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -277,20 +277,20 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 <div className="border-t border-[#E2DFD4] dark:border-[#2C2A24] py-4 space-y-2.5">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                     <Timer className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
-                    <span>2. Start with {starterLabel}, Stopwatch, or Pomodoro</span>
+                    <span>2. Start a session</span>
                   </div>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    Feeling resistance? Pick <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">{starterLabel}</strong>{' '}
-                    for a low-pressure entry. When your starter block finishes, tap{' '}
-                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Keep Going</strong> to roll
-                    directly into Stopwatch mode without losing a second.
+                    Low energy? <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">{starterLabel}</strong>{' '}
+                    is a full win — stop there, or tap{' '}
+                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Keep going</strong> into
+                    Stopwatch. Pomodoro adds breaks.
                   </p>
                   <button
                     type="button"
                     onClick={() => jumpTo('focus')}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
                   >
-                    <span>Open Focus Studio</span>
+                    <span>Open Focus</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -299,13 +299,13 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 <div className="border-t border-[#E2DFD4] dark:border-[#2C2A24] py-4 space-y-2.5">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                     <TrendingUp className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
-                    <span>3. Finish with the wrap-up</span>
+                    <span>3. Wrap up</span>
                   </div>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    Tag whether the block was <strong className="text-[#2A7A5E] dark:text-[#63B995]">Stretch Work</strong>{' '}
-                    or <strong className="text-[#9A6A1F] dark:text-[#D9A441]">Passive</strong>, and
-                    leave a <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Next Tiny Step</strong>{' '}
-                    breadcrumb so future you knows exactly where to pick up in 2 minutes.
+                    Tag <strong className="text-[#2A7A5E] dark:text-[#63B995]">Stretch</strong> or{' '}
+                    <strong className="text-[#9A6A1F] dark:text-[#D9A441]">Passive</strong>, leave a{' '}
+                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">next step</strong> for
+                    future you.
                   </p>
                 </div>
 
@@ -313,12 +313,12 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 <div className="border-t border-[#E2DFD4] dark:border-[#2C2A24] py-4 space-y-2.5">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                     <BarChart3 className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
-                    <span>4. Track Logs &amp; Guilt-Free Insights</span>
+                    <span>4. Review</span>
                   </div>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    Inspect, filter, or edit your history in <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Time Log</strong>,
-                    and watch your milestone sprints, Weekly Rhythm, Stretch Ratio, Bounce-Backs, and
-                    estimated finish dates in <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Insights</strong>.
+                    History in <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Time Log</strong>;
+                    sprints, rhythm, and finish estimates in{' '}
+                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Insights</strong>.
                   </p>
                   <div className="flex flex-wrap items-center gap-4">
                     <button
@@ -326,7 +326,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                       onClick={() => jumpTo('timelog')}
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
                     >
-                      <span>Open Time Log</span>
+                      <span>Open Log</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                     <button
@@ -346,69 +346,70 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
               <div className="space-y-3.5">
                 <div className="rounded-xl border border-[#E2DFD4] dark:border-[#2C2A24] bg-[#F6F5F1] dark:bg-[#23221D] p-4 space-y-1.5">
                   <h3 className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                    Small-Area Progress Framing
+                    Counts up, then down
                   </h3>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    Based on Koo &amp; Fishbach&apos;s Small-Area Hypothesis: below 50%, HourBank
-                    highlights hours <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">banked</strong>{' '}
-                    so early wins feel encouraging. At 50% onward, it flips to hours{' '}
-                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">remaining</strong> so the
-                    shrinking finish line pulls you forward.
+                    Koo &amp; Fishbach&apos;s Small-Area Hypothesis: below half, hours{' '}
+                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">banked</strong> lead.
+                    From half, hours{' '}
+                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">left</strong> — the
+                    shrinking finish line pulls you on.
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-[#E2DFD4] dark:border-[#2C2A24] bg-[#F6F5F1] dark:bg-[#23221D] p-4 space-y-1.5">
                   <h3 className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                    Small Milestone Sprints (5h, 10h, 20h)
+                    Sprints (5h, 10h, 20h)
                   </h3>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    Inspired by Josh Kaufman&apos;s <em>First 20 Hours</em>: 20 focused hours pushes
-                    you past the early &ldquo;frustration barrier&rdquo; into functional competence—or
-                    completes a full outreach campaign. Breaking a 20h bank into four{' '}
-                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">5h sprints</strong> (and
-                    larger 50h–100h banks into 10h–20h sprints) gives you fast, motivating checkpoints.
+                    Kaufman&apos;s <em>First 20 Hours</em>: 20 focused hours gets you past the
+                    frustration barrier. Sprints make that first win come sooner.
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-[#E2DFD4] dark:border-[#2C2A24] bg-[#F6F5F1] dark:bg-[#23221D] p-4 space-y-1.5">
                   <h3 className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                    Purposeful Practice: Stretch vs. Passive
+                    Stretch vs passive
                   </h3>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    Rooted in K. Anders Ericsson&apos;s research on expertise:{' '}
-                    <strong className="text-[#2A7A5E] dark:text-[#63B995]">Stretch Work</strong>{' '}
-                    combines a specific micro-goal, working just beyond comfort, and active
-                    self-correction/feedback.{' '}
-                    <strong className="text-[#9A6A1F] dark:text-[#D9A441]">Passive / Maintenance</strong>{' '}
-                    covers tutorials, light reading, or comfortable repetition—useful, but tracked
-                    separately so you don&apos;t plateau.
+                    Ericsson&apos;s deliberate practice:{' '}
+                    <strong className="text-[#2A7A5E] dark:text-[#63B995]">Stretch</strong> is a
+                    specific goal, just past comfort, with feedback.{' '}
+                    <strong className="text-[#9A6A1F] dark:text-[#D9A441]">Passive</strong> is
+                    tutorials and easy repetition — useful, tracked separately. Aim ~70% stretch.
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-[#E2DFD4] dark:border-[#2C2A24] bg-[#F6F5F1] dark:bg-[#23221D] p-4 space-y-1.5">
                   <h3 className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                    Bounce-Backs &amp; Recovery Speed
+                    Bounce-backs &amp; recovery
                   </h3>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    Habit research (Lally et al., 2009) shows missing a single day barely affects
-                    long-term habits—rigid streaks backfire by triggering the{' '}
-                    <em>Abstinence Violation Effect</em> (&ldquo;I broke it, so I quit&rdquo;).
-                    HourBank never resets your hours: returning after{' '}
-                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">2+ missed days</strong>{' '}
-                    earns a <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Bounce-Back</strong>,
-                    and <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Recovery Speed</strong>{' '}
-                    measures how quickly you return after pauses.
+                    Missing a day barely dents a habit (Lally et al.); broken streaks make people
+                    quit. Here, returning after{' '}
+                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">2+ days</strong> earns a{' '}
+                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">bounce-back</strong>.{' '}
+                    <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Recovery</strong> is
+                    your typical gap before returning.
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-[#E2DFD4] dark:border-[#2C2A24] bg-[#F6F5F1] dark:bg-[#23221D] p-4 space-y-1.5">
                   <h3 className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                    Next Tiny Step (Hemingway Bridge)
+                    Next step (Hemingway Bridge)
                   </h3>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    End each session—live or manual—by noting one concrete 2-minute starting action.
-                    Combining the <em>Hemingway Bridge</em> with the <em>Zeigarnik Effect</em> removes
-                    blank-page friction and appears right above your Start button next time.
+                    End with one 2-minute action. It waits above Start next time — no blank page.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[#E2DFD4] dark:border-[#2C2A24] bg-[#F6F5F1] dark:bg-[#23221D] p-4 space-y-1.5">
+                  <h3 className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
+                    Weekly rhythm &amp; buffer days
+                  </h3>
+                  <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
+                    Pick active days per week in Settings; the rest are buffer days, built in.
+                    The starter length is your comeback floor — finishing it counts in full.
                   </p>
                 </div>
               </div>
@@ -419,19 +420,18 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 <div className="border-t border-[#E2DFD4] dark:border-[#2C2A24] py-4 space-y-2">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                     <ListChecks className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
-                    <span>Logging Offline or Late-Night Blocks</span>
+                    <span>Logging late</span>
                   </div>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    Forgot to start the timer? Tap <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">+ Log Time</strong>{' '}
-                    in the top bar. You can also update your bank&apos;s Next Tiny Step there, and
-                    midnight-crossing blocks (like 11:30 PM to 12:45 AM) wrap cleanly into the next day.
+                    Forgot the timer? <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Log
+                    Time</strong> adds past sessions — even past midnight.
                   </p>
                   <button
                     type="button"
                     onClick={openLogModal}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
                   >
-                    <span>Log a session manually now</span>
+                    <span>Log time</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -439,24 +439,24 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 <div className="border-t border-[#E2DFD4] dark:border-[#2C2A24] py-4 space-y-2">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                     <Smartphone className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
-                    <span>Using HourBank on Mobile &amp; Offline</span>
+                    <span>Mobile &amp; offline</span>
                   </div>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    Install HourBank to your home screen via Settings. Your timer tracks real clock
-                    time across screen locks, supports <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Keep Screen Awake</strong>{' '}
-                    and <strong className="text-[#1B1A17] dark:text-[#ECE9E1]">Timer Notifications</strong>,
-                    and queues signed-in offline sessions to sync automatically once reconnected.
+                    Install from Settings for home-screen launch. Timers track real time through
+                    screen locks; offline changes queue and sync on reconnect.
                   </p>
                 </div>
 
                 <div className="border-t border-[#E2DFD4] dark:border-[#2C2A24] py-4 space-y-2">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                     <Settings className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
-                    <span>Appearance, Intervals &amp; Cloud Sync</span>
+                    <span>Settings, briefly</span>
                   </div>
                   <p className="text-xs text-[#5E5A4F] dark:text-[#A8A294] leading-relaxed">
-                    Customize Starter and Pomodoro durations, switch Light or Dark mode, configure
-                    chimes and notifications, and manage Google Cloud Sync right inside Settings.
+                    Timer lengths save when you finish editing and never disturb a running timer.
+                    Chime, keep-awake, and notifications fire when a block completes. Backups are
+                    JSON — no passwords or tokens; import previews first and merge never
+                    overwrites.
                   </p>
                   <button
                     type="button"
@@ -471,29 +471,29 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                 <div className="border-t border-[#E2DFD4] dark:border-[#2C2A24] py-4 space-y-2">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
                     <Keyboard className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
-                    <span>Quick Keyboard Shortcuts (Desktop)</span>
+                    <span>Keyboard shortcuts</span>
                   </div>
                   <ul className="space-y-1.5 text-xs text-[#5E5A4F] dark:text-[#A8A294]">
                     <li className="flex items-center justify-between gap-2">
-                      <span>Start or pause timer in Focus Studio</span>
+                      <span>Start / pause timer</span>
                       <kbd className="px-1.5 py-0.5 rounded bg-[#EFEDE6] dark:bg-[#23221D] font-mono text-xs text-[#1B1A17] dark:text-[#ECE9E1] whitespace-nowrap shrink-0">
                         Space
                       </kbd>
                     </li>
                     <li className="flex items-center justify-between gap-2">
-                      <span>Close any modal or guide</span>
+                      <span>Close dialog</span>
                       <kbd className="px-1.5 py-0.5 rounded bg-[#EFEDE6] dark:bg-[#23221D] font-mono text-xs text-[#1B1A17] dark:text-[#ECE9E1] whitespace-nowrap shrink-0">
                         Esc
                       </kbd>
                     </li>
                     <li className="flex items-center justify-between gap-2">
-                      <span>Bank session inside Wrap-Up</span>
+                      <span>Bank in wrap-up</span>
                       <kbd className="px-1.5 py-0.5 rounded bg-[#EFEDE6] dark:bg-[#23221D] font-mono text-xs text-[#1B1A17] dark:text-[#ECE9E1] whitespace-nowrap shrink-0">
                         Ctrl / ⌘ + Enter
                       </kbd>
                     </li>
                     <li className="flex items-center justify-between gap-2">
-                      <span>Save edited interval in Settings</span>
+                      <span>Save setting</span>
                       <kbd className="px-1.5 py-0.5 rounded bg-[#EFEDE6] dark:bg-[#23221D] font-mono text-xs text-[#1B1A17] dark:text-[#ECE9E1] whitespace-nowrap shrink-0">
                         Enter
                       </kbd>

@@ -246,7 +246,7 @@ export function WorkspaceShell() {
   const miniTimer = showMiniTimer ? (
     <HeaderMiniTimerButton
       timerDraft={timerDraft}
-      bankName={activeTimerBank?.name ?? 'Focus Studio'}
+      bankName={activeTimerBank?.name ?? 'Focus'}
       onOpenFocus={() => setActiveView('focus')}
     />
   ) : null;
@@ -347,9 +347,6 @@ export function WorkspaceShell() {
         <nav aria-label="Primary" className="mt-6">
           {sidebarNav}
         </nav>
-        <p className="mt-auto px-2.5 text-xs leading-relaxed text-[#736E60] dark:text-[#8A8474]">
-          Deliberate practice, banked one session at a time.
-        </p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -375,9 +372,8 @@ export function WorkspaceShell() {
           <div className="px-4 pt-4 sm:px-6 lg:px-8">
             <StudioCard className="mx-auto flex max-w-[64rem] flex-wrap items-center justify-between gap-3 px-4 py-3">
               <p className="text-[13px] leading-relaxed text-[#1B1A17] dark:text-[#ECE9E1]">
-                {localImportMissing.total} local record{localImportMissing.total === 1 ? ' is' : 's are'}{' '}
-                not in your Google account yet. Importing only adds what is missing, so it is safe
-                to retry.
+                {localImportMissing.total} local record{localImportMissing.total === 1 ? '' : 's'}{' '}
+                not in your account yet. Import adds only what's missing.
               </p>
               <div className="flex shrink-0 items-center gap-2">
                 <GlassButton
@@ -386,7 +382,7 @@ export function WorkspaceShell() {
                   onClick={dismissImportPrompt}
                   className={SECONDARY_GLASS_BTN}
                 >
-                  Start Empty
+                  Start empty
                 </GlassButton>
                 <GlassButton
                   size="sm"
@@ -397,7 +393,7 @@ export function WorkspaceShell() {
                   onClick={() => void importLocalToCloud()}
                   className="bg-[#1C5A45] text-white dark:bg-[#226B52]"
                 >
-                  {isImportingLocalData ? 'Importing…' : 'Continue Import'}
+                  {isImportingLocalData ? 'Importing…' : 'Import'}
                 </GlassButton>
               </div>
             </StudioCard>
@@ -412,14 +408,7 @@ export function WorkspaceShell() {
               className="mx-auto flex max-w-md flex-col items-center justify-center space-y-4 py-24 text-center"
             >
               <HourBankMark className="h-12 w-12 rounded-[22%]" />
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">
-                  Syncing your Mastery Banks
-                </p>
-                <p className="text-[13px] text-[#5E5A4F] dark:text-[#A8A294]">
-                  Preparing your sessions and sprint milestones…
-                </p>
-              </div>
+              <p className="text-sm font-semibold text-[#1B1A17] dark:text-[#ECE9E1]">Syncing…</p>
               <div className="flex items-center gap-1.5 pt-1" aria-hidden="true">
                 {[0, 1, 2, 3, 4].map((idx) => (
                   <span key={idx} className="hb-sprint-loader-seg" />
