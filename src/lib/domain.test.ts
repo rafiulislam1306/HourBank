@@ -30,6 +30,7 @@ import {
   validateSessionInput,
 } from './validation';
 import { createSeedWorkspace, isSampleOnlyWorkspace } from './seedData';
+import { hasPersistedAuthHint } from './authHint';
 import { DEFAULT_PREFERENCES, type Category, type MasteryBank, type TimeSession } from '../types/cadence';
 
 test('wall-clock timer tracks accurately across pause/resume without interval ticks', () => {
@@ -490,6 +491,32 @@ test('sample-only workspace detection ignores untouched seed data but catches ed
         },
       ],
     }),
+    false,
+  );
+});
+
+
+test('persisted auth hint gates lazy Firebase loading', () => {
+  const fakeStorage = (keys: string[]) => ({
+    length: keys.length,
+    key: (i: number) => keys[i] ?? null,
+  });
+  // Pure guest: no Firebase keys -> SDK never loads.
+  assert.equal(hasPersistedAuthHint(fakeStorage(['cadence_guest_workspace_v1']), fakeStorage([])), false);
+  assert.equal(hasPersistedAuthHint(null, null), false);
+  // Returning signed-in user.
+  assert.equal(
+    hasPersistedAuthHint(fakeStorage(['firebase:authUser:api-key:[DEFAULT]']), fakeStorage([])),
+    true,
+  );
+  // Pending redirect sign-in recovery.
+  assert.equal(
+    hasPersistedAuthHint(fakeStorage([]), fakeStorage(['firebase:pendingRedirect:api-key'])),
+    true,
+  );
+  // Unrelated firebase keys (e.g. installations) do not force a load.
+  assert.equal(
+    hasPersistedAuthHint(fakeStorage(['firebase:installations:api-key']), fakeStorage([])),
     false,
   );
 });

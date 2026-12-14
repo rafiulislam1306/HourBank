@@ -7,9 +7,9 @@ declare global {
   }
 }
 
-const MIN_SPLASH_MS = 460;
+const MIN_SPLASH_MS = 0; // a ready app should never wait on the splash
 const MAX_SPLASH_MS = 2400;
-const EXIT_DURATION_MS = 340;
+const EXIT_DURATION_MS = 220;
 
 export function SplashController() {
   const { authReady, isLoadingData } = useCadence();

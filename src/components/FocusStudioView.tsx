@@ -40,6 +40,7 @@ import { GlassTabs } from '@/components/ui/glass/GlassTabs';
 import { GlassSelect, type GlassSelectOption } from '@/components/ui/glass/GlassSelect';
 import { GlassInput } from '@/components/ui/glass/GlassInput';
 import type { ActiveTimerDraft, TimerMode, TimeSession } from '../types/cadence';
+import { preloadWrapUpModal } from './lazyModals';
 
 function FocusClockReadout({
   timerDraft,
@@ -198,6 +199,17 @@ export function FocusStudioView() {
   const isIdle = timerDraft.status === 'idle';
   const isBreak = timerDraft.mode === 'pomodoro' && timerDraft.phase !== 'focus';
 
+  const handleStart = () => {
+    if (
+      timerDraft.status === 'idle' &&
+      !timerDraft.microGoal.trim() &&
+      selectedBank?.nextTinyStep.trim()
+    ) {
+      setTimerMicroGoal(selectedBank.nextTinyStep);
+    }
+    startOrResumeTimer();
+  };
+
   const handleRequestReset = () => {
     const currentElapsedMs = getElapsedMs(timerDraft, Date.now());
     if (!isBreak && currentElapsedMs >= 15_000) {
@@ -243,7 +255,7 @@ export function FocusStudioView() {
       if (isRunning) {
         pauseActiveTimer();
       } else {
-        startOrResumeTimer();
+        handleStart();
       }
     };
 
@@ -259,6 +271,10 @@ export function FocusStudioView() {
     sessionToDelete,
     pauseActiveTimer,
     startOrResumeTimer,
+    timerDraft.status,
+    timerDraft.microGoal,
+    selectedBank,
+    setTimerMicroGoal,
   ]);
 
   const modeTabOptions: { value: TimerMode; label: string }[] = [
@@ -477,6 +493,12 @@ export function FocusStudioView() {
                 maxLength={LIMITS.MICRO_GOAL_MAX}
                 value={timerDraft.microGoal}
                 onValueChange={setTimerMicroGoal}
+                onKeyDown={(e: React.KeyboardEvent) => {
+                  if (e.key === 'Enter' && !isRunning) {
+                    e.preventDefault();
+                    handleStart();
+                  }
+                }}
                 placeholder="What will you focus on right now?"
                 clearLabel="Clear micro-goal"
                 className={`!w-full ${TINTED_GLASS_INPUT}`}
@@ -517,7 +539,7 @@ export function FocusStudioView() {
                   material="tinted"
                   icon={<Play className="fill-current" />}
                   iconPosition="start"
-                  onClick={startOrResumeTimer}
+                  onClick={handleStart}
                   className={`whitespace-nowrap ${
                     isIdle ? 'w-full sm:w-auto' : '!px-3.5 sm:!px-5 !text-[14px] sm:!text-[15px]'
                   } ${
@@ -548,6 +570,8 @@ export function FocusStudioView() {
                   icon={<Check />}
                   iconPosition="start"
                   onClick={finishActiveTimer}
+                  onPointerEnter={preloadWrapUpModal}
+                  onFocus={preloadWrapUpModal}
                   className={`whitespace-nowrap !px-3.5 sm:!px-5 !text-[14px] sm:!text-[15px] ${SECONDARY_GLASS_BTN}`}
                 >
                   Finish &amp; Save

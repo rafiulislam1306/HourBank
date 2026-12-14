@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Search,
   Play,
@@ -58,6 +58,12 @@ export function TimeLogView() {
   const [modeFilter, setModeFilter] = useState<'all' | TrackingMode>('all');
   const [rangeFilter, setRangeFilter] = useState<DateRangeFilter>('all');
   const [sessionToDelete, setSessionToDelete] = useState<TimeSession | null>(null);
+  // Render in windows so a multi-year history never freezes the tab.
+  const PAGE_SIZE = 60;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [searchQuery, categoryFilter, bankFilter, qualityFilter, modeFilter, rangeFilter]);
 
   const bankMap = useMemo(() => new Map(banks.map((b) => [b.id, b])), [banks]);
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
@@ -166,16 +172,21 @@ export function TimeLogView() {
     categoryMap,
   ]);
 
+  const visibleSessions = useMemo(
+    () => filteredSessions.slice(0, visibleCount),
+    [filteredSessions, visibleCount],
+  );
+
   const groupedByDate = useMemo(() => {
     const map = new Map<string, TimeSession[]>();
-    for (const s of filteredSessions) {
+    for (const s of visibleSessions) {
       const key = toLocalDateKey(s.startedAt);
       const list = map.get(key) ?? [];
       list.push(s);
       map.set(key, list);
     }
     return Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0]));
-  }, [filteredSessions]);
+  }, [visibleSessions]);
 
   const summary = useMemo(() => {
     let totalSec = 0;
@@ -462,6 +473,22 @@ export function TimeLogView() {
           })}
         </div>
       )}
+
+      {filteredSessions.length > visibleCount ? (
+        <div className="flex flex-col items-center gap-2 pt-1">
+          <GlassButton
+            size="md"
+            material="tinted"
+            onClick={() => setVisibleCount((c) => c + PAGE_SIZE * 2)}
+            className={SECONDARY_GLASS_BTN}
+          >
+            Show more sessions
+          </GlassButton>
+          <p className="text-xs text-[#5F5B53] dark:text-[#A39E93] tabular-nums">
+            Showing {visibleSessions.length} of {filteredSessions.length}
+          </p>
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(sessionToDelete)}
