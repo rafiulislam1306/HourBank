@@ -809,7 +809,7 @@ export function MasteryBanksView() {
                           }
                         }}
                         className="!w-full bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
-                        inputClassName="text-xs font-display tabular-nums"
+                        inputClassName="font-display tabular-nums"
                       />
                     </div>
                   </div>
@@ -826,6 +826,8 @@ export function MasteryBanksView() {
                 </label>
                 <GlassInput
                   id="bank-name-input"
+                  enterKeyHint="next"
+                  autoCapitalize="words"
                   size="md"
                   material="tinted"
                   type="text"
@@ -851,6 +853,7 @@ export function MasteryBanksView() {
                 </label>
                 <GlassInput
                   id="bank-next-step"
+                  enterKeyHint="done"
                   size="md"
                   material="tinted"
                   type="text"
@@ -971,7 +974,7 @@ export function MasteryBanksView() {
                             setBankSprintHours(val);
                           }}
                           className="!w-full bg-white/95 dark:bg-[#23221D] text-[#1B1A17] dark:text-[#ECE9E1]"
-                          inputClassName="text-xs font-display tabular-nums"
+                          inputClassName="font-display tabular-nums"
                         />
                       </div>
                     </div>
@@ -989,13 +992,18 @@ export function MasteryBanksView() {
                             onClick={() => setBankColor(swatch.hex)}
                             aria-label={swatch.name}
                             title={swatch.name}
-                            className={`w-6 h-6 rounded-full transition-transform ${
-                              bankColor === swatch.hex
-                                ? 'ring-2 ring-offset-2 ring-[#1B1A17] dark:ring-[#ECE9E1] dark:ring-offset-[#121110] scale-105'
-                                : 'hover:scale-105'
-                            }`}
-                            style={{ backgroundColor: swatch.hex }}
-                          />
+                            className="flex h-12 w-12 items-center justify-center rounded-full"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`block h-6 w-6 rounded-full transition-transform ${
+                                bankColor === swatch.hex
+                                  ? 'ring-2 ring-offset-2 ring-[#1B1A17] dark:ring-[#ECE9E1] dark:ring-offset-[#121110] scale-105'
+                                  : 'hover:scale-105'
+                              }`}
+                              style={{ backgroundColor: swatch.hex }}
+                            />
+                          </button>
                         ))}
                       </div>
                     </div>
@@ -1057,6 +1065,8 @@ export function MasteryBanksView() {
               <div className="flex items-center gap-2">
                 <GlassInput
                   id="cat-name-input"
+                  enterKeyHint="done"
+                  autoCapitalize="words"
                   size="md"
                   material="tinted"
                   type="text"
@@ -1084,13 +1094,18 @@ export function MasteryBanksView() {
                     type="button"
                     onClick={() => setCatColor(swatch.hex)}
                     aria-label={swatch.name}
-                    className={`w-5 h-5 rounded-full transition-transform ${
-                      catColor === swatch.hex
-                        ? 'ring-2 ring-offset-2 ring-[#1B1A17] dark:ring-[#ECE9E1] dark:ring-offset-[#1B1A17] scale-105'
-                        : 'hover:scale-105'
-                    }`}
-                    style={{ backgroundColor: swatch.hex }}
-                  />
+                    className="flex h-12 w-12 items-center justify-center rounded-full"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`block h-5 w-5 rounded-full transition-transform ${
+                        catColor === swatch.hex
+                          ? 'ring-2 ring-offset-2 ring-[#1B1A17] dark:ring-[#ECE9E1] dark:ring-offset-[#1B1A17] scale-105'
+                          : 'hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: swatch.hex }}
+                    />
+                  </button>
                 ))}
               </div>
             </form>

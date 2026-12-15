@@ -19,6 +19,7 @@ import { GlassButton } from '@/components/ui/glass/GlassButton';
 import { GlassTabs } from '@/components/ui/glass/GlassTabs';
 import type { AppView } from '../types/cadence';
 import { lockDocumentScroll } from '../lib/scrollLock';
+import { registerBackLayer } from '../lib/backLayers';
 
 interface GuideDrawerProps {
   open: boolean;
@@ -130,6 +131,12 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
+  // Android Back closes the guide instead of exiting the app.
+  useEffect(() => {
+    if (!open) return;
+    return registerBackLayer(() => onCloseRef.current());
+  }, [open]);
+
   if (!rendered) return null;
 
   const jumpTo = (view: AppView) => {
@@ -149,7 +156,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="guide-drawer-title"
-      className={`fixed inset-0 z-50 flex h-[100svh] justify-end sm:p-3 ${
+      className={`fixed inset-0 z-50 flex h-[100svh] justify-end pr-[env(safe-area-inset-right)] sm:py-3 sm:pl-3 sm:pr-[max(0.75rem,env(safe-area-inset-right))] ${
         entered ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
     >
@@ -180,7 +187,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
           className="flex h-full w-full flex-col !rounded-none sm:!rounded-2xl !bg-white dark:!bg-[#1B1A17] !border-0 sm:!border"
         >
           {/* Header */}
-          <div className="px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+          <div className="px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               <BookOpen className="w-4 h-4 text-[#1C5A45] dark:text-[#63B995] shrink-0" />
               <h2
@@ -219,7 +226,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
           </div>
 
           {/* Scrollable Content */}
-          <div className="hb-guide-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y px-5 py-5 space-y-4">
+          <div className="hb-guide-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-4">
             {tab === 'start' ? (
               <>
                 <div className="rounded-xl border border-[#1C5A45]/25 dark:border-[#63B995]/30 bg-[#1C5A45]/[0.05] dark:bg-[#63B995]/[0.09] p-3.5 flex items-center justify-between gap-3">
@@ -266,7 +273,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                   <button
                     type="button"
                     onClick={() => jumpTo('banks')}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
+                    className="hb-hit-y inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
                   >
                     <span>Open Banks</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -288,7 +295,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                   <button
                     type="button"
                     onClick={() => jumpTo('focus')}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
+                    className="hb-hit-y inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
                   >
                     <span>Open Focus</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -324,7 +331,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                     <button
                       type="button"
                       onClick={() => jumpTo('timelog')}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
+                      className="hb-hit-y inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
                     >
                       <span>Open Log</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -332,7 +339,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                     <button
                       type="button"
                       onClick={() => jumpTo('insights')}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
+                      className="hb-hit-y inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
                     >
                       <span>Open Insights</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -429,7 +436,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                   <button
                     type="button"
                     onClick={openLogModal}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
+                    className="hb-hit-y inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
                   >
                     <span>Log time</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -461,7 +468,7 @@ export function GuideDrawer({ open, onClose }: GuideDrawerProps) {
                   <button
                     type="button"
                     onClick={() => jumpTo('settings')}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
+                    className="hb-hit-y inline-flex items-center gap-1.5 text-xs font-medium text-[#1C5A45] dark:text-[#63B995] hover:underline"
                   >
                     <span>Open Settings</span>
                     <ArrowRight className="w-3.5 h-3.5" />

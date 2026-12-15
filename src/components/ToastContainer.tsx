@@ -19,7 +19,7 @@ export function ToastContainer() {
     <GlassToaster
       side="bottom"
       align="end"
-      offset={isDesktop ? 20 : 80}
+      offset={isDesktop ? 20 : 68}
       title="Activity"
     />
   );

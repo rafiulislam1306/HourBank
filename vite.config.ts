@@ -44,7 +44,12 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'pwa-192x192.png'],
+        // No includeAssets/includeManifestIcons: the workbox glob below
+        // already precaches icon.svg + pwa-192. Listing them twice put
+        // duplicate URLs with conflicting revisions in the precache
+        // manifest, which broke precache install (empty cache, offline
+        // cold start failed) while the SW still reported activated.
+        includeManifestIcons: false,
         manifest: {
           id: normalizedBase,
           name: 'HourBank — Mastery Bank & Deliberate Practice Studio',
@@ -53,7 +58,38 @@ export default defineConfig(() => {
           theme_color: '#F6F5F1',
           background_color: '#F6F5F1',
           display: 'standalone',
-          orientation: 'portrait-primary',
+          // No orientation lock: landscape phones/tablets get the same
+          // responsive shell; locking portrait fights Android split-screen
+          // and foldables. Layout is verified in landscape.
+          orientation: 'any',
+          lang: 'en',
+          dir: 'ltr',
+          // Long-press app-icon shortcuts (Android). Deep links are
+          // handled on launch in CadenceContext (?view= / ?action=log)
+          // and cleaned from the URL so Back/refresh never re-trigger.
+          shortcuts: [
+            {
+              name: 'Log time',
+              short_name: 'Log time',
+              description: 'Log a past practice session',
+              url: `${normalizedBase}?action=log`,
+              icons: [{ src: `${normalizedBase}pwa-192x192.png`, sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Banks',
+              short_name: 'Banks',
+              description: 'Open Mastery Banks',
+              url: `${normalizedBase}?view=banks`,
+              icons: [{ src: `${normalizedBase}pwa-192x192.png`, sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Insights',
+              short_name: 'Insights',
+              description: 'Open practice insights',
+              url: `${normalizedBase}?view=insights`,
+              icons: [{ src: `${normalizedBase}pwa-192x192.png`, sizes: '192x192', type: 'image/png' }],
+            },
+          ],
           start_url: normalizedBase,
           scope: normalizedBase,
           categories: ['productivity', 'education', 'lifestyle'],
@@ -79,6 +115,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           // Firebase only downloads for signed-in users; never precache it
@@ -98,8 +135,10 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          // No service worker in dev: a stale precache while developing
+          // masks exactly the Android/offline bugs this app cares about.
+          // Offline behavior is verified against production builds.
+          enabled: false,
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like

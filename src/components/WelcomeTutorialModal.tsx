@@ -175,7 +175,7 @@ export function WelcomeTutorialModal() {
                   aria-selected={isCurrent}
                   aria-label={`Step ${idx + 1}: ${label}`}
                   onClick={() => setStep(idx)}
-                  className="group py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/40 dark:focus-visible:ring-[#63B995]/40 rounded"
+                  className="hb-hit-y group flex h-8 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C5A45]/40 dark:focus-visible:ring-[#63B995]/40 rounded"
                 >
                   <span
                     className={`block h-[3px] w-full rounded-full transition-colors ${

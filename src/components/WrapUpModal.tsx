@@ -52,6 +52,13 @@ export function WrapUpModal() {
   return (
     <GlassDialog
       open={Boolean(pendingWrapUp)}
+      onBackRequest={() => {
+        // Android Back must never silently discard a finished session:
+        // first press asks, second press (confirm showing) steps back
+        // to the wrap-up form. Discarding stays an explicit tap.
+        setConfirmDiscard((prev) => !prev);
+        return true;
+      }}
       onOpenChange={(next) => {
         if (!next && pendingWrapUp) {
           setConfirmDiscard(true);
@@ -154,6 +161,7 @@ export function WrapUpModal() {
                   </label>
                   <GlassInput
                     id="wrapup-next-step"
+                    enterKeyHint="next"
                     size="md"
                     material="tinted"
                     type="text"
@@ -177,11 +185,12 @@ export function WrapUpModal() {
                   <textarea
                     id="wrapup-note"
                     rows={2}
+                    enterKeyHint="enter"
                     maxLength={LIMITS.NOTE_MAX}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="What clicked?"
-                    className="w-full px-4 py-2.5 text-sm rounded-2xl bg-white/95 dark:bg-[#23221D] border border-black/10 dark:border-white/15 text-[#1B1A17] dark:text-[#ECE9E1] placeholder:text-[#736E60] focus:outline-none focus:border-[#1C5A45] dark:focus:border-[#63B995] resize-none transition-colors"
+                    className="w-full px-4 py-2.5 text-base sm:text-sm rounded-2xl bg-white/95 dark:bg-[#23221D] border border-black/10 dark:border-white/15 text-[#1B1A17] dark:text-[#ECE9E1] placeholder:text-[#736E60] focus:outline-none focus:border-[#1C5A45] dark:focus:border-[#63B995] resize-none transition-colors"
                   />
                 </div>
               </form>

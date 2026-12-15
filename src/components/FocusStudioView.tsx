@@ -60,7 +60,7 @@ function FocusClockReadout({
   return (
     <div
       data-testid="focus-clock-readout"
-      className={`font-serif tabular-nums font-normal tracking-[-0.01em] leading-none select-none ${
+      className={`hb-focus-clock font-serif tabular-nums font-normal tracking-[-0.01em] leading-none select-none ${
         timerDraft.mode === 'stopwatch'
           ? 'text-[3.25rem] sm:text-[4rem]'
           : 'text-[4.25rem] sm:text-[5rem]'
@@ -387,7 +387,7 @@ export function FocusStudioView() {
       <StudioCard
         role="region"
         aria-label="Focus timer instrument"
-        className="p-5 sm:p-8 space-y-4 sm:space-y-5"
+        className="p-5 sm:p-8 max-lg:landscape:p-4 space-y-4 sm:space-y-5 max-lg:landscape:space-y-3"
       >
         {/* Top Row: Mode Switch + Mode Context */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
@@ -416,8 +416,8 @@ export function FocusStudioView() {
         </div>
 
         {/* Selector + Next Tiny Step + Micro-Goal */}
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-stretch">
-          <div className="contents lg:block lg:col-span-7 lg:space-y-4">
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-12 md:gap-6 md:items-stretch">
+          <div className="contents md:block md:col-span-7 md:space-y-4">
             <GlassSelect
               label={<span className="sr-only">Mastery Bank</span>}
               value={selectedBank?.id ?? ''}
@@ -462,6 +462,7 @@ export function FocusStudioView() {
               </label>
               <GlassInput
                 id="focus-micro-goal"
+                enterKeyHint="go"
                 size="md"
                 material="tinted"
                 maxLength={LIMITS.MICRO_GOAL_MAX}
@@ -481,8 +482,8 @@ export function FocusStudioView() {
           </div>
 
           {/* Right Column: Precision Clock Display & Tactile Controls */}
-          <div className="order-2 lg:order-none lg:col-span-5 flex flex-col items-center lg:items-end justify-center lg:pl-6 lg:border-l border-black/[0.07] dark:border-white/[0.09] space-y-4 sm:space-y-5 py-1 sm:py-2">
-            <div className="text-center lg:text-right">
+          <div className="order-2 md:order-none md:col-span-5 flex flex-col items-center md:items-end justify-center md:pl-6 md:border-l border-black/[0.07] dark:border-white/[0.09] space-y-4 sm:space-y-5 py-1 sm:py-2">
+            <div className="text-center md:text-right">
               <FocusClockReadout
                 timerDraft={timerDraft}
                 starterMinutes={preferences.starterMinutes}
@@ -491,7 +492,7 @@ export function FocusStudioView() {
             </div>
 
             <div
-              className={`w-full sm:w-auto flex items-center justify-center lg:justify-end ${
+              className={`w-full sm:w-auto flex items-center justify-center md:justify-end ${
                 isIdle ? 'flex-wrap gap-3' : 'flex-nowrap gap-2 sm:gap-2.5'
               }`}
             >

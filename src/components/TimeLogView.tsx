@@ -244,6 +244,7 @@ export function TimeLogView() {
             <GlassInput
               size="md"
               material="tinted"
+              type="search"
               start={<Search />}
               aria-label="Search time log"
               value={searchQuery}

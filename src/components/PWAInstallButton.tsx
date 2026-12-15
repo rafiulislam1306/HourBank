@@ -103,7 +103,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 's
                 type="button"
                 onClick={() => setShowGuide(false)}
                 aria-label="Close install instructions"
-                className="p-1.5 rounded-full text-current/60 hover:text-current hover:bg-current/10 transition-colors"
+                className="hb-hit-y p-1.5 rounded-full text-current/60 hover:text-current hover:bg-current/10 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
