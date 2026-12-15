@@ -372,6 +372,7 @@ export function ManualSessionModal() {
                 </label>
                 <GlassInput
                   id="manual-hours"
+                  enterKeyHint="next"
                   size="md"
                   material="tinted"
                   type="number"
@@ -455,6 +456,7 @@ export function ManualSessionModal() {
               </label>
               <GlassInput
                 id="manual-microgoal"
+                enterKeyHint="next"
                 size="md"
                 material="tinted"
                 type="text"
@@ -476,10 +478,11 @@ export function ManualSessionModal() {
               <textarea
                 id="manual-note"
                 rows={2}
+                enterKeyHint="enter"
                 maxLength={LIMITS.NOTE_MAX}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="w-full px-4 py-2.5 text-sm rounded-[10px] bg-white dark:bg-[#1B1A17] border border-black/10 dark:border-white/15 text-[#1B1A17] dark:text-[#ECE9E1] placeholder:text-[#736E60] focus:outline-none focus:border-[#1C5A45] dark:focus:border-[#63B995] resize-none transition-colors"
+                className="w-full px-4 py-2.5 text-base sm:text-sm rounded-[10px] bg-white dark:bg-[#1B1A17] border border-black/10 dark:border-white/15 text-[#1B1A17] dark:text-[#ECE9E1] placeholder:text-[#736E60] focus:outline-none focus:border-[#1C5A45] dark:focus:border-[#63B995] resize-none transition-colors"
               />
             </div>
 
@@ -496,6 +499,7 @@ export function ManualSessionModal() {
                 </label>
                 <GlassInput
                   id="manual-next-step"
+                  enterKeyHint="done"
                   size="md"
                   material="tinted"
                   type="text"

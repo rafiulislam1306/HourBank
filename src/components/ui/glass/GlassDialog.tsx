@@ -1,5 +1,7 @@
-import React, { createContext, useContext, useEffect, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type HTMLAttributes, type ReactNode } from 'react';
 import { lockDocumentScroll } from '@/lib/scrollLock';
+import { registerBackLayer } from '@/lib/backLayers';
+import { useVisualViewport } from '@/hooks/useVisualViewport';
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -24,9 +26,18 @@ const DialogCtx = createContext<{ alert: boolean; open: boolean }>({
   open: false,
 });
 
-export type GlassDialogProps =
+export type GlassDialogProps = (
   | (Omit<DialogProps, 'presentation'> & { alert?: false })
-  | (AlertDialogProps & { alert: true });
+  | (AlertDialogProps & { alert: true })
+) & {
+  /**
+   * Android Back pressed while open. Return true to handle it without
+   * closing (e.g. show a discard confirmation); the dialog stays open
+   * and the next Back press is intercepted again. Return false/void to
+   * request close through onOpenChange as usual.
+   */
+  onBackRequest?: () => boolean;
+};
 
 export function GlassDialog(props: GlassDialogProps) {
   // Track open state here (controlled or not) so GlassDialogContent can lock
@@ -42,15 +53,31 @@ export function GlassDialog(props: GlassDialogProps) {
       details,
     );
   };
+
+  // Android Back closes this dialog instead of exiting the app. The
+  // epoch bump re-registers after a vetoed close (parent kept `open`
+  // true, or onBackRequest handled it) so the next Back is caught too.
+  const [backEpoch, setBackEpoch] = useState(0);
+  const backHandlerRef = useRef<() => void>(() => {});
+  backHandlerRef.current = () => {
+    const handled = props.onBackRequest?.() === true;
+    if (!handled) handleOpenChange(false, { reason: 'android-back' });
+    setBackEpoch((e) => e + 1);
+  };
+  useEffect(() => {
+    if (!open) return;
+    return registerBackLayer(() => backHandlerRef.current());
+  }, [open, backEpoch]);
+
   if (props.alert) {
-    const { alert: _, ...rest } = props;
+    const { alert: _, onBackRequest: _back, ...rest } = props;
     return (
       <DialogCtx.Provider value={{ alert: true, open }}>
         <AlertDialog {...rest} open={open} onOpenChange={handleOpenChange} />
       </DialogCtx.Provider>
     );
   }
-  const { alert: _, ...rest } = props;
+  const { alert: _, onBackRequest: _back, ...rest } = props;
   return (
     <DialogCtx.Provider value={{ alert: false, open }}>
       <Dialog {...rest} open={open} onOpenChange={handleOpenChange} />
@@ -102,11 +129,31 @@ export function GlassDialogContent({
     ? 'w-[min(22rem,calc(100%-2rem))]'
     : 'w-[min(30rem,calc(100%-2rem))]';
 
+  // Keep the dialog (and its footer action) above the Android keyboard:
+  // cap height to the visual viewport and shift up by half the covered
+  // slice. 100svh stays the cap when no keyboard is open, so URL-bar
+  // show/hide never relayouts the dialog mid-scroll.
+  const vv = useVisualViewport();
+  const keyboardShift =
+    vv.keyboardOpen && typeof window !== 'undefined'
+      ? vv.offsetTop + (vv.height - window.innerHeight) / 2
+      : 0;
+
   return (
     <>
       <Backdrop className="fixed inset-0 m-0 size-auto border-0 bg-[#1B1A17]/40 dark:bg-black/60 p-0 transition-opacity duration-200 ease-out data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150" />
       <Content
-        className={`fixed inset-0 m-auto flex h-fit max-h-[min(calc(100svh-2rem),46rem)] flex-col gap-4 overflow-hidden rounded-[20px] border border-black/[0.08] bg-white px-6 py-5 text-[#1B1A17] shadow-[0_16px_40px_rgba(27,26,23,0.16),0_2px_8px_rgba(27,26,23,0.08)] outline-none dark:border-white/[0.1] dark:bg-[#1F1E1A] dark:text-[#ECE9E1] dark:shadow-[0_20px_48px_rgba(0,0,0,0.55)] ${defaultWidth} ${MOTION} ${className}`}
+        style={{
+          maxWidth:
+            'calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 1rem)',
+          maxHeight: vv.keyboardOpen
+            ? `min(calc(${Math.round(vv.height)}px - 1rem), 46rem)`
+            : 'min(calc(100svh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 46rem)',
+          ...(keyboardShift !== 0
+            ? { transform: `translateY(${Math.round(keyboardShift)}px)` }
+            : null),
+        }}
+        className={`fixed inset-0 m-auto flex h-fit flex-col gap-4 overflow-hidden rounded-[20px] border border-black/[0.08] bg-white px-6 py-5 text-[#1B1A17] shadow-[0_16px_40px_rgba(27,26,23,0.16),0_2px_8px_rgba(27,26,23,0.08)] outline-none dark:border-white/[0.1] dark:bg-[#1F1E1A] dark:text-[#ECE9E1] dark:shadow-[0_20px_48px_rgba(0,0,0,0.55)] ${defaultWidth} ${MOTION} ${className}`}
         {...rest}
       >
         {children}
@@ -149,7 +196,7 @@ export function GlassDialogFooter({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`mt-1 flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.09] ${className}`}
+      className={`mt-1 flex shrink-0 flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.09] ${className}`}
       {...rest}
     />
   );

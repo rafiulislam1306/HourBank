@@ -30,7 +30,7 @@ export function Switch({
   const id = useId();
 
   return (
-    <div className="flex w-full items-center justify-between gap-4">
+    <div className="flex min-h-12 w-full items-center justify-between gap-4">
       {label ? (
         <label
           htmlFor={id}

@@ -69,7 +69,7 @@ export function GlassSelect({
           {...controlled}
           {...initial}
           onChange={(e) => onValueChange?.(e.target.value === '' ? null : e.target.value)}
-          className="h-11 w-full cursor-pointer appearance-none truncate rounded-[10px] border border-[#DDD9CC] bg-white pr-10 pl-3.5 text-sm font-medium text-[#1B1A17] shadow-[0_1px_2px_rgba(27,26,23,0.04)] outline-none select-none transition-[border-color,background-color,box-shadow] duration-150 hover:border-black/[0.18] focus-visible:ring-2 focus-visible:ring-[#1C5A45]/45 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#37342C] dark:bg-[#1B1A17] dark:text-[#ECE9E1] dark:shadow-none dark:hover:border-white/[0.22] dark:focus-visible:ring-[#63B995]/50"
+          className="min-h-11 w-full cursor-pointer appearance-none truncate rounded-[10px] border border-[#DDD9CC] bg-white py-2 pr-10 pl-3.5 text-base sm:text-sm font-medium text-[#1B1A17] shadow-[0_1px_2px_rgba(27,26,23,0.04)] outline-none select-none transition-[border-color,background-color,box-shadow] duration-150 hover:border-black/[0.18] focus-visible:ring-2 focus-visible:ring-[#1C5A45]/45 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#37342C] dark:bg-[#1B1A17] dark:text-[#ECE9E1] dark:shadow-none dark:hover:border-white/[0.22] dark:focus-visible:ring-[#63B995]/50"
         >
           {placeholder ? (
             <option value="" disabled>

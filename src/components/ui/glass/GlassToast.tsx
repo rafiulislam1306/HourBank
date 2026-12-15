@@ -97,8 +97,8 @@ export function GlassToaster({ offset = 84, title = 'Notifications' }: GlassToas
       role="region"
       aria-label={title}
       aria-live="polite"
-      style={{ bottom: offset }}
-      className="pointer-events-none fixed right-4 left-4 sm:left-auto z-50 flex flex-col items-end gap-2"
+      style={{ bottom: `calc(${offset}px + env(safe-area-inset-bottom))` }}
+      className="pointer-events-none fixed right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] sm:left-auto z-50 flex flex-col items-end gap-2"
     >
       {list.map((item) => (
         <div
@@ -123,7 +123,7 @@ export function GlassToaster({ offset = 84, title = 'Notifications' }: GlassToas
                 (item.action?.onAction ?? item.action?.onClick)?.();
                 removeToast(item.id);
               }}
-              className="shrink-0 cursor-pointer rounded-full bg-[#1C5A45]/12 dark:bg-[#63B995]/20 px-2.5 py-1 text-xs font-semibold text-[#A8A294] hover:bg-[#1C5A45]/20 dark:hover:bg-[#63B995]/30 transition-colors"
+              className="hb-hit-y shrink-0 cursor-pointer rounded-full bg-[#1C5A45]/12 dark:bg-[#63B995]/20 px-2.5 py-1 text-xs font-semibold text-[#A8A294] hover:bg-[#1C5A45]/20 dark:hover:bg-[#63B995]/30 transition-colors"
             >
               {item.action.label}
             </button>
@@ -133,7 +133,7 @@ export function GlassToaster({ offset = 84, title = 'Notifications' }: GlassToas
             type="button"
             onClick={() => removeToast(item.id)}
             aria-label="Dismiss notification"
-            className="shrink-0 cursor-pointer rounded-md p-1 opacity-60 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition-colors"
+            className="hb-hit-y shrink-0 cursor-pointer rounded-md p-1 opacity-60 hover:opacity-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition-colors"
           >
             <X className="w-3.5 h-3.5" />
           </button>

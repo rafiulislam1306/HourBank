@@ -277,12 +277,29 @@ function TimerClockBridge({
     };
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('focus', syncClock);
+    window.addEventListener('pageshow', syncClock);
     return () => {
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('focus', syncClock);
+      window.removeEventListener('pageshow', syncClock);
     };
   }, [timerDraft.status]);
+
+  // Exact completion wake-up: don't rely on the 250ms display tick.
+  // Foreground/screen-on this fires on the second; backgrounded Android
+  // Chrome throttles or freezes timers, so completion is then detected
+  // on return and back-dated to the true completion instant (see
+  // handleCountdownComplete). A PWA cannot guarantee an alert while the
+  // screen is locked — that needs a native alarm; keep-screen-awake and
+  // notifications are the mitigations offered in Settings.
+  useEffect(() => {
+    if (timerDraft.status !== 'running' || timerDraft.targetDurationMs === null) return;
+    const remaining = timerDraft.targetDurationMs - getElapsedMs(timerDraft, Date.now());
+    if (remaining <= 0) return;
+    const id = window.setTimeout(() => setNowMs(Date.now()), remaining + 30);
+    return () => window.clearTimeout(id);
+  }, [timerDraft]);
 
   const elapsedMs = useMemo(() => getElapsedMs(timerDraft, nowMs), [timerDraft, nowMs]);
   const remainingMs = useMemo(() => getRemainingMs(timerDraft, nowMs), [timerDraft, nowMs]);
@@ -324,8 +341,19 @@ function TimerClockBridge({
   return <TimerClockContext.Provider value={clockValue}>{children}</TimerClockContext.Provider>;
 }
 
+const DEEP_LINK_VIEWS: AppView[] = ['focus', 'timelog', 'banks', 'insights', 'settings'];
+
+function deepLinkParams(): URLSearchParams | null {
+  if (typeof window === 'undefined') return null;
+  return new URLSearchParams(window.location.search);
+}
+
 export function CadenceProvider({ children }: { children: React.ReactNode }) {
-  const [activeView, setActiveView] = useState<AppView>('focus');
+  // Android app-icon shortcuts deep-link with ?view= / ?action=log.
+  const [activeView, setActiveView] = useState<AppView>(() => {
+    const view = deepLinkParams()?.get('view') as AppView | null;
+    return view && DEEP_LINK_VIEWS.includes(view) ? view : 'focus';
+  });
 
   // Auth state
   // Guests (no persisted Firebase auth) are ready immediately and never
@@ -357,6 +385,8 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('autostart') === '1') return false;
+      // A shortcut deep link means "take me to X", not onboarding.
+      if (params.has('view') || params.has('action')) return false;
     }
     const existingTimer = loadActiveTimerDraft();
     if (existingTimer && existingTimer.status !== 'idle') return false;
@@ -735,10 +765,24 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
 
   // Handle countdown completion triggered from TimerClockBridge
   const handleCountdownComplete = useCallback(
-    (completedAtMs: number) => {
-      if (preferences.soundEnabled) {
+    (detectedAtMs: number) => {
+      // True completion instant from wall-clock anchors. If Android
+      // froze the page (screen lock / app switch), detection can lag
+      // completion by minutes; the session must still end when the
+      // timer actually finished, not when the phone woke up.
+      const completionInstantMs =
+        timerDraft.segmentStartedAt !== null && timerDraft.targetDurationMs !== null
+          ? timerDraft.segmentStartedAt +
+            Math.max(0, timerDraft.targetDurationMs - timerDraft.accumulatedMs)
+          : detectedAtMs;
+      const completedAtMs = Math.min(detectedAtMs, completionInstantMs);
+      const detectedLate = detectedAtMs - completedAtMs > 90_000;
+      if (preferences.soundEnabled && !detectedLate) {
         playStudioChime();
         triggerCompletionVibration();
+      }
+      if (detectedLate) {
+        pushToast('Timer finished while you were away.');
       }
 
       const activeBank = banks.find((b) => b.id === timerDraft.projectId);
@@ -772,7 +816,7 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
         1,
         Math.round((timerDraft.targetDurationMs ?? elapsedAtFinish) / 1000),
       );
-      const endedAt = Date.now();
+      const endedAt = completedAtMs;
       const startedAt = Math.min(
         endedAt - durationSeconds * 1000,
         timerDraft.sessionOriginStartedAt ?? endedAt - durationSeconds * 1000,
@@ -1893,6 +1937,26 @@ export function CadenceProvider({ children }: { children: React.ReactNode }) {
     markOnboardingCompleted(true);
     setIsTutorialOpen(false);
   }, []);
+
+  // Consume shortcut deep links once, then clean the URL (preserving
+  // history.state so back-layer sentinels stay valid) so refresh or
+  // Back never re-triggers the action.
+  const deepLinkConsumedRef = useRef(false);
+  useEffect(() => {
+    if (deepLinkConsumedRef.current) return;
+    deepLinkConsumedRef.current = true;
+    const params = deepLinkParams();
+    if (!params || (!params.has('view') && !params.has('action'))) return;
+    if (params.get('action') === 'log') openManualModal(null);
+    params.delete('view');
+    params.delete('action');
+    const query = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + (query ? `?${query}` : '') + window.location.hash,
+    );
+  }, [openManualModal]);
 
   const activeBankName = useMemo(
     () => banks.find((b) => b.id === timerDraft.projectId)?.name,

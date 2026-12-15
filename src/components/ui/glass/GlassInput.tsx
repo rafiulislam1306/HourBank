@@ -39,10 +39,35 @@ export function GlassInput({
   onValueChange,
   disabled,
   readOnly,
+  type = 'text',
+  inputMode,
+  enterKeyHint,
+  autoCapitalize,
+  autoComplete,
   className = '',
   inputClassName = '',
   ...rest
 }: GlassInputProps) {
+  // Android keyboard defaults: numeric pad for numbers, a sensible
+  // enter-key label, and no autocapitalize surprises in search/email.
+  // Every default is overridable per field.
+  const resolvedInputMode =
+    inputMode ??
+    (type === 'number'
+      ? 'numeric'
+      : type === 'search'
+        ? 'search'
+        : type === 'email'
+          ? 'email'
+          : type === 'tel'
+            ? 'tel'
+            : type === 'url'
+              ? 'url'
+              : undefined);
+  const resolvedEnterKeyHint =
+    enterKeyHint ?? (type === 'number' ? 'done' : type === 'search' ? 'search' : undefined);
+  const resolvedAutoCapitalize =
+    autoCapitalize ?? (type === 'search' || type === 'email' || type === 'url' ? 'none' : undefined);
   const s = sizes[size];
   const inputRef = useRef<HTMLInputElement>(null);
   const [hasText, setHasText] = useState(() => {
@@ -71,7 +96,7 @@ export function GlassInput({
   return (
     <div
       style={{ height: s.h, paddingLeft: s.pad, paddingRight: showClear ? 6 : s.pad }}
-      className={`relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-[10px] border border-[#DDD9CC] dark:border-[#37342C] shadow-[0_1px_2px_rgba(27,26,23,0.04)] dark:shadow-none transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-[#1C5A45]/70 dark:focus-within:border-[#63B995]/70 focus-within:ring-[3px] focus-within:ring-[#1C5A45]/15 dark:focus-within:ring-[#63B995]/20 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${defaultSurface} ${className}`}
+      className={`hb-input-shell relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-[10px] border border-[#DDD9CC] dark:border-[#37342C] shadow-[0_1px_2px_rgba(27,26,23,0.04)] dark:shadow-none transition-[border-color,box-shadow,background-color] duration-150 focus-within:border-[#1C5A45]/70 dark:focus-within:border-[#63B995]/70 focus-within:ring-[3px] focus-within:ring-[#1C5A45]/15 dark:focus-within:ring-[#63B995]/20 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${defaultSurface} ${className}`}
     >
       {start ? (
         <span className="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none">
@@ -81,6 +106,11 @@ export function GlassInput({
 
       <input
         ref={inputRef}
+        type={type}
+        inputMode={resolvedInputMode}
+        enterKeyHint={resolvedEnterKeyHint}
+        autoCapitalize={resolvedAutoCapitalize}
+        autoComplete={autoComplete ?? 'off'}
         value={value}
         defaultValue={defaultValue}
         disabled={disabled}
@@ -104,7 +134,7 @@ export function GlassInput({
           type="button"
           onClick={handleClear}
           aria-label={clearLabel}
-          className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.07] dark:bg-white/[0.12] text-current/70 hover:bg-black/[0.12] dark:hover:bg-white/[0.18] hover:text-current transition-[transform,background-color] duration-150 active:scale-90"
+          className="hb-hit-y inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/[0.07] dark:bg-white/[0.12] text-current/70 hover:bg-black/[0.12] dark:hover:bg-white/[0.18] hover:text-current transition-[transform,background-color] duration-150 active:scale-90"
         >
           <X className="w-3.5 h-3.5" />
         </button>

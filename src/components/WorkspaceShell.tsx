@@ -351,8 +351,8 @@ export function WorkspaceShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile / tablet top bar: flat, hairline, opaque (no blur) */}
-        <header className="sticky top-0 z-20 border-b border-[#E2DFD4] bg-[#F6F5F1] dark:border-[#2C2A24] dark:bg-[#121110] lg:hidden">
-          <div className="mx-auto flex h-[52px] max-w-5xl items-center justify-between gap-2 px-4 sm:px-6">
+        <header className="sticky top-0 z-20 border-b border-[#E2DFD4] bg-[#F6F5F1] pt-[env(safe-area-inset-top)] dark:border-[#2C2A24] dark:bg-[#121110] lg:hidden">
+          <div className="mx-auto flex min-h-[52px] max-w-5xl items-center justify-between gap-2 py-1 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]">
             <button
               type="button"
               onClick={() => setActiveView('focus')}
@@ -400,7 +400,7 @@ export function WorkspaceShell() {
           </div>
         ) : null}
 
-        <main className="flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-8 lg:px-8 lg:pb-12">
+        <main className="flex-1 py-6 max-lg:landscape:py-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(7rem+env(safe-area-inset-bottom))] sm:py-8 sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] lg:px-8 lg:pb-12">
           {isLoadingData ? (
             <div
               role="status"
@@ -468,7 +468,7 @@ export function WorkspaceShell() {
       {/* Mobile tab bar: flat, hairline top, safe-area aware */}
       <nav
         aria-label="Primary workspace navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E2DFD4] bg-white pb-[env(safe-area-inset-bottom)] dark:border-[#2C2A24] dark:bg-[#1B1A17] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E2DFD4] bg-white pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] dark:border-[#2C2A24] dark:bg-[#1B1A17] lg:hidden"
       >
         {tabBarNav}
       </nav>

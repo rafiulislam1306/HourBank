@@ -96,23 +96,48 @@ export function SettingsView({ onOpenGuide }: SettingsViewProps) {
     [pendingBackup, currentWorkspace],
   );
 
-  const exportBackup = () => {
+  const exportBackup = async () => {
     try {
       const backup = createBackup(currentWorkspace, preferences, deviceAlerts);
-      const blob = new Blob([serializeBackup(backup)], { type: 'application/json' });
+      const filename = backupFilename();
+      const blob = new Blob([serializeBackup(backup)], {
+        type: 'application/json;charset=utf-8',
+      });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = backupFilename();
+      anchor.download = filename;
+      anchor.rel = 'noopener';
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      // Android Chrome can take a while to hand the blob to Downloads;
+      // revoking after 1s occasionally cancelled slow saves. Keep the
+      // URL alive well past any realistic handoff.
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       pushToast(
         `Backup downloaded — ${banks.length} banks, ${sessions.length} sessions.`,
         'success',
       );
     } catch {
+      // Fallback: Android share sheet (Save to Files / Drive) when the
+      // download path is unavailable (e.g. some in-app browsers).
+      try {
+        const backup = createBackup(currentWorkspace, preferences, deviceAlerts);
+        const file = new File([serializeBackup(backup)], backupFilename(), {
+          type: 'application/json',
+        });
+        const nav = navigator as Navigator & {
+          canShare?: (data: { files: File[] }) => boolean;
+          share?: (data: { files: File[]; title?: string }) => Promise<void>;
+        };
+        if (nav.canShare?.({ files: [file] }) && nav.share) {
+          await nav.share({ files: [file], title: 'HourBank backup' });
+          return;
+        }
+      } catch {
+        // user dismissed the share sheet, or sharing is unavailable
+      }
       pushToast('Backup failed. Nothing changed.', 'error');
     }
   };
